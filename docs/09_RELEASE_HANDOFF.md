@@ -4,6 +4,8 @@
 
 The functional candidate is verified on the primary laptop against the committed snapshot and local Neo4j database `foodgraph`. It is not yet tagged: G9 requires a clean-clone rehearsal on a different team laptop, and FG-014 requires all four owners to approve the same candidate commit.
 
+Use `presentation/FoodGraph_Live_Demo.pptx` for the short framing before the notebook. It is a seven-slide, editable PowerPoint deck covering the problem, frozen evidence base, architecture, three demo guarantees, Text2Cypher guard, audit trail, and close. It supports the live demo; it does not replace it.
+
 | Evidence | Verified value |
 |---|---|
 | Snapshot | `off-20260721-e383affaf5f5` |

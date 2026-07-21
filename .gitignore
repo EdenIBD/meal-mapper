@@ -14,3 +14,5 @@ build/
 *.egg-info/
 artifacts/tmp/
 data/raw/
+presentation/*/
+presentation/*.inspect.ndjson

@@ -72,6 +72,7 @@ fast course model `gemma3:4b` for the live Text2Cypher step. Never commit `.env`
 - [Issue backlog](docs/07_ISSUE_BACKLOG.md)
 - [Decision log](docs/08_DECISIONS.md)
 - [Release handoff](docs/09_RELEASE_HANDOFF.md)
+- [Live presentation deck](presentation/FoodGraph_Live_Demo.pptx)
 - [Day-one checklist](docs/checklists/DAY_ONE.md)
 - [Contributing](CONTRIBUTING.md)
 
