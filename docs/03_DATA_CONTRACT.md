@@ -41,7 +41,6 @@ The root value is an array, sorted ascending by `code`. Every product object has
   "ingredients_tags": ["en:sugar", "en:hazelnut"],
   "labels_tags": ["en:vegetarian"],
   "lang": "en",
-  "last_editor": "openfoodfacts-contributor",
   "last_modified_t": 1700000000,
   "nova_group": 4,
   "nutriments": {
@@ -79,7 +78,6 @@ The root value is an array, sorted ascending by `code`. Every product object has
 | `image_front_url` | HTTPS URL or null | Optional | Reference only; images are not bundled |
 | `source_url` | HTTPS URL | Yes | Canonical product page rebuilt from normalized `code` |
 | `last_modified_t` | integer | Yes | Positive upstream Unix timestamp in seconds |
-| `last_editor` | string or null | Optional | Trimmed upstream last-modifier identifier; product-level metadata only, never attributed to an individual fact |
 
 Required nutriment keys are `energy_kcal_100g`, `fat_100g`, `saturated_fat_100g`, `carbohydrates_100g`, `sugars_100g`, `fiber_100g`, `proteins_100g`, and `salt_100g`. A key is always present even when its value is null. The fixture must include non-null Nutri-Score and nutrient values for the specific products shown during the demo.
 
@@ -168,7 +166,7 @@ On success it prints one concise report containing fixture SHA-256, bytes, produ
 
 ## Provenance semantics
 
-Each normalized product record creates one `Source` carrying `source_url`, manifest `captured_at`, `last_modified_t`, snapshot ID, and fixture SHA-256. The corresponding `Product` retains optional product-level `last_editor` metadata. Each projected value creates a `Fact` whose `source_field` is the exact fixture path, for example `allergens_tags[]` or `nutriments.sugars_100g`. Every fact is attributed to source agent `openfoodfacts-community`; `last_editor` must never be presented as the author of an individual field unless a future dataset captures field-level blame explicitly.
+Each normalized product record creates one `Source` carrying `source_url`, manifest `captured_at`, `last_modified_t`, snapshot ID, and fixture SHA-256. Each projected value creates a `Fact` whose `source_field` is the exact fixture path, for example `allergens_tags[]` or `nutriments.sugars_100g`. Every fact is attributed to source agent `openfoodfacts-community`. Contributor identifiers are excluded from the committed MVP fixture because field-level authorship is not captured and is not required to prove source and time.
 
 The default fact confidence is `1.0` with kind `structured-copy`: it measures deterministic extraction from the structured snapshot, not correctness, completeness, safety, or scientific certainty.
 

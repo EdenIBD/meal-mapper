@@ -60,7 +60,7 @@ Choose one returned product/allergen claim and ask:
 
 > How do we know this product declares this allergen?
 
-Show the traversal from product to reified fact, source, source-community agent, source field, captured time, and confidence. If the product-level last editor is displayed, state that it does not prove who entered this field. Distinguish extraction confidence from objective truth.
+Show the traversal from product to reified fact, source, source-community agent, source field, captured time, and confidence. Explain that contributor identifiers are deliberately excluded because this snapshot does not prove field-level authorship. Distinguish extraction confidence from objective truth.
 
 ### 7:30-8:30 - Evaluation and close (P4)
 

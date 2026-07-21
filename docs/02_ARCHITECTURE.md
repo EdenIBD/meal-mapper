@@ -46,7 +46,7 @@ Direct relationships keep demo queries readable. `Fact` nodes duplicate only evi
 
 | Label | Identity | Properties |
 |---|---|---|
-| `Product` | `code` | `name`, `lang`, `nutriscore_grade`, normalized `*_100g` values, `last_editor`, `embedding_text`, `embedding`, `embedding_model`, `snapshot_id` |
+| `Product` | `code` | `name`, `lang`, `nutriscore_grade`, normalized `*_100g` values, `embedding_text`, `embedding`, `embedding_model`, `snapshot_id` |
 | `Brand` | `tag` | none for MVP; display the source tag |
 | `Category` | `tag` | none for MVP; display the source tag |
 | `Ingredient` | `tag` | none for MVP; display the source tag |
@@ -59,7 +59,7 @@ Direct relationships keep demo queries readable. `Fact` nodes duplicate only evi
 
 `Fact.id` is SHA-256 of canonical JSON `[snapshot_id, product_code, predicate, value]`. `Source.id` is `off:<code>@<last_modified_t>`. A categorical fact points to its entity with `VALUE_NODE`; a scalar fact uses exactly one of `value_text` or `value_number`. `confidence=1.0` and `confidence_kind="structured-copy"` mean the value was copied from a structured fixture field; this is extraction confidence, not a claim that crowdsourced data is objectively correct.
 
-Every fact is attributed to agent `openfoodfacts-community` with kind `source-community`. The product's `last_editor`, when present, is retained only as product-level freshness metadata; it is not evidence that this person introduced any particular allergen, ingredient, or other field. Field-level authorship would require a separately captured Open Food Facts blame record and is outside the MVP.
+Every fact is attributed to agent `openfoodfacts-community` with kind `source-community`. Contributor identifiers are not retained in the MVP because field-level authorship would require a separately captured Open Food Facts blame record and is outside scope.
 
 ### Fixture-to-graph mapping
 
@@ -183,7 +183,7 @@ MATCH (f)-[:ATTRIBUTED_TO]->(g:Agent)
 RETURN p.code AS code, a.tag AS declared_allergen, f.source_field AS source_field,
        s.url AS source_url, s.captured_at AS captured_at,
        s.off_last_modified_t AS source_modified_at,
-       g.display_name AS source_agent, p.last_editor AS product_last_editor,
+       g.display_name AS source_agent,
        f.confidence AS confidence,
        f.confidence_kind AS confidence_kind
 LIMIT 1

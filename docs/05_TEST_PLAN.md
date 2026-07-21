@@ -10,7 +10,7 @@ The curated fixture must support these exact intents without health or dietary r
 
 1. **CQ1 — grounded GraphRAG:** find breakfast products similar to a chocolate-hazelnut spread with no declared palm-oil marker in this snapshot, then show allergens, brand, Nutri-Score, and evidence.
 2. **CQ2 — Text2Cypher:** find brands with at least two products having Nutri-Score A or B and no declared palm-oil marker in this snapshot.
-3. **CQ3 — provenance:** for one product/allergen claim, show how it is known and when it was captured, including source URL, source field, source-community agent, optional product-level last editor, and confidence.
+3. **CQ3 — provenance:** for one product/allergen claim, show how it is known and when it was captured, including source URL, source field, source-community agent, and confidence.
 
 P1 records stable product IDs used by the notebook after the fixture is frozen. Tests assert IDs and graph facts, not generated prose.
 

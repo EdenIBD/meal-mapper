@@ -54,7 +54,7 @@ Person 2 does not edit the fixture, normalization, embeddings/retrieval, Text2Cy
 
 1. Fail fast if fixture validation fails or the database name is wrong.
 2. Import products and shared entities with parameterized Cypher and bounded batches.
-3. Import core relationships and reified evidence nodes with `Source` and source-community `Agent` links; preserve `last_editor` only as product-level metadata.
+3. Import core relationships and reified evidence nodes with `Source` and source-community `Agent` links; do not retain contributor identifiers.
 4. Run the complete import twice and compare per-label/per-relationship counts and representative properties.
 5. Surface concise errors without printing credentials or full raw records.
 
@@ -82,7 +82,7 @@ Person 2 does not edit the fixture, normalization, embeddings/retrieval, Text2Cy
 - [ ] Import refuses an invalid fixture and explicitly targets only database `foodgraph`.
 - [ ] Importing the same fixture twice leaves per-label and per-relationship counts unchanged.
 - [ ] Representative product neighborhoods contain the expected brand/category/ingredient/allergen/label/additive and evidence paths.
-- [ ] The audit traversal reaches source URL, captured time, source agent/field, optional product-level last editor, and confidence without attributing a field to the last editor.
+- [ ] The audit traversal reaches source URL, captured time, source agent/field, and confidence without retaining contributor identifiers.
 - [ ] All queries are parameterized; no credential value or complete raw record is logged.
 - [ ] Persons 3 and 4 can use the merged graph without changing graph-owned files.
 

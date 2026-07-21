@@ -27,7 +27,7 @@ Person 4 integrates public interfaces from the other workstreams but does not du
 - Person 1 supplies a validated fixture digest, manifest metadata, known demo product IDs, and data limitations.
 - Person 2 supplies an idempotently imported graph, exact schema/index names, count summary, and parameterized provenance traversal.
 - Person 3 supplies serializable GraphRAG and Text2Cypher results, including retrieved IDs, sources, generated query, validation/`EXPLAIN` status, and fallback status.
-- `audit.py` returns structured audit evidence: product ID, claim/fact ID, claim value, source URL, captured time, source field, source-community agent, optional product-level last editor, and confidence. It does not attribute the field to the product's last editor and distinguishes extraction confidence from objective truth.
+- `audit.py` returns structured audit evidence: product ID, claim/fact ID, claim value, source URL, captured time, source field, source-community agent, and confidence. It excludes contributor identifiers and distinguishes extraction confidence from objective truth.
 - The notebook must display generated Cypher before query results, supporting source/time next to relevant answers, and a visible fallback badge/message whenever deterministic artifacts are used.
 - Notebook execution must never call the refresh API. Network/model calls are optional and failure must lead to the documented deterministic path.
 - Local config uses only key names from `.env.example`; `.env` and executed outputs containing credentials remain untracked.
@@ -83,7 +83,7 @@ Person 4 integrates public interfaces from the other workstreams but does not du
 
 ## Acceptance criteria
 
-- [ ] The provenance query returns product/fact IDs, claim value, source URL, captured time, source field, source-community agent, optional product-level last editor, and confidence for the canonical audit case.
+- [ ] The provenance query returns product/fact IDs, claim value, source URL, captured time, source field, source-community agent, and confidence for the canonical audit case; contributor identifiers are absent.
 - [ ] The notebook is the only interactive surface and delegates logic to owned modules.
 - [ ] A fresh kernel runs all cells in order with no hidden manual variables or network refresh.
 - [ ] All three canonical questions produce the agreed evidence/result shapes.

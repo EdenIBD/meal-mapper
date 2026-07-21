@@ -81,7 +81,7 @@ Person 1 may read all repository files but does not change graph import, retriev
 - [ ] Validation succeeds without network access and fails non-zero for an invalid fixture or digest.
 - [ ] The manifest digest matches `products.json` on every laptop.
 - [ ] Required product, graph, and evidence fields conform to `docs/03_DATA_CONTRACT.md`.
-- [ ] Product IDs, source URLs, capture time, source field/source agent, optional product-level last editor, and confidence inputs needed for audit remain traceable.
+- [ ] Product IDs, source URLs, capture time, source field/source agent, and confidence inputs needed for audit remain traceable; contributor identifiers are excluded.
 - [ ] Empty and unknown values are represented as specified, never silently asserted as false.
 - [ ] Raw API data, `.env`, credentials, tokens, and secrets are absent from the commit.
 - [ ] Person 2 successfully imports the handed-off fixture without a private patch.
