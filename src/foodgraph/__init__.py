@@ -1,0 +1,1 @@
+"""FoodGraph course project."""

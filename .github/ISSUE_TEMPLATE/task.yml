@@ -1,0 +1,97 @@
+name: FoodGraph task
+description: Create a scoped task from the approved backlog.
+title: "[FG-###] "
+body:
+  - type: dropdown
+    id: backlog_id
+    attributes:
+      label: Backlog ID
+      description: Select the ID defined in docs/07_ISSUE_BACKLOG.md.
+      options:
+        - FG-001
+        - FG-002
+        - FG-003
+        - FG-004
+        - FG-005
+        - FG-006
+        - FG-007
+        - FG-008
+        - FG-009
+        - FG-010
+        - FG-011
+        - FG-012
+        - FG-013
+        - FG-014
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Owner
+      options:
+        - P1
+        - P2
+        - P3
+        - P4
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options:
+        - M0 - Contracts locked
+        - M1 - Vertical slices
+        - M2 - Integrated demo
+        - M3 - Release
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: State one concrete result, not implementation activity.
+      placeholder: The local graph import can be rerun without changing counts.
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Merged FoodGraph IDs, or "none".
+      placeholder: FG-002, FG-004
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Copy the backlog acceptance and add exact commands and expected results.
+      placeholder: |
+        - [ ] Command: python scripts/smoke_test.py
+        - [ ] Expected: all graph checks pass
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files and contracts affected
+      description: Name owned/shared files and any data, schema, query, or notebook contract.
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risks and handoff
+      description: Note fixture, Neo4j, network, secret, conflict, or demo risks and who receives the handoff.
+    validations:
+      required: true
+  - type: checkboxes
+    id: ready
+    attributes:
+      label: Ready check
+      options:
+        - label: Dependencies are merged, or this is explicitly draft-only against an accepted contract/test double; no shared-file lock conflicts with this task.
+          required: true
+        - label: This task will not commit credentials, .env files, or secret-bearing notebook outputs.
+          required: true

@@ -1,0 +1,185 @@
+# Data contract
+
+The committed source dataset contract consists of exactly two files:
+
+- `data/fixtures/products.json` — UTF-8 JSON array of normalized Open Food Facts product records;
+- `data/fixtures/manifest.json` — source, capture, selection, validation, count, and SHA-256 metadata.
+
+`data/raw/` may contain ignored local API responses. It is never required to run the demo and must not be committed accidentally.
+
+Two derived, fixture-bound retrieval artifacts may also be committed:
+
+- `data/fixtures/product_embeddings.json` contains one 768-dimensional vector for every product, plus fixture SHA-256, model, dimension, and generation time;
+- `data/fixtures/fallbacks.json` contains only the canonical query vector and last reviewed Text2Cypher fallback.
+
+Both are owned by the retrieval workstream, are validated against the fixture hash, and contain no credentials. They are not Open Food Facts source records.
+
+## Source and capture
+
+The acquisition script performs read-only `GET` requests against the current Open Food Facts product endpoint documented at [Get Product Data](https://openfoodfacts.github.io/documentation/docs/Product-Opener/v3/products/get-api-v3-product-code/). It sends an identifying `User-Agent`, requests only the fields below, follows documented rate limits, and records the API version and request recipe in the manifest. Live refresh is optional; the committed fixture is authoritative for the release.
+
+The release fixture contains 100-200 curated products. Inclusion requires:
+
+- a unique numeric barcode, non-empty product name, source timestamp, at least one brand, category, and ingredient tag;
+- sufficient coverage for all three canonical questions, including at least one declared palm-oil ingredient, several no-declared-palm-oil candidates, at least two qualifying brands for the Text2Cypher result, and at least one allergen fact used in the audit;
+- structured taxonomy arrays from Open Food Facts rather than free-text inference.
+
+Selection demonstrates the queries; it is not statistically representative of Open Food Facts or of foods generally.
+
+## `products.json` shape
+
+The root value is an array, sorted ascending by `code`. Every product object has exactly these keys; nullable values are represented by JSON `null`, never empty strings or sentinel strings such as `"unknown"`.
+
+```json
+{
+  "additives_tags": ["en:e322"],
+  "allergens_tags": ["en:milk", "en:nuts"],
+  "brands_tags": ["example-brand"],
+  "categories_tags": ["en:chocolate-spreads"],
+  "code": "1234567890123",
+  "image_front_url": "https://images.openfoodfacts.org/...",
+  "ingredients_tags": ["en:sugar", "en:hazelnut"],
+  "labels_tags": ["en:vegetarian"],
+  "lang": "en",
+  "last_editor": "openfoodfacts-contributor",
+  "last_modified_t": 1700000000,
+  "nova_group": 4,
+  "nutriments": {
+    "carbohydrates_100g": 57.5,
+    "energy_kcal_100g": 539.0,
+    "fat_100g": 30.9,
+    "fiber_100g": null,
+    "proteins_100g": 6.3,
+    "salt_100g": 0.11,
+    "saturated_fat_100g": 10.6,
+    "sugars_100g": 56.3
+  },
+  "nutriscore_grade": "e",
+  "product_name": "Example spread",
+  "source_url": "https://world.openfoodfacts.org/product/1234567890123"
+}
+```
+
+### Field rules
+
+| Field | Type | Required value | Rule / use |
+|---|---|---:|---|
+| `code` | string | Yes | 8-14 ASCII digits; preserved as a string; unique identity |
+| `product_name` | string | Yes | Unicode, trimmed, non-empty; display and embedding text |
+| `lang` | string | Yes | Lowercase two-letter source language |
+| `brands_tags` | string array | Yes, >=1 | Brand identities and `MADE_BY` |
+| `categories_tags` | string array | Yes, >=1 | Taxonomy identities and `IN_CATEGORY` |
+| `ingredients_tags` | string array | Yes, >=1 | Taxonomy identities and `CONTAINS` |
+| `allergens_tags` | string array | Array required; may be empty | Declared allergen evidence only |
+| `additives_tags` | string array | Array required; may be empty | `CONTAINS_ADDITIVE` |
+| `labels_tags` | string array | Array required; may be empty | `HAS_LABEL` |
+| `nutriscore_grade` | string or null | Optional | Lowercase `a`-`e`; null means not available |
+| `nova_group` | integer or null | Optional | Integer 1-4; retained for explanation, not a canonical filter |
+| `nutriments` | object | Yes | Contains every key listed below; values are finite numbers >=0 or null |
+| `image_front_url` | HTTPS URL or null | Optional | Reference only; images are not bundled |
+| `source_url` | HTTPS URL | Yes | Canonical product page rebuilt from normalized `code` |
+| `last_modified_t` | integer | Yes | Positive upstream Unix timestamp in seconds |
+| `last_editor` | string or null | Optional | Trimmed upstream last-modifier identifier; product-level metadata only, never attributed to an individual fact |
+
+Required nutriment keys are `energy_kcal_100g`, `fat_100g`, `saturated_fat_100g`, `carbohydrates_100g`, `sugars_100g`, `fiber_100g`, `proteins_100g`, and `salt_100g`. A key is always present even when its value is null. The fixture must include non-null Nutri-Score and nutrient values for the specific products shown during the demo.
+
+## Deterministic normalization
+
+Apply these operations in order:
+
+1. Read the API product object; reject missing or invalid required values.
+2. Preserve `code` as digits so leading zeroes are never lost. Trim Unicode strings; convert empty optional strings to null.
+3. Request taxonomy tags with English tag labels (`tags_lc=en`). For each `*_tags` array, trim, lowercase, remove empty entries, deduplicate, and sort by Unicode code point. Do not infer tags from free text.
+4. Map upstream nutriment names to the underscore keys above: notably `energy-kcal_100g -> energy_kcal_100g` and `saturated-fat_100g -> saturated_fat_100g`. Accept only finite JSON numbers >=0; preserve their precision and do not calculate missing values.
+5. Normalize `nutriscore_grade` to lowercase `a`-`e`; all other values become null. Accept `nova_group` only as integer 1-4.
+6. Rebuild `source_url` as `https://world.openfoodfacts.org/product/<code>`. Preserve a valid HTTPS `image_front_url`; otherwise use null.
+7. Sort objects by `code`. Serialize UTF-8 JSON with keys sorted, two-space indentation, LF line endings, no ASCII escaping, and one final newline.
+
+Normalization never treats an empty allergen/ingredient array as proof that an allergen/ingredient is absent. “No declared palm oil” means only that normalized `ingredients_tags` lacks `en:palm-oil` in this captured record.
+
+## `manifest.json` contract
+
+The manifest has this exact top-level shape; a promoted fixture contains real values, not placeholders:
+
+```json
+{
+  "captured_at": "2026-07-21T12:00:00Z",
+  "fixture": {
+    "bytes": 123456,
+    "path": "data/fixtures/products.json",
+    "record_count": 120,
+    "sha256": "64-lowercase-hex-characters"
+  },
+  "generator": {
+    "command": "python scripts/fetch_products.py",
+    "contract_version": "1.0"
+  },
+  "license": {
+    "attribution": "Contains information from Open Food Facts, made available under the Open Database License.",
+    "database": "ODbL-1.0",
+    "images": "CC-BY-SA",
+    "individual_contents": "DbCL-1.0"
+  },
+  "selection": {
+    "accepted_count": 120,
+    "input_count": 128,
+    "rejected_count": 8
+  },
+  "source": {
+    "api_version": "v3",
+    "fields": ["code", "product_name"],
+    "name": "Open Food Facts",
+    "request_url_template": "https://world.openfoodfacts.org/api/v3/product/{code}",
+    "user_agent": "foodgraph-kg-assistant/<version> (<repository-or-contact>)"
+  },
+  "snapshot_id": "off-20260721-<first-12-fixture-sha256>",
+  "validation_counts": {
+    "additives": 24,
+    "agents": 1,
+    "allergens": 14,
+    "brands": 46,
+    "categories": 38,
+    "fact_candidates": 3400,
+    "ingredients": 620,
+    "labels": 55,
+    "products": 120,
+    "sources": 120
+  }
+}
+```
+
+`source.fields` contains the complete sorted upstream field list used for the capture, not the abbreviated example. `captured_at` is one UTC timestamp for the capture run. `snapshot_id` uses that date and the first 12 characters of the final fixture hash. `input_count = accepted_count + rejected_count`; `fixture.record_count = accepted_count = validation_counts.products`. `validation_counts` are calculated from normalized unique values, and `fact_candidates` follows the mapping in `docs/02_ARCHITECTURE.md`.
+
+The SHA-256 is calculated over the exact committed bytes of `products.json`; the manifest does not hash itself. `bytes` is the exact byte size. Because the request URL template, field list, ordered fixture codes, capture time, and generator version are recorded, every product request can be reconstructed. Failed/rejected product payloads stay local under ignored `data/raw/` and are counted but not redistributed.
+
+## Validation gates
+
+`python scripts/validate_fixture.py` must fail non-zero on any of these conditions:
+
+- missing file/key, wrong type, unknown product key or nutriment key;
+- noncanonical ordering/serialization, duplicate product code, duplicate tag, invalid enum/number/URL/timestamp;
+- product count outside 100-200 or a selection requirement not met;
+- manifest arithmetic/count mismatch, byte-size mismatch, or SHA-256 mismatch;
+- a fixture or manifest containing credential-like keys or values.
+
+On success it prints one concise report containing fixture SHA-256, bytes, product count, unique entity counts, fact-candidate count, and nullable-field coverage. Hash, bytes, product/entity counts, and fact-candidate count must equal the manifest; coverage is a calculated diagnostic. Import compares its created entity/source/fact counts with the same manifest and the graph smoke test verifies one known audit fact.
+
+`product_embeddings.json` is sorted by product code and contains exactly the same product-code set as `products.json`. Every vector has exactly 768 finite numbers. Its `fixture_sha256` equals the manifest hash and its `model` equals the configured demo embedding model. `scripts/import_embeddings.py` validates all of these conditions before writing any `Product.embedding`; no endpoint is needed on a fresh or offline laptop.
+
+## Provenance semantics
+
+Each normalized product record creates one `Source` carrying `source_url`, manifest `captured_at`, `last_modified_t`, snapshot ID, and fixture SHA-256. The corresponding `Product` retains optional product-level `last_editor` metadata. Each projected value creates a `Fact` whose `source_field` is the exact fixture path, for example `allergens_tags[]` or `nutriments.sugars_100g`. Every fact is attributed to source agent `openfoodfacts-community`; `last_editor` must never be presented as the author of an individual field unless a future dataset captures field-level blame explicitly.
+
+The default fact confidence is `1.0` with kind `structured-copy`: it measures deterministic extraction from the structured snapshot, not correctness, completeness, safety, or scientific certainty.
+
+## License, attribution, and publication
+
+Open Food Facts states that its database is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/), individual contents under the Database Contents License, and product images under CC BY-SA; it also warns that voluntarily contributed data may be incomplete or inaccurate. See the [official API introduction](https://openfoodfacts.github.io/openfoodfacts-server/api/).
+
+- Keep `NOTICE.md`, this contract, and the manifest with every redistributed fixture or graph export.
+- Attribute the source in README/notebook output: “Contains information from Open Food Facts, made available under the Open Database License.”
+- Treat the fixture and a publicly redistributed derived database under the applicable Open Food Facts data terms; the repository MIT license applies only to original code/documentation.
+- Store image URLs only. If the demo displays an upstream image, preserve Open Food Facts attribution and comply with the stated CC BY-SA terms; do not commit image binaries for this release.
+- Never imply endorsement by Open Food Facts, and always show the crowdsourced-data disclaimer.
+
+This is an engineering contract, not legal advice; if redistribution changes materially, re-check the current Open Food Facts reuse terms before release.
