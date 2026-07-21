@@ -1,8 +1,9 @@
 # Scripts
 
-Planned command-line entry points:
+Command-line entry points:
 
-- `fetch_products.py`: optional read-only Open Food Facts refresh;
+- `fetch_off.py`: optional read-only Open Food Facts refresh to an explicit output directory;
+- `validate_artifacts.py`: offline fixture/hash/model validation for committed embeddings and fallbacks;
 - `validate_fixture.py`: deterministic contract and hash checks;
 - `import_graph.py`: idempotent import into database `foodgraph`;
 - `import_embeddings.py`: validate and import committed vectors without an endpoint;

@@ -171,7 +171,7 @@ ORDER BY product_count DESC, brand
 LIMIT 20
 ```
 
-Before execution, print the exact generated query. The guard accepts one statement composed of `MATCH`, `OPTIONAL MATCH`, `WHERE`, `WITH`, `UNWIND`, and `RETURN`, requires a literal `LIMIT` from 1 to 50, rejects semicolons, comments, `CALL`, `LOAD CSV`, administration commands, and every write clause (`CREATE`, `MERGE`, `SET`, `REMOVE`, `DELETE`, `DETACH`, `DROP`, `ALTER`, `GRANT`, `DENY`, `REVOKE`, `FOREACH`). It also allowlists the schema above. Run `EXPLAIN <query>` with the same parameters, then execute through `session.execute_read` with a short timeout. The validator is a demo safety layer, not a general Cypher sandbox.
+Before execution, print the exact generated query. The guard accepts one statement composed only of the explicit clause allowlist `MATCH`, `OPTIONAL MATCH`, `WHERE`, `WITH`, `UNWIND`, `RETURN`, `ORDER BY`, and `LIMIT`; requires a literal `LIMIT` from 1 to 50; and rejects semicolons, comments, `CALL`, `LOAD CSV`, administration commands, and every write clause, including Cypher 25 `INSERT` (`CREATE`, `INSERT`, `MERGE`, `SET`, `REMOVE`, `DELETE`, `DETACH`, `DROP`, `ALTER`, `GRANT`, `DENY`, `REVOKE`, `FOREACH`). It also allowlists the schema above. Run `EXPLAIN <query>` with the same parameters, then execute through `session.execute_read` with a short timeout. The validator is a demo safety layer, not a general Cypher sandbox.
 
 ### 3. Provenance audit
 

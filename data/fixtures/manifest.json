@@ -1,0 +1,131 @@
+{
+  "captured_at": "2026-07-21T14:40:46Z",
+  "fixture": {
+    "bytes": 260406,
+    "path": "data/fixtures/products.json",
+    "record_count": 130,
+    "sha256": "e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a"
+  },
+  "generator": {
+    "command": "python scripts/fetch_off.py --target 130 --output-dir data/fixtures",
+    "contract_version": "1.0"
+  },
+  "license": {
+    "attribution": "Contains information from Open Food Facts, made available under the Open Database License.",
+    "database": "ODbL-1.0",
+    "images": "CC-BY-SA",
+    "individual_contents": "DbCL-1.0"
+  },
+  "selection": {
+    "accepted_count": 130,
+    "criteria": "Curated structured records covering CQ1-CQ3; not statistically representative.",
+    "input_count": 130,
+    "queries": [
+      {
+        "name": "chocolate_spreads",
+        "parameters": {
+          "categories_tags_en": "Chocolate spreads"
+        },
+        "prevalidated_candidates": 66,
+        "quota": 25
+      },
+      {
+        "name": "breakfast_cereals",
+        "parameters": {
+          "categories_tags_en": "Breakfast cereals"
+        },
+        "prevalidated_candidates": 74,
+        "quota": 25
+      },
+      {
+        "name": "alpro_a",
+        "parameters": {
+          "brands_tags": "alpro",
+          "nutrition_grades_tags": "a"
+        },
+        "prevalidated_candidates": 52,
+        "quota": 20
+      },
+      {
+        "name": "alpro_b",
+        "parameters": {
+          "brands_tags": "alpro",
+          "nutrition_grades_tags": "b"
+        },
+        "prevalidated_candidates": 30,
+        "quota": 10
+      },
+      {
+        "name": "carrefour_a",
+        "parameters": {
+          "brands_tags": "carrefour",
+          "nutrition_grades_tags": "a"
+        },
+        "prevalidated_candidates": 59,
+        "quota": 20
+      },
+      {
+        "name": "carrefour_b",
+        "parameters": {
+          "brands_tags": "carrefour",
+          "nutrition_grades_tags": "b"
+        },
+        "prevalidated_candidates": 30,
+        "quota": 10
+      },
+      {
+        "name": "yogurts",
+        "parameters": {
+          "categories_tags_en": "Yogurts"
+        },
+        "prevalidated_candidates": 24,
+        "quota": 10
+      },
+      {
+        "name": "breads",
+        "parameters": {
+          "categories_tags_en": "Breads"
+        },
+        "prevalidated_candidates": 30,
+        "quota": 10
+      }
+    ],
+    "rejected_count": 0,
+    "rejection_counts": {}
+  },
+  "snapshot_id": "off-20260721-e383affaf5f5",
+  "source": {
+    "api_version": "v3",
+    "fields": [
+      "additives_tags",
+      "allergens_tags",
+      "brands_tags",
+      "categories_tags",
+      "code",
+      "image_front_url",
+      "ingredients_tags",
+      "labels_tags",
+      "lang",
+      "last_modified_t",
+      "nova_group",
+      "nutriments",
+      "nutriscore_grade",
+      "product_name"
+    ],
+    "name": "Open Food Facts",
+    "request_url_template": "https://world.openfoodfacts.org/api/v3/product/{code}",
+    "user_agent": "FoodGraphKGAssistant/0.1 (https://github.com/teopaleface/foodgraph-kg-assistant)"
+  },
+  "validation_counts": {
+    "additives": 35,
+    "agents": 1,
+    "allergens": 20,
+    "brands": 37,
+    "categories": 269,
+    "fact_candidates": 7490,
+    "ingredients": 550,
+    "labels": 180,
+    "products": 130,
+    "sources": 130
+  }
+}

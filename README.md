@@ -18,7 +18,10 @@ FoodGraph explores crowdsourced label data. It is not dietary, allergy, or medic
 
 ## Current status
 
-Planning and team contracts are being established. The code and curated fixture follow the sequence in [the global roadmap](docs/01_GLOBAL_ROADMAP.md).
+The functional integration build is complete on the primary laptop: the committed
+fixture validates, graph import is idempotent, all products have offline embeddings,
+and the notebook passes both live-model and forced-offline execution. The remaining
+release gate is the documented clean-clone rehearsal on another team laptop.
 
 ## Team workstreams
 
@@ -29,7 +32,7 @@ Planning and team contracts are being established. The code and curated fixture 
 | P3 - Retrieval & Query | embeddings, vector + traversal retrieval, safe Text2Cypher | [Person 3](docs/roadmaps/PERSON_3_RAG_QUERY.md) |
 | P4 - Audit & Demo | provenance, evaluation, final notebook, presentation | [Person 4](docs/roadmaps/PERSON_4_AUDIT_DEMO.md) |
 
-## Planned quick start
+## Quick start
 
 Install Neo4j Desktop 2.2.1 with an Enterprise Developer instance running Neo4j **2026.06.x / Cypher 25**. All four laptops use that same baseline. Create/start the local instance, then create the dedicated database from the `system` database:
 
@@ -43,14 +46,19 @@ Then, from the repository root:
 conda env create -f environment.yml
 conda activate environment
 python -m pip install -e .
+python -m ipykernel install --user --name environment --display-name "Python (environment)"
 cp .env.example .env
 python scripts/validate_fixture.py
+python scripts/validate_artifacts.py
 python scripts/import_graph.py
 python scripts/import_embeddings.py
 jupyter notebook notebooks/foodgraph_demo.ipynb
 ```
 
-The commands become hard gates as their implementation lands. Never commit `.env`.
+To rehearse a complete model outage without changing the notebook, execute it with
+`FOODGRAPH_OFFLINE=1`; the exact-question vector and reviewed Cypher are loaded
+from fixture-bound committed fallbacks. `FOODGRAPH_QUERY_MODEL` defaults to the
+fast course model `gemma3:4b` for the live Text2Cypher step. Never commit `.env`.
 
 ## Project documentation
 
@@ -63,6 +71,7 @@ The commands become hard gates as their implementation lands. Never commit `.env
 - [Git workflow](docs/06_GIT_WORKFLOW.md)
 - [Issue backlog](docs/07_ISSUE_BACKLOG.md)
 - [Decision log](docs/08_DECISIONS.md)
+- [Release handoff](docs/09_RELEASE_HANDOFF.md)
 - [Day-one checklist](docs/checklists/DAY_ONE.md)
 - [Contributing](CONTRIBUTING.md)
 

@@ -13,7 +13,7 @@ Produce the small, deterministic Open Food Facts fixture that every other workst
 
 | Owns | Proposed path |
 |---|---|
-| Optional, read-only API acquisition | `scripts/fetch_products.py` |
+| Optional, read-only API acquisition | `scripts/fetch_off.py` |
 | Normalization and contract validation | `src/foodgraph/data.py` |
 | Deterministic validator CLI | `scripts/validate_fixture.py` |
 | Committed demo data | `data/fixtures/products.json` |
@@ -44,7 +44,7 @@ Person 1 may read all repository files but does not change graph import, retriev
 
 ### 0:30-2:30 - FG-001: acquire and curate
 
-1. Implement `fetch_products.py --help` and an explicit-output refresh command; it must never overwrite the committed fixture implicitly.
+1. Implement `fetch_off.py --help` and an explicit-output refresh command; it must never overwrite the committed fixture implicitly.
 2. Select 100-200 products that exercise brands, categories, ingredients, allergens, labels, additives, Nutri-Score, palm-oil markers, and missing values needed by the canonical questions.
 3. Preserve attribution and capture metadata. Save raw responses only in the ignored raw directory.
 4. Review the selection for useful positive and negative cases; do not optimize for dataset size.
@@ -90,7 +90,7 @@ Person 1 may read all repository files but does not change graph import, retriev
 
 ```bash
 conda activate environment
-python scripts/fetch_products.py --help
+python scripts/fetch_off.py --help
 python scripts/validate_fixture.py
 python -m unittest tests.test_fixture -v
 git diff --check

@@ -8,6 +8,10 @@ The release is done when a fresh laptop can validate the committed fixture, idem
 
 Do not add a web UI, cloud database, live-data requirement, recommendation engine, or generalized ontology. Open Food Facts records are crowdsourced label evidence, not medical, nutritional, or allergy advice.
 
+## Integration status
+
+G0-G8 pass on the primary laptop for snapshot `off-20260721-e383affaf5f5`. This includes two identical graph imports, all 130 committed embeddings, 52 unit tests, live-model notebook execution, and forced-offline notebook execution. G9, the rehearsal on a team laptop that did not build the feature, remains intentionally open; do not create `demo-v1` until that physical gate passes. Exact evidence and handoff commands are recorded in `docs/09_RELEASE_HANDOFF.md`.
+
 ## Workstreams and ownership
 
 | Workstream | Owner | Owned surface | Handoff |

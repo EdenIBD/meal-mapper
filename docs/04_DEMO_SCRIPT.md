@@ -78,7 +78,7 @@ Close with the boundary: a small, inspectable graph is more trustworthy than a l
 |---|---|
 | Internet unavailable | Use committed fixture; skip refresh entirely |
 | LLM endpoint unavailable | Use cached query vector and deterministic response assembled from retrieved records |
-| Text2Cypher generation fails | Show the last validated generated query stored in the notebook and run it read-only |
+| Text2Cypher generation or validation fails | Show the rejection reason, then load the fixture-bound reviewed Cypher from `data/fixtures/fallbacks.json`, validate, `EXPLAIN`, and run it read-only |
 | Neo4j database missing | Run the documented idempotent import against `foodgraph` |
 | Vector index still populating | Wait for `ONLINE`; use the canonical structural query while it completes |
 | Presenter laptop fails | Continue from a second laptop on the same tagged commit and fixture hash |

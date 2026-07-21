@@ -109,7 +109,7 @@ The manifest has this exact top-level shape; a promoted fixture contains real va
     "sha256": "64-lowercase-hex-characters"
   },
   "generator": {
-    "command": "python scripts/fetch_products.py",
+    "command": "python scripts/fetch_off.py --target 130 --output-dir data/fixtures",
     "contract_version": "1.0"
   },
   "license": {

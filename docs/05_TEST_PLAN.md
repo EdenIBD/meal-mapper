@@ -37,6 +37,7 @@ From the repository root, with the project environment active and local Neo4j `f
 
 ```bash
 python scripts/validate_fixture.py
+python scripts/validate_artifacts.py
 python -m unittest discover -s tests -v
 python scripts/import_graph.py
 python scripts/import_graph.py
@@ -44,6 +45,10 @@ python scripts/import_embeddings.py
 python scripts/smoke_test.py
 jupyter nbconvert --execute notebooks/foodgraph_demo.ipynb \
   --to notebook --output /tmp/foodgraph-demo-executed.ipynb \
+  --ExecutePreprocessor.timeout=300
+
+FOODGRAPH_OFFLINE=1 jupyter nbconvert --execute notebooks/foodgraph_demo.ipynb \
+  --to notebook --output /tmp/foodgraph-demo-offline.ipynb \
   --ExecutePreprocessor.timeout=300
 ```
 
