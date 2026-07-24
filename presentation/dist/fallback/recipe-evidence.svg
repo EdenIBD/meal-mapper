@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Recipe evidence path fallback</title>
+  <desc id="desc">Quick cocoa oat cup connects through a cocoa spread ingredient slot to Poulain, a milk declaration fact, Open Food Facts, and capture time.</desc>
+  <rect width="1200" height="680" fill="#090d0e"/>
+  <text x="80" y="86" fill="#ffb000" font-family="system-ui, sans-serif" font-size="15" font-weight="700">RECIPE INTELLIGENCE · PROVENANCE PRESERVED</text>
+  <g transform="translate(70 240)" font-family="system-ui, sans-serif" text-anchor="middle">
+    <g fill="#151d1f" stroke="#35413d" stroke-width="2">
+      <path d="M0 40 54 0h108l54 40v92l-54 40H54L0 132z"/>
+      <path d="M238 40 292 0h108l54 40v92l-54 40H292l-54-40z"/>
+      <circle cx="554" cy="86" r="82" stroke="#ffb000"/>
+      <path d="M660 24h152v124H660z" stroke="#d86135"/>
+      <path d="M834 24h152v124H834z" stroke="#b58a45"/>
+      <circle cx="1080" cy="86" r="72" stroke="#9dba84"/>
+    </g>
+    <g fill="#f4f1e8" font-size="14">
+      <text x="108" y="76">Quick cocoa</text><text x="108" y="98">oat cup</text>
+      <text x="346" y="76">Cocoa spread</text><text x="346" y="98" fill="#78847e">mapped slot</text>
+      <text x="554" y="80" fill="#ffb000" font-weight="700">Poulain</text><text x="554" y="103">Product</text>
+      <text x="736" y="80" fill="#d86135">en:milk</text><text x="736" y="103">Fact</text>
+      <text x="910" y="80" fill="#b58a45">Open Food Facts</text><text x="910" y="103">Source</text>
+      <text x="1080" y="80" fill="#9dba84">2026-07-21</text><text x="1080" y="103">Time</text>
+    </g>
+    <path d="M216 86h22m216 0h18m164 0h24m152 0h22m152 0h42" fill="none" stroke="#ffb000" stroke-width="3"/>
+  </g>
+  <text x="80" y="560" fill="#b7c0ba" font-family="ui-monospace, monospace" font-size="13">Mapped product evidence is shown separately from explicit recipe evidence and inference.</text>
+</svg>

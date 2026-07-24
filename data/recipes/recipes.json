@@ -1,0 +1,383 @@
+[
+  {
+    "base_servings": 1,
+    "description": "A warm oat bowl assembled from four products in the captured Open Food Facts snapshot.",
+    "id": "chocolate-apple-oat-bowl",
+    "ingredient_slots": [
+      {
+        "candidate_product_codes": [
+          "20003166",
+          "3168930009078"
+        ],
+        "grams": 60,
+        "id": "oats",
+        "name": "Rolled oats"
+      },
+      {
+        "candidate_product_codes": [
+          "5411188079996",
+          "20047559"
+        ],
+        "grams": 200,
+        "id": "creamy-base",
+        "name": "Creamy base"
+      },
+      {
+        "candidate_product_codes": [
+          "3478820005654",
+          "3501940369006",
+          "16256163"
+        ],
+        "grams": 15,
+        "id": "cocoa-spread",
+        "name": "Cocoa spread"
+      },
+      {
+        "candidate_product_codes": [
+          "3560070343041"
+        ],
+        "grams": 80,
+        "id": "fruit",
+        "name": "Apple compote"
+      }
+    ],
+    "name": "Chocolate apple oat bowl",
+    "steps": [
+      {
+        "duration_minutes": 1,
+        "id": "measure",
+        "instruction": "Measure the oats and creamy base into the saucepan.",
+        "position": 1,
+        "slot_ids": [
+          "oats",
+          "creamy-base"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 5,
+        "id": "cook",
+        "instruction": "Cook over low heat, stirring until the oats reach the texture you prefer.",
+        "position": 2,
+        "slot_ids": [
+          "oats",
+          "creamy-base"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 2,
+        "id": "finish",
+        "instruction": "Transfer to a bowl, then add the cocoa spread and apple compote.",
+        "position": 3,
+        "slot_ids": [
+          "cocoa-spread",
+          "fruit"
+        ],
+        "tool_ids": [
+          "bowl",
+          "spoon"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "saucepan",
+        "name": "Small saucepan"
+      },
+      {
+        "id": "bowl",
+        "name": "Serving bowl"
+      },
+      {
+        "id": "spoon",
+        "name": "Spoon"
+      }
+    ],
+    "total_time_minutes": 8
+  },
+  {
+    "base_servings": 2,
+    "description": "A warm couscous bowl with a configurable protein and vegetables from the same captured snapshot.",
+    "id": "warm-couscous-protein-bowl",
+    "ingredient_slots": [
+      {
+        "candidate_product_codes": [
+          "3270190156208"
+        ],
+        "grams": 140,
+        "id": "couscous",
+        "name": "Semi-whole couscous"
+      },
+      {
+        "candidate_product_codes": [
+          "3245412367397",
+          "3270190128403",
+          "3245412542862"
+        ],
+        "grams": 160,
+        "id": "protein",
+        "name": "Protein"
+      },
+      {
+        "candidate_product_codes": [
+          "3270190134695"
+        ],
+        "grams": 200,
+        "id": "tomato",
+        "name": "Tomato pulp"
+      },
+      {
+        "candidate_product_codes": [
+          "3560070323067"
+        ],
+        "grams": 160,
+        "id": "green-beans",
+        "name": "Green beans"
+      }
+    ],
+    "name": "Warm couscous protein bowl",
+    "steps": [
+      {
+        "duration_minutes": 2,
+        "id": "measure",
+        "instruction": "Measure the couscous and the selected protein for the requested servings.",
+        "position": 1,
+        "slot_ids": [
+          "couscous",
+          "protein"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 12,
+        "id": "cook",
+        "instruction": "Cook the couscous and selected protein according to their package directions.",
+        "position": 2,
+        "slot_ids": [
+          "couscous",
+          "protein"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 5,
+        "id": "warm-vegetables",
+        "instruction": "Warm the tomato pulp and green beans, then fold them through the couscous.",
+        "position": 3,
+        "slot_ids": [
+          "tomato",
+          "green-beans"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 1,
+        "id": "serve",
+        "instruction": "Divide between bowls and serve immediately.",
+        "position": 4,
+        "slot_ids": [
+          "couscous",
+          "protein",
+          "tomato",
+          "green-beans"
+        ],
+        "tool_ids": [
+          "bowl",
+          "spoon"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "saucepan",
+        "name": "Saucepan"
+      },
+      {
+        "id": "bowl",
+        "name": "Serving bowl"
+      },
+      {
+        "id": "spoon",
+        "name": "Spoon"
+      }
+    ],
+    "total_time_minutes": 20
+  },
+  {
+    "base_servings": 1,
+    "description": "A short cocoa oat cup made from products in the captured snapshot.",
+    "id": "quick-cocoa-oat-cup",
+    "ingredient_slots": [
+      {
+        "candidate_product_codes": [
+          "20003166",
+          "3168930009078"
+        ],
+        "grams": 50,
+        "id": "oats",
+        "name": "Rolled oats"
+      },
+      {
+        "candidate_product_codes": [
+          "5411188079996",
+          "20047559"
+        ],
+        "grams": 180,
+        "id": "base",
+        "name": "Creamy base"
+      },
+      {
+        "candidate_product_codes": [
+          "3478820005654",
+          "3501940369006",
+          "16256163"
+        ],
+        "grams": 12,
+        "id": "cocoa",
+        "name": "Cocoa spread"
+      }
+    ],
+    "name": "Quick cocoa oat cup",
+    "steps": [
+      {
+        "duration_minutes": 2,
+        "id": "combine",
+        "instruction": "Combine the oats and creamy base in a small saucepan.",
+        "position": 1,
+        "slot_ids": [
+          "oats",
+          "base"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 4,
+        "id": "finish",
+        "instruction": "Warm gently, then swirl in the cocoa spread before serving.",
+        "position": 2,
+        "slot_ids": [
+          "oats",
+          "base",
+          "cocoa"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon",
+          "bowl"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "saucepan",
+        "name": "Small saucepan"
+      },
+      {
+        "id": "bowl",
+        "name": "Serving bowl"
+      },
+      {
+        "id": "spoon",
+        "name": "Spoon"
+      }
+    ],
+    "total_time_minutes": 6
+  },
+  {
+    "base_servings": 2,
+    "description": "A simple couscous and vegetable bowl assembled from the captured snapshot.",
+    "id": "tomato-couscous-bowl",
+    "ingredient_slots": [
+      {
+        "candidate_product_codes": [
+          "3270190156208"
+        ],
+        "grams": 140,
+        "id": "couscous",
+        "name": "Semi-whole couscous"
+      },
+      {
+        "candidate_product_codes": [
+          "3270190134695"
+        ],
+        "grams": 200,
+        "id": "tomato",
+        "name": "Tomato pulp"
+      },
+      {
+        "candidate_product_codes": [
+          "3560070323067"
+        ],
+        "grams": 160,
+        "id": "beans",
+        "name": "Green beans"
+      }
+    ],
+    "name": "Tomato couscous bowl",
+    "steps": [
+      {
+        "duration_minutes": 5,
+        "id": "hydrate",
+        "instruction": "Prepare the couscous according to its package directions.",
+        "position": 1,
+        "slot_ids": [
+          "couscous"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon"
+        ]
+      },
+      {
+        "duration_minutes": 8,
+        "id": "warm",
+        "instruction": "Warm the tomato pulp and green beans, then fold through the couscous.",
+        "position": 2,
+        "slot_ids": [
+          "couscous",
+          "tomato",
+          "beans"
+        ],
+        "tool_ids": [
+          "saucepan",
+          "spoon",
+          "bowl"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "saucepan",
+        "name": "Saucepan"
+      },
+      {
+        "id": "bowl",
+        "name": "Serving bowl"
+      },
+      {
+        "id": "spoon",
+        "name": "Spoon"
+      }
+    ],
+    "total_time_minutes": 13
+  }
+]

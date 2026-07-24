@@ -54,6 +54,7 @@ class Settings:
     llm_api_key: str | None = field(default=None, repr=False)
     llm_model: str | None = None
     embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    allow_docker_service_host: bool = False
 
     def __post_init__(self) -> None:
         missing = [
@@ -74,11 +75,17 @@ class Settings:
                 "NEO4J_URI must not contain embedded credentials; use NEO4J_USER and "
                 "NEO4J_PASSWORD"
             )
-        if parsed_uri.scheme not in {"neo4j", "bolt"} or parsed_uri.hostname not in {
+        allowed_hosts = {
             "localhost",
             "127.0.0.1",
             "::1",
-        }:
+        }
+        if self.allow_docker_service_host:
+            allowed_hosts.add("neo4j")
+        if (
+            parsed_uri.scheme not in {"neo4j", "bolt"}
+            or parsed_uri.hostname not in allowed_hosts
+        ):
             raise ConfigError(
                 "NEO4J_URI must target a local Neo4j instance for FoodGraph commands"
             )
@@ -124,4 +131,5 @@ class Settings:
             llm_api_key=optional("LLM_API_KEY", "OPENAI_API_KEY"),
             llm_model=optional("LLM_MODEL", "OPENAI_MODEL"),
             embedding_model=optional("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
+            allow_docker_service_host=values.get("FOODGRAPH_DOCKER") == "1",
         )

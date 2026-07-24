@@ -4,24 +4,34 @@ This roadmap is the merge contract for four contributors working on four laptops
 
 ## Outcome and hard boundaries
 
-The release is done when a fresh laptop can validate the committed fixture, idempotently import it and the committed product embeddings into local Neo4j database `foodgraph`, build the 768-dimensional product vector index, and run `notebooks/foodgraph_demo.ipynb` top-to-bottom without network access. The notebook must answer the three questions in `README.md`, display generated Cypher before execution, and trace a returned claim to source, source agent, capture time, and extraction confidence.
+The release is done when a fresh laptop can validate the committed fixture,
+rebuild local Neo4j, run the three KG flows plus both agent replays, reproduce
+the 32-case evaluation and execute `notebooks/foodgraph_demo.ipynb` without
+network access. The tool-evidence gate and machine-readable Evidence Record must pass.
 
-Do not add a web UI, cloud database, live-data requirement, recommendation engine, or generalized ontology. Open Food Facts records are crowdsourced label evidence, not medical, nutritional, or allergy advice.
+Keep the polished web Workbench local and narrow; do not add a cloud database, live-data requirement, recommendation engine, or generalized ontology. Open Food Facts records are crowdsourced label evidence, not medical, nutritional, or allergy advice.
 
 ## Integration status
 
-G0-G8 pass on the primary laptop for snapshot `off-20260721-e383affaf5f5`. This includes two identical graph imports, all 130 committed embeddings, 52 unit tests, live-model notebook execution, and forced-offline notebook execution. G9, the rehearsal on a team laptop that did not build the feature, remains intentionally open; do not create `demo-v1` until that physical gate passes. Exact evidence and handoff commands are recorded in `docs/09_RELEASE_HANDOFF.md`.
+G0-G8 and competition gates G10-G11 pass on the primary laptop for snapshot
+`off-20260721-e383affaf5f5`. This includes all 130 committed embeddings, 123
+tests, Neo4j smoke, an honestly generated 32-case benchmark report and forced-offline notebook execution.
+G12 also passes for the multi-page Workbench and bounded Conversations at
+desktop, tablet and mobile widths. G9, the clean-clone rehearsal on another laptop, remains open; do not create
+`demo-v1` until that physical gate passes.
 
 ## Workstreams and ownership
 
 | Workstream | Owner | Owned surface | Handoff |
 |---|---|---|---|
-| P1 - Data | Contributor 1 | `data/fixtures/`, `src/foodgraph/data.py`, fetch/validation scripts and fixture tests | Validated fixture plus manifest/hash |
-| P2 - Graph | Contributor 2 | `src/foodgraph/graph.py`, `cypher/`, `scripts/import_graph.py`, schema/import tests | Idempotent graph and canonical Cypher |
-| P3 - Retrieval & Query | Contributor 3 | `src/foodgraph/retrieval.py`, `src/foodgraph/query.py`, retrieval/query tests | Grounded retrieval and safe Text2Cypher callable from notebook |
-| P4 - Audit & Demo | Contributor 4 | `src/foodgraph/audit.py`, notebook, smoke/evaluation checks, rehearsal | Integrated notebook and release evidence |
+| W1 - Data & Evaluation | Unassigned | fixture, validation, benchmark contract and report | Reproducible evidence and expectations |
+| W2 - Graph & Provenance | Unassigned | schema, import, vectors, provenance and smoke | Idempotent queryable graph |
+| W3 - Retrieval & Agent | Unassigned | GraphRAG, safe query, three tools, bounded sessions, gate/evidence record | Controlled contextual Evidence Agent |
+| W4 - Demo & Release | Unassigned | Workbench conversation UI, notebook, preflight, deck, rehearsal | Verified live deliverable |
 
-The contracts in `docs/02_ARCHITECTURE.md` and `docs/03_DATA_CONTRACT.md` are shared but change only through a reviewed contract PR. Individual task order lives in `docs/roadmaps/`; issue-sized work lives in `docs/07_ISSUE_BACKLOG.md`.
+Names are assigned after the team reviews the completed reference. The detailed
+reconstruction sequence lives in `docs/tutorials/`; the older person-numbered
+roadmaps remain historical planning context.
 
 ## Critical path
 
@@ -59,7 +69,7 @@ P2, P3, and P4 may build against a tiny contract fixture after G0, but integrati
 - **G3:** `python scripts/import_graph.py` succeeds twice; node/relationship counts are identical; vector index reports `ONLINE` with dimension 768.
 - **G4:** GraphRAG results are contained in retrieved context; generated Cypher is printed, accepted by the read-only guard, and passes `EXPLAIN`; audit traversal returns source URL, source field, source agent, capture time, and confidence.
 - **G5:** notebook completes from a restarted kernel with live refresh disabled; LLM fallback is demonstrated once.
-- **G6:** `python -m unittest discover -s tests -v`, `python scripts/smoke_test.py`, a tracked-file secret scan, and a second-laptop rehearsal pass.
+- **G6:** `python -m pytest -q`, `python scripts/smoke_test.py`, a tracked-file secret scan, and a second-laptop rehearsal pass.
 
 ## Merge order
 
@@ -100,4 +110,14 @@ On Day 2, run the clean setup on all four laptops, fix portability defects, and 
 
 ## Release stop condition
 
-Stop building when G6 passes. A larger dataset, richer ontology, new model provider, custom UI, or deployment is explicitly post-demo work.
+Stop building the core when preflight, Workbench QA, deck QA and the
+second-laptop rehearsal pass. A larger dataset, richer ontology, multi-agent
+system, further UI surface or deployment is explicitly post-demo work.
+
+## Implemented optional extension: ElevenLabs voice
+
+The local Workbench now exposes a backend-owned ElevenLabs transport over the
+existing Search, Query and Audit contracts. The browser records push-to-talk
+audio, the backend proxies transcription and speech synthesis, and FoodGraph
+remains the only reasoning and evidence layer. Voice remains optional: if the
+provider or internet is unavailable, the text Workbench continues unchanged.

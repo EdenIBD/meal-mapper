@@ -2,7 +2,41 @@
 
 A grounded, queryable, auditable knowledge-graph assistant built from a small, validated snapshot of [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/).
 
-The project is designed for four contributors working from four laptops and for a complete, reproducible live demonstration in Jupyter.
+The project is designed for four contributors working from four laptops and for a complete, reproducible live demonstration in the local Evidence Workbench or Jupyter.
+
+The Workbench also exposes the fixture-matched, versioned competition report:
+the current measured result is 30/32, with both retrieval misses kept visible
+instead of being replaced by an oracle answer.
+
+Recipe Studio adds a second useful graph workflow: it composes four original
+fixture-bound recipes from mapped products, scales quantities, calculates
+label-based nutrition and shows both the preparation roadmap and auditable
+recipe-to-product subgraph.
+
+The searchable recipe catalog also includes a committed, revision-pinned
+snapshot of 320 English Wikibooks Cookbook recipes. These are attributed
+external sources, not certified composition templates: source-listed diet
+categories and deterministic ingredient coverage are visible, while nutrition
+and suitability claims are withheld.
+
+## Voice I/O (optional)
+
+The Conversations workspace keeps FoodGraph's certified conversation pipeline
+as the factual authority. After one explicit start action, ElevenLabs Scribe
+Realtime detects natural pauses and commits voice turns automatically.
+Authenticated FastAPI mints only a short-lived browser token and streams
+spoken audio for server-held certified turns. Configure optional
+`ELEVENLABS_*` values in a local `.env` to enable voice. FoodGraph does not
+persist raw audio; provider processing and retention follow the configured
+ElevenLabs account settings.
+
+Voice uses Scribe Realtime → the existing certified FoodGraph conversation
+endpoint → streamed ElevenLabs TTS. Call-mode turns are always private and
+process-local: they are not written to chat or activity history. The legacy
+non-private voice API may persist turns only when
+`FOODGRAPH_VOICE_SAVE_TRANSCRIPTS=true`. Recipe voice intents open Recipe
+Studio from in-memory state; saving requires an explicit checkbox or
+affirmative voice confirmation.
 
 ## What the demo proves
 
@@ -18,10 +52,16 @@ FoodGraph explores crowdsourced label data. It is not dietary, allergy, or medic
 
 ## Current status
 
-The functional integration build is complete on the primary laptop: the committed
-fixture validates, graph import is idempotent, all products have offline embeddings,
-and the notebook passes both live-model and forced-offline execution. The remaining
-release gate is the documented clean-clone rehearsal on another team laptop.
+The competition reference build includes the frozen fixture, graph, offline
+vectors, three-tool Evidence Agent with deterministic tool-derived answers,
+bounded process-local conversations, a 32-case benchmark and a local
+evidence-first web interface. It also includes two versioned Recipe Studio
+templates projected into Neo4j without changing the original 130-product /
+7,490-fact snapshot counts. The current live-model benchmark passes 30/32 cases: all ten
+schema-guided structured queries, unsafe-query checks, provenance audits and
+replay-agent cases pass; two retrieval anchors remain measured failures. These
+are reported limitations, not hidden behind reviewed answers. The remaining
+team release gate is a clean-clone rehearsal on another laptop.
 
 ## Team workstreams
 
@@ -55,16 +95,101 @@ python scripts/import_embeddings.py
 jupyter notebook notebooks/foodgraph_demo.ipynb
 ```
 
+### Local Evidence Workbench
+
+Install the web dependencies once, then start the API and React app together:
+
+```bash
+cd frontend
+npm ci
+cd ..
+python scripts/run_web_demo.py
+```
+
+Open `http://127.0.0.1:5173`. The runner binds both services to localhost,
+keeps secrets in the Python process, and stops both processes on `Ctrl+C`.
+Ground, Query, Audit and Agent all accept user input. **Demo preset** restores
+the fixture-bound competition question for a reproducible presentation.
+Conversations retains at most eight ephemeral server-side turns and supports
+certified source, previous-result allergen and first-two comparison follow-ups;
+**New conversation** starts a blank thread while preserving the signed-in
+user's saved history; a saved conversation is removed only through its explicit
+delete action.
+When `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are configured locally,
+**Start voice conversation** opens one hands-free session: Scribe Realtime
+detects pauses and submits turns automatically, FoodGraph answers through the
+same local evidence pipeline, and streamed speech can be interrupted by
+speaking again. The browser receives only a short-lived transcription token;
+the permanent provider key remains on FastAPI. FoodGraph does not retain raw
+audio, and typing remains available in the same composer.
+**Recipe Studio** is available from the Workspace sidebar. Its calculations
+are deterministic and local; recipe options are explicit mappings rather than
+LLM-generated substitutions.
+**My workspace** adds optional local accounts: it keeps a salted password
+verifier, an opaque `HttpOnly` local session, draft/published recipes,
+preferences and a concise activity journal in the same local Neo4j database.
+It is not cloud sync or OAuth. Generated recipes must remain drafts until the
+owner explicitly publishes them.
+Use `python scripts/run_web_demo.py --offline` for the deterministic fallback
+rehearsal. If your ignored environment file is elsewhere, pass its path with
+`--env-file`; the runner never prints its values.
+
+### Complete Docker Workbench
+
+The Docker stack is self-contained: it starts an isolated Neo4j Enterprise
+Developer database, imports the committed snapshot and embeddings once, then
+starts the FastAPI service and production React workbench. It does not reuse a
+Neo4j container belonging to another project.
+
+```bash
+docker compose up --build
+```
+
+Open `http://127.0.0.1:5173`. The initial import can take a short time; wait
+until the `seed` service exits successfully and `web` is healthy. The default
+ports are `5173` (Workbench), `8000` (API), `7476` (Neo4j HTTP) and `7688`
+(Neo4j Bolt), deliberately avoiding the ports used by the other local Neo4j
+project. The local Docker password defaults to `foodgraph-local`; override it
+only for this stack with `FOODGRAPH_NEO4J_PASSWORD`.
+
+```bash
+# Check the complete stack without reading container logs for secrets.
+docker compose ps
+curl http://127.0.0.1:8000/api/meta
+
+# Stop it; add --volumes only when intentionally resetting FoodGraph data.
+docker compose down
+```
+
+The frontend baseline is pinned in `.nvmrc` (Node 22.22.3) and the lockfile.
+
 To rehearse a complete model outage without changing the notebook, execute it with
 `FOODGRAPH_OFFLINE=1`; the exact-question vector and reviewed Cypher are loaded
 from fixture-bound committed fallbacks. `FOODGRAPH_QUERY_MODEL` defaults to the
-fast course model `gemma3:4b` for the live Text2Cypher step. Never commit `.env`.
+fast course model `gemma3:4b` for Text2Cypher. The live Evidence Agent uses
+`FOODGRAPH_AGENT_MODEL` when set and otherwise the tool-capable `LLM_MODEL`
+configured by the course endpoint. In the current local setup that is
+`gemma4:31b-it-q8_0`; it is slower than the query model because it is larger and
+may take several tool-calling turns. The current endpoint is an external course
+service, so "local" describes the application, Neo4j and data—not LLM
+inference. Never commit `.env`.
+
+Run every non-destructive local release gate, including the offline notebook:
+
+```bash
+python scripts/preflight.py --include-notebook
+```
+
+The competition benchmark can also be regenerated independently with
+`python scripts/run_competition_evaluation.py`. It always writes the report;
+with the current 30/32 live score it intentionally exits non-zero.
 
 ## Project documentation
 
 - [Loop Spec](docs/00_LOOP_SPEC.md)
 - [Global roadmap](docs/01_GLOBAL_ROADMAP.md)
 - [Architecture](docs/02_ARCHITECTURE.md)
+- [Recipe Network & identity loop spec](docs/16_RECIPE_NETWORK_IDENTITY_LOOP_SPEC.md)
 - [Data contract](docs/03_DATA_CONTRACT.md)
 - [Live demo script](docs/04_DEMO_SCRIPT.md)
 - [Test plan](docs/05_TEST_PLAN.md)
@@ -72,7 +197,17 @@ fast course model `gemma3:4b` for the live Text2Cypher step. Never commit `.env`
 - [Issue backlog](docs/07_ISSUE_BACKLOG.md)
 - [Decision log](docs/08_DECISIONS.md)
 - [Release handoff](docs/09_RELEASE_HANDOFF.md)
+- [Agentic AI competition plan](docs/10_AGENTIC_AI_COMPETITION_PLAN.md)
+- [Measured evaluation report](docs/11_EVALUATION_REPORT.md)
+- [Evidence Workbench guide](docs/12_FRONTEND_WORKBENCH.md)
+- [Multi-page Workbench Loop Spec](docs/13_MULTI_PAGE_WORKSPACE_LOOP_SPEC.md)
+- [Reusable multi-page Loop Engineering prompt](docs/prompts/FOODGRAPH_MULTI_PAGE_LOOP_ENGINEERING_PROMPT.md)
+- [Conversational AI Loop Spec](docs/14_CONVERSATIONAL_AI_LOOP_SPEC.md)
+- [Recipe Studio Loop Spec](docs/15_RECIPE_STUDIO_LOOP_SPEC.md)
+- [Reusable Conversational AI Loop Engineering prompt](docs/prompts/FOODGRAPH_CONVERSATIONAL_AI_LOOP_PROMPT.md)
+- [Four reconstruction tutorials](docs/tutorials/README.md)
 - [Live presentation deck](presentation/FoodGraph_Live_Demo.pptx)
+- Competition presentation deck: `presentation/FoodGraph_Competition_Demo.pptx`
 - [Day-one checklist](docs/checklists/DAY_ONE.md)
 - [Contributing](CONTRIBUTING.md)
 
@@ -81,6 +216,11 @@ fast course model `gemma3:4b` for the live Text2Cypher step. Never commit `.env`
 1. **Grounded GraphRAG:** "Find breakfast products similar to a chocolate-hazelnut spread with no declared palm-oil marker in this snapshot; show allergens, brand, Nutri-Score, and evidence."
 2. **Text2Cypher:** "Which brands have at least two products with Nutri-Score A or B and no declared palm-oil marker in this snapshot?"
 3. **Audit:** "How do we know that this product declares this allergen in the snapshot, and when was that information captured?"
+4. **Evidence Agent:** "Find a chocolate-spread candidate, then prove one declared-allergen claim and return its deterministic Evidence Record."
+5. **Contextual follow-up:** "Show the source", "Which of them declare milk?", or "Compare the first two."
+6. **Recipe Studio:** compose the chocolate apple oat bowl, exclude declared
+   soybeans, inspect the selected alternatives, then show per-serving nutrition,
+   preparation path and sources.
 
 ## License and attribution
 

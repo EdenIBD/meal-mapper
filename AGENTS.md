@@ -9,7 +9,10 @@ Deliver a small, grounded, queryable, auditable knowledge-graph assistant for a 
 - Four contributors work from four laptops; every workflow must be reproducible from the repository.
 - Neo4j runs locally in a database named `foodgraph`.
 - The live demo uses a committed, validated data snapshot. Network refresh is optional and never required on stage.
-- The final interface is one Jupyter notebook. Do not add a web frontend.
+- The Jupyter notebook remains a required reproducible demo surface. A local-only
+  web workbench may complement it when it reuses the same read-only contracts,
+  preserves the offline/reviewed fallbacks, and never exposes credentials or a
+  raw-Cypher execution endpoint.
 - Keep the schema small. Add a label, relationship, dependency, or abstraction only when a demo question requires it.
 - Never commit `.env`, API keys, passwords, tokens, generated credentials, or notebook outputs containing secrets.
 - Text2Cypher must expose the generated query and accept only read-only Cypher.

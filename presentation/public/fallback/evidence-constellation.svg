@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">FoodGraph evidence constellation</title>
+  <desc id="desc">A directional path connects Product Poulain to the milk declaration fact, Open Food Facts source, and the snapshot capture time.</desc>
+  <rect width="1200" height="680" fill="#090d0e"/>
+  <g fill="none" stroke="#35413d" stroke-width="1">
+    <path d="M120 150h960M120 340h960M120 530h960" opacity=".35"/>
+    <path d="M200 90v500M440 90v500M680 90v500M920 90v500" opacity=".22"/>
+  </g>
+  <g stroke="#ffb000" stroke-width="3" fill="none">
+    <path d="M286 340h150"/>
+    <path d="M526 340h148"/>
+    <path d="M766 340h148"/>
+    <path d="m423 332 13 8-13 8m238-16 13 8-13 8m240-16 13 8-13 8"/>
+  </g>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <circle cx="220" cy="340" r="68" fill="#151d1f" stroke="#ffb000" stroke-width="3"/>
+    <text x="220" y="330" fill="#ffb000" font-size="17" font-weight="700">PRODUCT</text>
+    <text x="220" y="356" fill="#f4f1e8" font-size="16">Poulain</text>
+
+    <path d="M466 274h36l48 38v56l-48 38h-36l-48-38v-56z" fill="#151d1f" stroke="#d86135" stroke-width="3"/>
+    <text x="484" y="330" fill="#d86135" font-size="17" font-weight="700">FACT</text>
+    <text x="484" y="356" fill="#f4f1e8" font-size="14">en:milk</text>
+
+    <path d="M675 275h102l35 35v95H675z" fill="#151d1f" stroke="#b58a45" stroke-width="3"/>
+    <path d="M777 275v35h35" fill="none" stroke="#b58a45" stroke-width="2"/>
+    <text x="742" y="334" fill="#b58a45" font-size="17" font-weight="700">SOURCE</text>
+    <text x="742" y="360" fill="#f4f1e8" font-size="13">Open Food Facts</text>
+
+    <circle cx="982" cy="340" r="70" fill="#151d1f" stroke="#9dba84" stroke-width="3"/>
+    <circle cx="982" cy="340" r="56" fill="none" stroke="#9dba84" stroke-width="1" stroke-dasharray="4 7"/>
+    <path d="M982 258v22m0 120v22m-82-82h22m120 0h22" stroke="#9dba84" stroke-width="2"/>
+    <text x="982" y="330" fill="#9dba84" font-size="17" font-weight="700">TIME</text>
+    <text x="982" y="356" fill="#f4f1e8" font-size="13">2026-07-21</text>
+  </g>
+  <g font-family="ui-monospace, monospace" fill="#78847e" font-size="13">
+    <text x="120" y="116">EVIDENCE PATH · VALIDATED SNAPSHOT</text>
+    <text x="120" y="585">allergens_tags[] → Open Food Facts · crowdsourced → captured 2026-07-21T14:40:46Z</text>
+  </g>
+</svg>
+

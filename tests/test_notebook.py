@@ -25,7 +25,9 @@ class NotebookContractTests(unittest.TestCase):
             "## 1. Ground it",
             "## 2. Query it",
             "## 3. Audit it",
-            "## 4. Three visible release checks",
+            "## 4. Evidence Agent",
+            "## 5. Measured competition evaluation",
+            "## 6. Three visible release checks",
             "## What this demo proves",
         ]
         positions = [self.all_source.index(heading) for heading in headings]
@@ -47,6 +49,12 @@ class NotebookContractTests(unittest.TestCase):
         self.assertNotIn("generate_embeddings.py", self.all_source)
         self.assertIn("load_fixture_bundle", self.all_source)
 
+    def test_notebook_discovers_project_root_from_nested_directories(self) -> None:
+        self.assertIn("def find_project_root(start: Path)", self.all_source)
+        self.assertIn("for candidate in (current, *current.parents)", self.all_source)
+        self.assertIn('candidate / "data/fixtures/products.json"', self.all_source)
+        self.assertNotIn('if ROOT.name == "notebooks"', self.all_source)
+
     def test_text2cypher_uses_pre_execution_display_callback(self) -> None:
         self.assertIn("def show_cypher_before_execution", self.all_source)
         self.assertIn("display=show_cypher_before_execution", self.all_source)
@@ -64,6 +72,29 @@ class NotebookContractTests(unittest.TestCase):
         self.assertIn("EVIDENCE SOURCES (URL + capture time)", self.all_source)
         self.assertIn("source['source_url']", self.all_source)
         self.assertIn("source['captured_at']", self.all_source)
+
+    def test_agent_replays_and_certificate_are_visible(self) -> None:
+        self.assertIn("search_audit_replay.json", self.all_source)
+        self.assertIn("query_repair_replay.json", self.all_source)
+        self.assertIn("EVIDENCE CERTIFICATE", self.all_source)
+        self.assertIn("RunContract", self.all_source)
+        self.assertIn("max_steps=4", self.all_source)
+        self.assertIn("GROUNDING:", self.all_source)
+
+    def test_measured_evaluation_is_fixture_bound(self) -> None:
+        self.assertIn("evaluation/reference_results.json", self.all_source)
+        self.assertIn('assert summary["case_count"] == 32', self.all_source)
+        self.assertIn(
+            'assert summary["by_kind"]["unsafe"]["passed"] == 10',
+            self.all_source,
+        )
+        self.assertIn(
+            'assert retrieval_metrics["mean_graph_source_coverage"] == 1.0',
+            self.all_source,
+        )
+        self.assertIn(
+            'assert reference["fixture_sha256"] == fixture_hash', self.all_source
+        )
 
     def test_notebook_contains_safety_language_and_no_machine_path(self) -> None:
         self.assertIn("not dietary, allergy, medical", self.all_source)

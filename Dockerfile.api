@@ -1,0 +1,31 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/src
+
+COPY pyproject.toml README.md ./
+RUN pip install --no-cache-dir \
+    fastapi==0.139.2 \
+    neo4j==6.2.0 \
+    neo4j-graphrag==1.16.1 \
+    numpy==2.4.6 \
+    openai==2.30.0 \
+    python-dotenv==1.1.0 \
+    python-multipart==0.0.32 \
+    uvicorn==0.51.0
+COPY src ./src
+RUN pip install --no-cache-dir --no-deps .
+
+COPY cypher ./cypher
+COPY data ./data
+COPY evaluation ./evaluation
+COPY scripts ./scripts
+
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=12 \
+  CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/meta', timeout=2)"
+
+CMD ["uvicorn", "foodgraph.api:app", "--host", "0.0.0.0", "--port", "8000"]

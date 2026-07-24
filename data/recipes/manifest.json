@@ -1,0 +1,27 @@
+{
+  "authored_at": "2026-07-23T10:00:00Z",
+  "fixture": {
+    "bytes": 8424,
+    "path": "data/recipes/recipes.json",
+    "recipe_count": 4,
+    "sha256": "2cd5465a5225d09316dc644d30e8f4575915362eda4a28d770140caeff9e2440"
+  },
+  "generator": {
+    "contract_version": "1.0",
+    "method": "Original FoodGraph demo recipes authored for deterministic local evaluation"
+  },
+  "product_fixture_sha256": "e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a",
+  "schema_version": 1,
+  "source": {
+    "agent_id": "foodgraph-team",
+    "attribution": "Original FoodGraph demo recipe fixture",
+    "name": "FoodGraph team"
+  },
+  "validation_counts": {
+    "candidate_mappings": 24,
+    "ingredient_slots": 14,
+    "recipes": 4,
+    "steps": 11,
+    "tools": 3
+  }
+}

@@ -17,13 +17,22 @@ from foodgraph.retrieval import build_embedding_text
 
 
 PROJECT_MARKER = "foodgraph-kg-assistant"
+RECIPE_PROJECT_MARKER = "foodgraph-recipe-studio"
+RECIPE_NETWORK_PROJECT_MARKER = "foodgraph-recipe-network"
 METADATA_ID = "active"
+RECIPE_METADATA_ID = "active"
 VECTOR_INDEX = "product_embedding"
+LEXICAL_INDEX = "product_lexical"
 VECTOR_DIMENSIONS = 768
 SOURCE_AGENT = {
     "id": "openfoodfacts-community",
     "display_name": "Open Food Facts community",
     "kind": "source-community",
+}
+RECIPE_AGENT = {
+    "id": "foodgraph-team",
+    "display_name": "FoodGraph team",
+    "kind": "project-recipe-editor",
 }
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -168,6 +177,17 @@ def vector_index_status(driver: Driver, database: str) -> dict[str, Any] | None:
     return dict(record) if record is not None else None
 
 
+def lexical_index_status(driver: Driver, database: str) -> dict[str, Any] | None:
+    require_demo_database(database)
+    with driver.session(database=database) as session:
+        record = session.run(
+            "SHOW FULLTEXT INDEXES YIELD name, state, labelsOrTypes, properties "
+            "WHERE name = $name RETURN name, state, labelsOrTypes, properties",
+            name=LEXICAL_INDEX,
+        ).single()
+    return dict(record) if record is not None else None
+
+
 def vector_dimensions(status: Mapping[str, Any]) -> int | None:
     options = status.get("options") or {}
     config = options.get("indexConfig") or {}
@@ -194,6 +214,24 @@ def wait_for_vector_index(
         time.sleep(poll_interval)
     raise RuntimeContractError(
         f"vector index {VECTOR_INDEX!r} did not become ONLINE within {timeout:g}s"
+    )
+
+
+def wait_for_lexical_index(
+    driver: Driver,
+    database: str,
+    *,
+    timeout: float = 30.0,
+    poll_interval: float = 0.25,
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        status = lexical_index_status(driver, database)
+        if status and status.get("state") == "ONLINE":
+            return status
+        time.sleep(poll_interval)
+    raise RuntimeContractError(
+        f"full-text index {LEXICAL_INDEX!r} did not become ONLINE within {timeout:g}s"
     )
 
 
@@ -481,6 +519,447 @@ def import_graph(
     return graph_counts(driver, database)
 
 
+def _recipe_fact_id(recipe_sha256: str, *parts: object) -> str:
+    payload = json.dumps(
+        [recipe_sha256, *parts],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def project_recipe_bundle(
+    recipes: Sequence[Mapping[str, Any]],
+    manifest: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Project validated recipe templates into deterministic import rows."""
+
+    recipe_sha256 = str(manifest["fixture"]["sha256"])
+    product_sha256 = str(manifest["product_fixture_sha256"])
+    source_id = f"recipe-fixture:{recipe_sha256}"
+    recipe_rows: list[dict[str, Any]] = []
+    slot_rows: list[dict[str, Any]] = []
+    candidate_rows: list[dict[str, Any]] = []
+    step_rows: list[dict[str, Any]] = []
+    next_rows: list[dict[str, Any]] = []
+    step_slot_rows: list[dict[str, Any]] = []
+    step_tool_rows: list[dict[str, Any]] = []
+    fact_rows: list[dict[str, Any]] = []
+
+    for recipe in recipes:
+        recipe_id = str(recipe["id"])
+        recipe_rows.append(
+            {
+                "id": recipe_id,
+                "name": recipe["name"],
+                "description": recipe["description"],
+                "base_servings": recipe["base_servings"],
+                "total_time_minutes": recipe["total_time_minutes"],
+            }
+        )
+        for position, slot in enumerate(recipe["ingredient_slots"], start=1):
+            slot_id = f"{recipe_id}:{slot['id']}"
+            slot_rows.append(
+                {
+                    "id": slot_id,
+                    "recipe_id": recipe_id,
+                    "local_id": slot["id"],
+                    "name": slot["name"],
+                    "grams": slot["grams"],
+                    "position": position,
+                }
+            )
+            for rank, code in enumerate(slot["candidate_product_codes"], start=1):
+                candidate_rows.append(
+                    {
+                        "slot_id": slot_id,
+                        "product_code": code,
+                        "rank": rank,
+                    }
+                )
+            fact_rows.append(
+                {
+                    "owner_label": "Recipe",
+                    "owner_id": recipe_id,
+                    "id": _recipe_fact_id(
+                        recipe_sha256,
+                        recipe_id,
+                        "required_grams",
+                        slot["id"],
+                        slot["grams"],
+                    ),
+                    "predicate": "recipe.required_grams",
+                    "source_field": (
+                        f"recipes[id={recipe_id}].ingredient_slots[id={slot['id']}].grams"
+                    ),
+                    "value_text": None,
+                    "value_number": slot["grams"],
+                    "value_slot_id": slot_id,
+                }
+            )
+        for index, step in enumerate(recipe["steps"]):
+            step_id = f"{recipe_id}:{step['id']}"
+            step_rows.append(
+                {
+                    "id": step_id,
+                    "recipe_id": recipe_id,
+                    "local_id": step["id"],
+                    "position": step["position"],
+                    "instruction": step["instruction"],
+                    "duration_minutes": step["duration_minutes"],
+                }
+            )
+            if index + 1 < len(recipe["steps"]):
+                next_rows.append(
+                    {
+                        "source_id": step_id,
+                        "target_id": f"{recipe_id}:{recipe['steps'][index + 1]['id']}",
+                    }
+                )
+            step_slot_rows.extend(
+                {
+                    "step_id": step_id,
+                    "slot_id": f"{recipe_id}:{slot_id}",
+                }
+                for slot_id in step["slot_ids"]
+            )
+            tool_by_id = {tool["id"]: tool for tool in recipe["tools"]}
+            step_tool_rows.extend(
+                {
+                    "step_id": step_id,
+                    "tool_id": tool_id,
+                    "tool_name": tool_by_id[tool_id]["name"],
+                }
+                for tool_id in step["tool_ids"]
+            )
+            fact_rows.append(
+                {
+                    "owner_label": "RecipeStep",
+                    "owner_id": step_id,
+                    "id": _recipe_fact_id(
+                        recipe_sha256,
+                        recipe_id,
+                        "step_instruction",
+                        step["id"],
+                        step["instruction"],
+                    ),
+                    "predicate": "recipe.step_instruction",
+                    "source_field": (
+                        f"recipes[id={recipe_id}].steps[id={step['id']}].instruction"
+                    ),
+                    "value_text": step["instruction"],
+                    "value_number": None,
+                    "value_slot_id": None,
+                }
+            )
+
+    return {
+        "metadata": {
+            "id": RECIPE_METADATA_ID,
+            "recipe_fixture_sha256": recipe_sha256,
+            "product_fixture_sha256": product_sha256,
+            "authored_at": manifest["authored_at"],
+            "schema_version": manifest["schema_version"],
+        },
+        "source": {
+            "id": source_id,
+            "url": "data/recipes/recipes.json",
+            "captured_at": manifest["authored_at"],
+            "recipe_fixture_sha256": recipe_sha256,
+            "product_fixture_sha256": product_sha256,
+        },
+        "recipes": recipe_rows,
+        "slots": slot_rows,
+        "candidates": candidate_rows,
+        "steps": step_rows,
+        "next": next_rows,
+        "step_slots": step_slot_rows,
+        "step_tools": step_tool_rows,
+        "facts": fact_rows,
+    }
+
+
+def _guard_recipe_fixture_tx(tx: Any, metadata: Mapping[str, Any]) -> None:
+    product = tx.run(
+        "MATCH (m:FoodGraphMetadata {id: $id}) "
+        "RETURN m.fixture_sha256 AS fixture_sha256",
+        id=METADATA_ID,
+    ).single()
+    if product is None:
+        raise FixtureMismatchError("product graph must be imported before recipes")
+    assert_fixture_hash(
+        str(product["fixture_sha256"]),
+        str(metadata["product_fixture_sha256"]),
+    )
+    record = tx.run(
+        "MERGE (m:RecipeStudioMetadata {id: $metadata.id}) "
+        "ON CREATE SET m.recipe_fixture_sha256 = $metadata.recipe_fixture_sha256, "
+        "              m.product_fixture_sha256 = $metadata.product_fixture_sha256 "
+        "SET m.authored_at = $metadata.authored_at, "
+        "    m.schema_version = $metadata.schema_version, "
+        "    m.foodgraph_project = $project "
+        "RETURN m.recipe_fixture_sha256 AS recipe_fixture_sha256",
+        metadata=dict(metadata),
+        project=RECIPE_PROJECT_MARKER,
+    ).single(strict=True)
+    if record["recipe_fixture_sha256"] != metadata["recipe_fixture_sha256"]:
+        raise FixtureMismatchError(
+            "database already contains another recipe fixture; reset the local "
+            "FoodGraph demo before importing a replacement"
+        )
+
+
+_UPSERT_RECIPE_HEADERS = """
+MERGE (agent:Agent {id: $agent.id})
+SET agent.display_name = $agent.display_name,
+    agent.kind = $agent.kind,
+    agent.foodgraph_project = $project
+MERGE (source:Source {id: $source.id})
+SET source.url = $source.url,
+    source.captured_at = $source.captured_at,
+    source.recipe_fixture_sha256 = $source.recipe_fixture_sha256,
+    source.product_fixture_sha256 = $source.product_fixture_sha256,
+    source.foodgraph_project = $project
+WITH agent, source
+UNWIND $rows AS row
+MERGE (recipe:Recipe {id: row.id})
+SET recipe.name = row.name,
+    recipe.description = row.description,
+    recipe.base_servings = row.base_servings,
+    recipe.total_time_minutes = row.total_time_minutes,
+    recipe.foodgraph_project = $project
+MERGE (recipe)-[:SUPPORTED_BY]->(source)
+MERGE (recipe)-[:ATTRIBUTED_TO]->(agent)
+""".strip()
+
+_UPSERT_RECIPE_SLOTS = """
+UNWIND $rows AS row
+MATCH (recipe:Recipe {id: row.recipe_id})
+MERGE (slot:IngredientSlot {id: row.id})
+SET slot.local_id = row.local_id,
+    slot.name = row.name,
+    slot.foodgraph_project = $project
+MERGE (recipe)-[requires:REQUIRES]->(slot)
+SET requires.grams = row.grams,
+    requires.position = row.position
+""".strip()
+
+_UPSERT_RECIPE_CANDIDATES = """
+UNWIND $rows AS row
+MATCH (slot:IngredientSlot {id: row.slot_id})
+MATCH (product:Product {code: row.product_code})
+MERGE (slot)-[mapping:MAY_USE]->(product)
+SET mapping.rank = row.rank
+""".strip()
+
+_UPSERT_RECIPE_STEPS = """
+UNWIND $rows AS row
+MATCH (recipe:Recipe {id: row.recipe_id})
+MERGE (step:RecipeStep {id: row.id})
+SET step.local_id = row.local_id,
+    step.position = row.position,
+    step.instruction = row.instruction,
+    step.duration_minutes = row.duration_minutes,
+    step.foodgraph_project = $project
+MERGE (recipe)-[has_step:HAS_STEP]->(step)
+SET has_step.position = row.position
+""".strip()
+
+_UPSERT_RECIPE_NEXT = """
+UNWIND $rows AS row
+MATCH (source:RecipeStep {id: row.source_id})
+MATCH (target:RecipeStep {id: row.target_id})
+MERGE (source)-[:NEXT]->(target)
+""".strip()
+
+_UPSERT_RECIPE_STEP_SLOTS = """
+UNWIND $rows AS row
+MATCH (step:RecipeStep {id: row.step_id})
+MATCH (slot:IngredientSlot {id: row.slot_id})
+MERGE (step)-[:USES_INGREDIENT]->(slot)
+""".strip()
+
+_UPSERT_RECIPE_STEP_TOOLS = """
+UNWIND $rows AS row
+MATCH (step:RecipeStep {id: row.step_id})
+MERGE (tool:Tool {id: row.tool_id})
+SET tool.name = row.tool_name,
+    tool.foodgraph_project = $project
+MERGE (step)-[:USES_TOOL]->(tool)
+""".strip()
+
+_UPSERT_RECIPE_FACTS = """
+UNWIND $rows AS row
+MATCH (source:Source {id: $source_id})
+MATCH (agent:Agent {id: $agent_id})
+CALL (row) {
+  WITH row
+  WHERE row.owner_label = 'Recipe'
+  MATCH (owner:Recipe {id: row.owner_id})
+  RETURN owner
+  UNION
+  WITH row
+  WHERE row.owner_label = 'RecipeStep'
+  MATCH (owner:RecipeStep {id: row.owner_id})
+  RETURN owner
+}
+MERGE (fact:Fact {id: row.id})
+SET fact.predicate = row.predicate,
+    fact.source_field = row.source_field,
+    fact.value_text = row.value_text,
+    fact.value_number = row.value_number,
+    fact.confidence = 1.0,
+    fact.confidence_kind = 'authored-project-fixture',
+    fact.foodgraph_project = $project
+MERGE (owner)-[:HAS_FACT]->(fact)
+MERGE (fact)-[:OBSERVED_IN]->(source)
+MERGE (fact)-[:ATTRIBUTED_TO]->(agent)
+WITH fact, row
+OPTIONAL MATCH (slot:IngredientSlot {id: row.value_slot_id})
+FOREACH (_ IN CASE WHEN slot IS NULL THEN [] ELSE [1] END |
+  MERGE (fact)-[:VALUE_NODE]->(slot)
+)
+""".strip()
+
+
+def _import_recipe_tx(tx: Any, projection: Mapping[str, Any]) -> None:
+    _guard_recipe_fixture_tx(tx, projection["metadata"])
+    tx.run(
+        _UPSERT_RECIPE_HEADERS,
+        rows=projection["recipes"],
+        source=projection["source"],
+        agent=RECIPE_AGENT,
+        project=RECIPE_PROJECT_MARKER,
+    ).consume()
+    for query, key in (
+        (_UPSERT_RECIPE_SLOTS, "slots"),
+        (_UPSERT_RECIPE_CANDIDATES, "candidates"),
+        (_UPSERT_RECIPE_STEPS, "steps"),
+        (_UPSERT_RECIPE_NEXT, "next"),
+        (_UPSERT_RECIPE_STEP_SLOTS, "step_slots"),
+        (_UPSERT_RECIPE_STEP_TOOLS, "step_tools"),
+    ):
+        rows = projection[key]
+        if rows:
+            tx.run(query, rows=rows, project=RECIPE_PROJECT_MARKER).consume()
+    tx.run(
+        _UPSERT_RECIPE_FACTS,
+        rows=projection["facts"],
+        source_id=projection["source"]["id"],
+        agent_id=RECIPE_AGENT["id"],
+        project=RECIPE_PROJECT_MARKER,
+    ).consume()
+
+
+def import_recipe_graph(
+    driver: Driver,
+    database: str,
+    recipes: Sequence[Mapping[str, Any]],
+    manifest: Mapping[str, Any],
+) -> dict[str, dict[str, int]]:
+    """Idempotently import the authored recipe templates after the product graph."""
+
+    require_demo_database(database)
+    projection = project_recipe_bundle(recipes, manifest)
+    with driver.session(database=database) as session:
+        session.execute_write(_import_recipe_tx, projection)
+    return recipe_graph_counts(driver, database)
+
+
+def recipe_graph_counts(driver: Driver, database: str) -> dict[str, dict[str, int]]:
+    require_demo_database(database)
+    labels = (
+        "Recipe",
+        "RecipeStep",
+        "IngredientSlot",
+        "Tool",
+        "Fact",
+        "Source",
+        "Agent",
+        "RecipeStudioMetadata",
+    )
+    relationships = (
+        "REQUIRES",
+        "MAY_USE",
+        "HAS_STEP",
+        "NEXT",
+        "USES_INGREDIENT",
+        "USES_TOOL",
+        "SUPPORTED_BY",
+        "ATTRIBUTED_TO",
+        "HAS_FACT",
+        "OBSERVED_IN",
+        "VALUE_NODE",
+    )
+    with driver.session(database=database) as session:
+        nodes = {
+            label: session.run(
+                f"MATCH (n:{label}) WHERE n.foodgraph_project = $project "
+                "RETURN count(n) AS count",
+                project=RECIPE_PROJECT_MARKER,
+            ).single(strict=True)["count"]
+            for label in labels
+        }
+        relation_counts = {
+            relationship: session.run(
+                f"MATCH (a)-[r:{relationship}]->(b) "
+                "WHERE a.foodgraph_project = $project "
+                "RETURN count(r) AS count",
+                project=RECIPE_PROJECT_MARKER,
+            ).single(strict=True)["count"]
+            for relationship in relationships
+        }
+    return {"nodes": nodes, "relationships": relation_counts}
+
+
+def expected_recipe_counts(
+    recipes: Sequence[Mapping[str, Any]],
+) -> dict[str, dict[str, int]]:
+    slot_count = sum(len(recipe["ingredient_slots"]) for recipe in recipes)
+    step_count = sum(len(recipe["steps"]) for recipe in recipes)
+    candidate_count = sum(
+        len(slot["candidate_product_codes"])
+        for recipe in recipes
+        for slot in recipe["ingredient_slots"]
+    )
+    step_slot_count = sum(
+        len(step["slot_ids"]) for recipe in recipes for step in recipe["steps"]
+    )
+    step_tool_count = sum(
+        len(step["tool_ids"]) for recipe in recipes for step in recipe["steps"]
+    )
+    tool_count = len(
+        {str(tool["id"]) for recipe in recipes for tool in recipe["tools"]}
+    )
+    recipe_count = len(recipes)
+    fact_count = slot_count + step_count
+    return {
+        "nodes": {
+            "Recipe": recipe_count,
+            "RecipeStep": step_count,
+            "IngredientSlot": slot_count,
+            "Tool": tool_count,
+            "Fact": fact_count,
+            "Source": 1,
+            "Agent": 1,
+            "RecipeStudioMetadata": 1,
+        },
+        "relationships": {
+            "REQUIRES": slot_count,
+            "MAY_USE": candidate_count,
+            "HAS_STEP": step_count,
+            "NEXT": step_count - recipe_count,
+            "USES_INGREDIENT": step_slot_count,
+            "USES_TOOL": step_tool_count,
+            "SUPPORTED_BY": recipe_count,
+            "ATTRIBUTED_TO": recipe_count + fact_count,
+            "HAS_FACT": fact_count,
+            "OBSERVED_IN": fact_count,
+            "VALUE_NODE": slot_count,
+        },
+    }
+
+
 def graph_counts(driver: Driver, database: str) -> dict[str, dict[str, int]]:
     require_demo_database(database)
     with driver.session(database=database) as session:
@@ -586,13 +1065,21 @@ def manifest_count_mismatches(
 def _reset_tx(tx: Any) -> int:
     deleted = int(
         tx.run(
-            "MATCH (n {foodgraph_project: $project}) RETURN count(n) AS count",
-            project=PROJECT_MARKER,
+            "MATCH (n) WHERE n.foodgraph_project IN $projects RETURN count(n) AS count",
+            projects=[
+                PROJECT_MARKER,
+                RECIPE_PROJECT_MARKER,
+                RECIPE_NETWORK_PROJECT_MARKER,
+            ],
         ).single(strict=True)["count"]
     )
     tx.run(
-        "MATCH (n {foodgraph_project: $project}) DETACH DELETE n",
-        project=PROJECT_MARKER,
+        "MATCH (n) WHERE n.foodgraph_project IN $projects DETACH DELETE n",
+        projects=[
+            PROJECT_MARKER,
+            RECIPE_PROJECT_MARKER,
+            RECIPE_NETWORK_PROJECT_MARKER,
+        ],
     ).consume()
     return deleted
 
@@ -615,6 +1102,7 @@ def schema_status(driver: Driver, database: str) -> dict[str, Any]:
     return {
         "constraints": constraints,
         "vector_index": vector_index_status(driver, database),
+        "lexical_index": lexical_index_status(driver, database),
     }
 
 

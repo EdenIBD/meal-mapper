@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Grounded product discovery fallback</title>
+  <desc id="desc">Poulain is selected from a small deterministic product set and connected to its fact, source and time.</desc>
+  <rect width="1200" height="680" fill="#090d0e"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="80" y="86" fill="#ffb000" font-size="15" font-weight="700">GROUNDED DISCOVERY · VALIDATED SNAPSHOT</text>
+    <text x="80" y="130" fill="#f4f1e8" font-size="31" font-weight="700">Select a product. Keep the proof path.</text>
+  </g>
+  <g fill="#151d1f" stroke="#35413d" stroke-width="2" font-family="system-ui, sans-serif" text-anchor="middle">
+    <circle cx="210" cy="300" r="62"/><text x="210" y="306" fill="#78847e" stroke="none" font-size="14">Greek yogurt</text>
+    <circle cx="210" cy="470" r="62"/><text x="210" y="476" fill="#78847e" stroke="none" font-size="14">Corn flakes</text>
+    <circle cx="420" cy="385" r="78" stroke="#ffb000" stroke-width="3"/><text x="420" y="380" fill="#ffb000" stroke="none" font-size="16" font-weight="700">Poulain</text><text x="420" y="405" fill="#f4f1e8" stroke="none" font-size="13">16256163</text>
+    <path d="M560 328h152v114H560z" stroke="#d86135"/><text x="636" y="380" fill="#d86135" stroke="none" font-size="14">en:milk</text>
+    <path d="M784 328h152v114H784z" stroke="#b58a45"/><text x="860" y="380" fill="#b58a45" stroke="none" font-size="14">Open Food Facts</text>
+    <circle cx="1060" cy="385" r="66" stroke="#9dba84"/><text x="1060" y="380" fill="#9dba84" stroke="none" font-size="14">2026-07-21</text><text x="1060" y="402" fill="#f4f1e8" stroke="none" font-size="12">14:40 UTC</text>
+  </g>
+  <path d="M498 385h62m152 0h72m152 0h58" fill="none" stroke="#ffb000" stroke-width="3"/>
+  <text x="80" y="608" fill="#b7c0ba" font-family="ui-monospace, monospace" font-size="13">The captured source data declares milk. This is not a medical or allergy-safety conclusion.</text>
+</svg>
+
