@@ -128,6 +128,15 @@ def render_audit(evidence: AuditEvidence) -> str:
     )
 
 
+def render_direct_audit(evidence: AuditEvidence) -> str:
+    """Render the compact non-agentic answer for the Audit page."""
+    return (
+        f"Product {evidence.code} declares {evidence.declared_allergen} in this "
+        f"snapshot. The declaration was captured from {evidence.source_field} at "
+        f"{evidence.captured_at}; confidence: {evidence.confidence:.0%}."
+    )
+
+
 def evaluate_demo(
     *,
     retrieved_codes: Collection[str],

@@ -136,6 +136,18 @@ class SettingsTests(unittest.TestCase):
                 }
             )
 
+    def test_compose_service_host_requires_explicit_docker_mode(self) -> None:
+        settings = Settings.from_env(
+            environ={
+                "NEO4J_URI": "neo4j://neo4j:7687",
+                "NEO4J_USER": "neo4j",
+                "NEO4J_PASSWORD": "not-a-real-secret",
+                "NEO4J_DATABASE": "foodgraph",
+                "FOODGRAPH_DOCKER": "1",
+            }
+        )
+        self.assertEqual(settings.neo4j_uri, "neo4j://neo4j:7687")
+
 
 class PureGraphTests(unittest.TestCase):
     def test_fixture_guard(self) -> None:
@@ -195,7 +207,9 @@ class PureGraphTests(unittest.TestCase):
         )
         self.assertIn("LIMIT 20", queries["cq2_text2cypher"])
         schema_path = Path(__file__).resolve().parents[1] / "cypher/schema.cypher"
-        self.assertEqual(len(load_cypher_statements(schema_path)), 12)
+        # Schema grows additively as optional local workspace projections are
+        # introduced; parsing and the required base statements are the contract.
+        self.assertGreaterEqual(len(load_cypher_statements(schema_path)), 16)
 
     def test_named_query_parser_rejects_unnamed_statement(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

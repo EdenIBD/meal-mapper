@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101719" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23FFB000'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%23101719' stroke-width='2'/%3E%3C/svg%3E" />
+  <title>FoodGraph — Evidence-first food intelligence</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --canvas: #f3f5f2; --surface: #fff; --muted: #f0f3ee; --ink: #151815;
+      --secondary: #616861; --tertiary: #909790; --rule: #dce1da; --obsidian: #101719;
+      --raised: #172023; --ink-on-dark: #f7f8f5; --saffron: #ffb000; --saffron-soft: #fff4c7;
+      --verified: #168557; --verified-soft: #e7f4ed; --rejected: #b84435; --brand: #7355a7;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--obsidian); font-family: var(--sans); }
+    body { overflow: hidden; color: var(--ink); }
+    button { font: inherit; }
+    #deck { min-height: 100dvh; position: relative; isolation: isolate; }
+    .slide {
+      display: none; min-height: 100dvh; width: 100%; padding: clamp(26px,4vw,64px);
+      position: absolute; inset: 0; overflow: hidden; background: var(--canvas);
+    }
+    .slide.active { display: grid; animation: arrive .42s cubic-bezier(.2,.8,.2,1) both; }
+    .slide.dark { background: var(--obsidian); color: var(--ink-on-dark); }
+    @keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .grain { position: absolute; inset: 0; pointer-events: none; opacity: .32; background-image: radial-gradient(#c8cfca 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(to bottom, black, transparent 86%); }
+    .dark .grain { opacity: .12; background-image: radial-gradient(#dce5df 1px, transparent 1px); }
+    .topbar { height: 34px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--rule); position: relative; z-index: 2; }
+    .dark .topbar { border-color: rgba(220,225,218,.22); }
+    .mark { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.045em; font-size: 18px; }
+    .mark svg { width: 27px; height: 27px; color: var(--saffron); }
+    .section { font: 500 10px/1 var(--mono); color: var(--secondary); letter-spacing: .04em; text-transform: uppercase; }
+    .dark .section { color: #aab3b0; }
+    .slide-number { font: 500 12px/1 var(--mono); color: var(--secondary); }
+    .dark .slide-number { color: #aab3b0; }
+    .content { width: min(1400px, 100%); margin: 0 auto; position: relative; z-index: 1; }
+    .eyebrow { margin: 6vh 0 16px; color: var(--verified); font: 600 11px/1 var(--mono); letter-spacing: .055em; text-transform: uppercase; }
+    .dark .eyebrow { color: var(--saffron); }
+    h1, h2, p { margin: 0; }
+    h1 { max-width: 13ch; font-size: clamp(48px,7.2vw,112px); line-height: .94; letter-spacing: -.075em; font-weight: 800; }
+    h2 { font-size: clamp(34px,4.2vw,68px); line-height: .98; letter-spacing: -.06em; font-weight: 800; }
+    .lede { max-width: 49ch; margin-top: 30px; font-size: clamp(18px,1.45vw,23px); line-height: 1.45; color: var(--secondary); }
+    .dark .lede { color: #b4bfba; }
+    .foot { position: absolute; bottom: clamp(20px,3vw,42px); left: clamp(26px,4vw,64px); right: clamp(26px,4vw,64px); display: flex; justify-content: space-between; color: var(--secondary); font: 500 10px/1 var(--mono); }
+    .dark .foot { color: #8e9b96; }
+    .signal { color: var(--saffron); }
+    .hero-grid { align-items: center; grid-template-columns: minmax(0,1.08fr) minmax(360px,.92fr); gap: clamp(40px,7vw,120px); min-height: calc(100dvh - 160px); }
+    .claim-card { background: var(--obsidian); color: var(--ink-on-dark); border-radius: 22px; padding: clamp(26px,3vw,46px); box-shadow: 0 28px 90px rgba(16,23,25,.22); position: relative; overflow: hidden; }
+    .claim-card::after { content:""; position:absolute; width:260px; height:260px; border:1px solid rgba(255,176,0,.45); border-radius:50%; right:-120px; top:-105px; box-shadow: 0 0 0 22px rgba(255,176,0,.06),0 0 0 54px rgba(255,176,0,.035); }
+    .claim-card > * { position: relative; z-index: 1; }
+    .claim-label { font: 500 10px/1 var(--mono); color: #aab3b0; text-transform: uppercase; letter-spacing: .05em; }
+    .claim-question { margin: 24px 0 34px; max-width: 10ch; font-size: clamp(31px,3.7vw,57px); line-height: 1.02; letter-spacing: -.065em; font-weight: 800; }
+    .answer-path { display:flex; gap: 10px; align-items: center; color: var(--saffron); font: 500 12px/1 var(--mono); }
+    .answer-path span { color: #7b8781; }
+    .chapter { display: grid; grid-template-columns: .92fr 1.08fr; gap: clamp(36px,6vw,104px); align-items: center; min-height: calc(100dvh - 128px); }
+    .moment { border-left: 2px solid var(--saffron); padding: 18px 0 18px 22px; max-width: 38rem; margin-top: 42px; font: 500 18px/1.45 var(--mono); color: var(--secondary); }
+    .dark .moment { color: #b4bfba; }
+    .evidence-lane { display: grid; grid-template-columns: repeat(4,1fr); align-items: center; gap: 12px; }
+    .evidence-node { min-height: 142px; background: var(--surface); border: 1px solid var(--rule); padding: 20px; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 14px 35px rgba(18,25,21,.06); }
+    .evidence-node i { width: 12px; height: 12px; display:block; border-radius:50%; background: var(--saffron); }
+    .evidence-node:nth-child(2) i { background: var(--rejected); } .evidence-node:nth-child(3) i { background: #986b2b; } .evidence-node:nth-child(4) i { background: var(--verified); }
+    .evidence-node small { color: var(--secondary); font: 500 10px/1 var(--mono); letter-spacing:.04em; text-transform:uppercase; }
+    .evidence-node b { font-size: 18px; letter-spacing: -.04em; line-height:1.06; }
+    .evidence-connector { height: 2px; margin: 0 -10px; background: var(--saffron); position: relative; z-index: 2; }
+    .evidence-connector::after { content:""; position:absolute; right:-1px; top:-4px; border-width:5px 0 5px 7px; border-style:solid; border-color:transparent transparent transparent var(--saffron); }
+    .app-frame { position: relative; border: 1px solid var(--rule); background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: 0 28px 70px rgba(18,25,21,.13); }
+    .app-frame img { display:block; width:100%; height: auto; }
+    .app-frame::before { content:"LIVE PRODUCT"; position:absolute; z-index:2; top:16px; right:16px; padding:7px 9px; background:var(--obsidian); color:var(--ink-on-dark); border-radius:99px; font:500 9px/1 var(--mono); letter-spacing:.05em; }
+    .demo-brief { position:absolute; left: clamp(26px,4vw,64px); bottom: clamp(76px,9vw,132px); max-width: 410px; padding: 18px 20px; border-radius: 14px; background: var(--saffron-soft); color: #614500; box-shadow: 0 16px 35px rgba(93,67,0,.11); }
+    .demo-brief b { display:block; font-size: 18px; letter-spacing:-.04em; margin-bottom: 6px; } .demo-brief span { font: 500 11px/1.4 var(--mono); }
+    .dark .app-frame { border-color:#394643; box-shadow:0 28px 80px rgba(0,0,0,.32); }
+    .tool-list { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:36px; max-width:500px; }
+    .tool { border:1px solid #374340; border-radius:12px; padding:16px; color:#d9dfdb; font:500 14px/1 var(--mono); background:rgba(255,255,255,.035); }
+    .tool::before { content:"→"; color:var(--saffron); margin-right:9px; }
+    .flow { display:grid; grid-template-columns: repeat(4,1fr); gap:16px; align-items:center; margin-top:50px; }
+    .flow > div { border:1px solid rgba(220,225,218,.25); border-radius:14px; padding:18px 14px; text-align:center; background:#172023; min-height:96px; display:grid; place-content:center; gap:7px; }
+    .flow strong { font-size:17px; line-height:1.05; letter-spacing:-.04em; } .flow small { font:500 10px/1 var(--mono); color:#aab3b0; }
+    .flow .arrow { border:0; background:transparent; color:var(--saffron); min-height:0; padding:0; font-size:28px; }
+    .recipe-diagram { position:relative; min-height:260px; display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; align-items:center; }
+    .recipe-diagram::before { content:""; height:2px; background:var(--saffron); position:absolute; left:12%; right:12%; top:50%; z-index:0; }
+    .recipe-node { position:relative; z-index:1; text-align:center; padding:25px 15px; min-height:130px; background:var(--surface); border:1px solid var(--rule); border-radius:16px; display:grid; place-content:center; gap:8px; box-shadow:0 14px 35px rgba(18,25,21,.06); }
+    .recipe-node:first-child { border-color:var(--saffron); background:var(--saffron-soft); } .recipe-node:last-child { border-color:var(--verified); background:var(--verified-soft); }
+    .recipe-node small { color:var(--secondary); text-transform:uppercase; font:500 10px/1 var(--mono); } .recipe-node b { font-size:20px; letter-spacing:-.045em; }
+    .voice-stage { min-height: calc(100dvh - 128px); display:grid; align-content:center; }
+    .voice-title { max-width:11ch; }
+    .voice-row { display:flex; align-items:center; gap:18px; margin-top:55px; }
+    .voice-chip { min-width:160px; padding:20px; background:var(--raised); border:1px solid #394643; border-radius:14px; text-align:center; }
+    .voice-chip b { display:block; font-size:17px; letter-spacing:-.045em; } .voice-chip small { display:block; margin-top:8px; color:#aab3b0; font:500 10px/1 var(--mono); }
+    .voice-arrow { color:var(--saffron); font:500 26px/1 var(--mono); }
+    .voice-disclaimer { margin-top:55px; max-width:70ch; color:#c5ceca; font:500 14px/1.55 var(--mono); }
+    .close { display:grid; place-content:center; min-height:calc(100dvh - 128px); text-align:center; }
+    .close h1 { max-width:16ch; font-size:clamp(52px,7vw,108px); } .close p { max-width:53ch; margin:28px auto 0; font-size:22px; line-height:1.45; color:var(--secondary); }
+    .close .final-path { margin-top:50px; color:var(--verified); font:600 13px/1 var(--mono); }
+    .controls { position:fixed; z-index:20; right:24px; bottom:22px; display:flex; gap:7px; align-items:center; color:#7c8781; font:500 10px/1 var(--mono); opacity:0; pointer-events:none; transition:opacity .18s ease-out; }
+    .controls.wake { opacity:1; pointer-events:auto; }
+    .controls button { border:1px solid rgba(220,225,218,.34); background:rgba(16,23,25,.86); color:#f7f8f5; border-radius:8px; min-width:36px; height:31px; cursor:pointer; }
+    .controls button:hover, .controls button:focus-visible { border-color:var(--saffron); color:var(--saffron); outline:none; }
+    .counter { min-width:44px; text-align:center; }
+    .notes { position:fixed; z-index:19; right:24px; bottom:65px; width:min(410px,calc(100vw - 48px)); padding:18px; background:#fff; color:var(--ink); border:1px solid var(--rule); border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,.22); font-size:14px; line-height:1.45; display:none; }
+    .notes.show { display:block; } .notes b { display:block; margin-bottom:8px; color:var(--verified); font:600 10px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; }
+    .click-zone { position:fixed; z-index:10; top:0; bottom:0; width:18%; cursor:pointer; } .click-zone.prev { left:0; } .click-zone.next { right:0; }
+    @media (max-width: 900px) {
+      body { overflow:auto; } .slide { overflow-y:auto; padding:24px; } .hero-grid,.chapter { grid-template-columns:1fr; gap:28px; align-content:start; padding-bottom:70px; } .evidence-lane { grid-template-columns:repeat(2,1fr); } .evidence-connector { display:none; } .app-frame { max-width:800px; } .demo-brief { position:static; margin-top:20px; } .voice-row { flex-wrap:wrap; } .voice-arrow { transform:rotate(90deg); } .foot { position:static; margin-top:42px; } .topbar { position:relative; } .flow { grid-template-columns:1fr 1fr; } .flow .arrow { display:none; }
+    }
+    @media (max-width: 560px) { h1 { font-size:48px; } h2 { font-size:36px; } .evidence-node { min-height:112px; } .recipe-diagram { grid-template-columns:1fr; } .recipe-diagram::before { width:2px; height:auto; top:15%; bottom:15%; left:50%; right:auto; } .voice-chip { min-width:130px; } .controls { right:12px; bottom:12px; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <main id="deck" aria-label="FoodGraph live presentation">
+    <section class="slide active" data-title="Opening" data-notes="Open with the question, then pause. Do not explain the product yet. Ask the room whether they would trust a bare statement about an allergen.">
+      <div class="grain"></div><div class="topbar"><div class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="6" cy="16" r="3" fill="currentColor"/><circle cx="16" cy="6" r="3" fill="currentColor"/><circle cx="26" cy="16" r="3" fill="currentColor"/><circle cx="16" cy="26" r="3" fill="currentColor"/><path d="M8.5 14.5 13.5 8.5M18.5 8.5l5 6M23.5 18.5l-5 5M13.5 23.5l-5-5M9 16h14" stroke="currentColor" stroke-width="1.7"/></svg>FoodGraph</div><span class="slide-number">01</span></div>
+      <div class="content hero-grid"><div><div class="eyebrow">Evidence-first food intelligence</div><h1>AI can answer.<br>Can it prove?</h1><p class="lede">FoodGraph turns food questions into inspectable, source-backed answers — with the graph path visible at every step.</p></div><aside class="claim-card"><div class="claim-label">The opening question</div><div class="claim-question">Does this product declare milk?</div><div class="answer-path">Product <span>→</span> fact <span>→</span> source <span>→</span> time</div></aside></div>
+      <div class="foot"><span>FoodGraph · competition presentation</span><span>Press Space to continue</span></div>
+    </section>
+
+    <section class="slide" data-title="The trust gap" data-notes="State the problem in one sentence: food claims without field, source and capture time are hard to verify. The goal is not to sound certain; it is to make certainty inspectable.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">02</span></div><div class="content chapter"><div><div class="eyebrow">The trust gap</div><h2>A plausible answer is not enough when someone needs to verify it.</h2><p class="lede">Food information is fragmented, changes over time, and is easy to repeat without context.</p><div class="moment">“Yes, it contains milk.”<br><br>Which field? Which source? When was it captured?</div></div><div class="evidence-lane"><div class="evidence-node"><i></i><small>Product</small><b>Chocolate spread</b></div><div class="evidence-connector"></div><div class="evidence-node"><i></i><small>Fact</small><b>declares allergen</b></div><div class="evidence-connector"></div><div class="evidence-node"><i></i><small>Source</small><b>Open Food Facts</b></div><div class="evidence-connector"></div><div class="evidence-node"><i></i><small>Time</small><b>Captured snapshot</b></div></div></div><div class="foot"><span>Problem → evidence-first answer</span><span>02 / 09</span></div>
+    </section>
+
+    <section class="slide dark" data-title="Evidence model" data-notes="Explain the graph model. Product, fact, source and time are not decorative labels; together they make an answer auditable. Then transition: now we will show it in the real interface.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">03</span></div><div class="content voice-stage"><div class="eyebrow">The evidence model</div><h1 class="voice-title">The answer is a path, not a paragraph.</h1><p class="lede">A product is not the answer by itself. The answer is the product plus the fact, its source and the time it was captured.</p><div class="voice-row"><div class="voice-chip"><b>Product</b><small>what we inspect</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Fact</b><small>what is claimed</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Source</b><small>where it came from</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Time</b><small>when it was true</small></div></div></div><div class="foot"><span>Product → fact → source → time</span><span>03 / 09</span></div>
+    </section>
+
+    <section class="slide" data-title="Grounded discovery" data-notes="Live demo 1: use the prepared product question. Select a result and open the graph path. Say that relevance alone is not enough; the active snapshot and source chain matter.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">04</span></div><div class="content chapter"><div><div class="eyebrow">Grounded product discovery</div><h2>Search starts with language — and ends in evidence.</h2><p class="lede">FoodGraph retrieves products from the active snapshot, then lets the user open the selected proof path.</p><div class="moment">Live proof: ask a product question, select a result, inspect fact + source + capture time.</div></div><figure class="app-frame"><img src="../output/playwright/audit-2026-07-23/ask-desktop-1280.png" alt="FoodGraph Ask FoodGraph workspace with a grounded answer and evidence ledger"></figure></div><div class="foot"><span>Live demo 01 · grounded discovery</span><span>04 / 09</span></div>
+    </section>
+
+    <section class="slide dark" data-title="Safe Text2Cypher" data-notes="Live demo 2: enter a natural-language question. Point out the generated Cypher, validation and read-only boundary. The LLM may propose the query; it does not get arbitrary write access.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">05</span></div><div class="content chapter"><div><div class="eyebrow">Safe Text2Cypher</div><h2>Natural language is accessible. Cypher is precise.</h2><p class="lede">The model may propose a graph query. It cannot turn that proposal into uncontrolled database access.</p><div class="flow"><div><strong>Question</strong><small>natural language</small></div><div class="arrow">→</div><div><strong>Validate</strong><small>read-only Cypher</small></div><div class="arrow">→</div><div><strong>Explain</strong><small>inspect execution</small></div></div></div><figure class="app-frame"><img src="../output/playwright/audit-2026-07-23/query-natural-final.png" alt="FoodGraph Query Lab showing generated Cypher and query validation"></figure></div><div class="foot"><span>Live demo 02 · Text2Cypher with a read-only boundary</span><span>05 / 09</span></div>
+    </section>
+
+    <section class="slide" data-title="Evidence agent" data-notes="Live demo 3: run the evidence agent. Show the bounded tools, the visible trace and the certificate. Make the distinction: an agent can orchestrate, but it must leave an inspectable trail.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">06</span></div><div class="content chapter"><div><div class="eyebrow">The evidence agent</div><h2>An agent should not be a black box.</h2><p class="lede">FoodGraph constrains the agent to bounded tools and retains the trace it used to justify an answer.</p><div class="tool-list"><div class="tool">search products</div><div class="tool">audit claim</div><div class="tool">safe graph query</div><div class="tool">show evidence</div></div></div><figure class="app-frame"><img src="../output/playwright/audit-2026-07-23/conversation-live-final.png" alt="FoodGraph conversations page showing evidence agent trace and certificate"></figure></div><div class="foot"><span>Live demo 03 · bounded tools, trace, certificate</span><span>06 / 09</span></div>
+    </section>
+
+    <section class="slide" data-title="Recipe intelligence" data-notes="Live demo 4: explain that recipes are not an unrelated feature. They connect ingredient concepts to products, declared markers and nutrition. Show the recipe studio and then the graph evidence for a chosen product.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">07</span></div><div class="content chapter"><div><div class="eyebrow">Recipe intelligence network</div><h2>Recipes become useful when they connect to product data.</h2><p class="lede">A recipe becomes inspectable when each ingredient slot can be mapped to products, nutrition and declared markers.</p><div class="recipe-diagram"><div class="recipe-node"><small>Recipe</small><b>Meal plan</b></div><div class="recipe-node"><small>Ingredient concept</small><b>Oat / cocoa</b></div><div class="recipe-node"><small>Product</small><b>Snapshot item</b></div></div></div><figure class="app-frame"><img src="../output/playwright/recipe-studio-final-audited.png" alt="FoodGraph Recipe Studio showing evidence-backed recipe composition"></figure></div><div class="foot"><span>Live demo 04 · recipes with product evidence</span><span>07 / 09</span></div>
+    </section>
+
+    <section class="slide" data-title="Memory and ownership" data-notes="Live demo 5: show the local workspace. Explain that drafts, preferences and activity history are local-first. Do not overclaim cloud authentication or external sync; the current contract is accountable local workspace data.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">08</span></div><div class="content chapter"><div><div class="eyebrow">Accountable memory</div><h2>Useful memory must remain controllable.</h2><p class="lede">Local accounts keep recipe drafts, preferences and a concise journal of question, agent and recipe work on the user’s laptop.</p><div class="moment">No cloud-sync claim. Generated and personal recipes begin as drafts.</div></div><figure class="app-frame"><img src="../output/playwright/local-workspace-signed-in-desktop.png" alt="FoodGraph local workspace with draft recipe and preferences"></figure></div><div class="foot"><span>Live demo 05 · local workspace</span><span>08 / 09</span></div>
+    </section>
+
+    <section class="slide dark" data-title="Voice-ready" data-notes="Show the implemented voice path: microphone audio is proxied to ElevenLabs Scribe, the editable transcript enters FoodGraph, and only the certified FoodGraph response is spoken. Raw audio is not retained.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">09</span></div><div class="content voice-stage"><div class="eyebrow">Implemented voice architecture</div><h1 class="voice-title">Voice changes the interface, not the trust model.</h1><p class="lede">A spoken request follows the same retrieval, validation, audit and certificate path as a typed request.</p><div class="voice-row"><div class="voice-chip"><b>ElevenLabs Scribe</b><small>editable transcript</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Bounded agent</b><small>tools</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Knowledge graph</b><small>evidence path</small></div><div class="voice-arrow">→</div><div class="voice-chip"><b>Certified speech</b><small>ElevenLabs TTS</small></div></div><p class="voice-disclaimer">ElevenLabs supplies speech I/O only. FoodGraph remains the factual and evidence boundary, and text remains the fallback.</p></div><div class="foot"><span>Voice interaction with the same safety gates</span><span>09 / 09</span></div>
+    </section>
+
+    <section class="slide" data-title="Closing" data-notes="Close with this exact idea: FoodGraph does not ask users to trust an answer. It gives them the path to inspect it. Then begin the live demo or invite questions.">
+      <div class="grain"></div><div class="topbar"><div class="mark">FoodGraph</div><span class="slide-number">END</span></div><div class="content close"><div class="eyebrow">Closing principle</div><h1>FoodGraph does not ask users to trust an answer.</h1><p>It gives them the path to inspect it — from product, to fact, to source, to time.</p><div class="final-path">QUESTION → GRAPH → EVIDENCE → ANSWER</div></div><div class="foot"><span>FoodGraph · evidence-first food intelligence</span><span>Thank you</span></div>
+    </section>
+  </main>
+  <div class="click-zone prev" aria-hidden="true"></div><div class="click-zone next" aria-hidden="true"></div>
+  <div class="notes" id="notes" role="status"><b>Presenter note</b><span id="noteText"></span></div>
+  <nav class="controls" aria-label="Presentation controls"><button type="button" id="prev" aria-label="Previous slide">←</button><span class="counter" id="counter">1 / 10</span><button type="button" id="next" aria-label="Next slide">→</button><button type="button" id="notesButton" aria-label="Toggle presenter notes">N</button><button type="button" id="full" aria-label="Toggle fullscreen">F</button></nav>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')]; let current = 0;
+    const counter = document.getElementById('counter'), notes = document.getElementById('notes'), noteText = document.getElementById('noteText');
+    function render(next) { current = Math.max(0, Math.min(next, slides.length - 1)); slides.forEach((slide,i)=>slide.classList.toggle('active',i===current)); counter.textContent = `${current + 1} / ${slides.length}`; noteText.textContent = slides[current].dataset.notes || ''; document.title = `FoodGraph — ${slides[current].dataset.title}`; }
+    const go = step => render(current + step);
+    const controls = document.querySelector('.controls'); let controlTimer;
+    function wakeControls() { controls.classList.add('wake'); clearTimeout(controlTimer); controlTimer = setTimeout(()=>controls.classList.remove('wake'), 1800); }
+    document.getElementById('prev').addEventListener('click',()=>{go(-1);wakeControls()}); document.getElementById('next').addEventListener('click',()=>{go(1);wakeControls()});
+    document.querySelector('.prev').addEventListener('click',()=>go(-1)); document.querySelector('.next').addEventListener('click',()=>go(1));
+    document.getElementById('notesButton').addEventListener('click',()=>{notes.classList.toggle('show');wakeControls()});
+    document.getElementById('full').addEventListener('click',()=>{document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();wakeControls()});
+    document.addEventListener('keydown', event => { if (['ArrowRight',' ','PageDown'].includes(event.key)) { event.preventDefault(); go(1); } if (['ArrowLeft','PageUp'].includes(event.key)) { event.preventDefault(); go(-1); } if (event.key === 'Home') render(0); if (event.key === 'End') render(slides.length - 1); if (event.key.toLowerCase() === 'n') notes.classList.toggle('show'); if (event.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); wakeControls(); });
+    document.addEventListener('mousemove', wakeControls, {passive:true});
+    let touchStart = 0; document.addEventListener('touchstart', e=>touchStart=e.changedTouches[0].clientX,{passive:true}); document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchStart;if(Math.abs(dx)>50)go(dx<0?1:-1)},{passive:true}); render(0);
+  </script>
+</body>
+</html>

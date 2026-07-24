@@ -2,19 +2,20 @@
 
 ## Mission
 
-Prove that FoodGraph's claims are auditable and integrate the four workstreams into the single reader-facing Jupyter notebook. The result is complete when a fresh laptop can run the notebook top-to-bottom offline from the committed fixture and demonstrate all three canonical questions in 8-10 minutes.
+Prove that FoodGraph's claims are auditable and integrate the four workstreams into the reproducible Jupyter notebook plus the local Evidence Workbench. The result is complete when a fresh laptop can run the notebook top-to-bottom offline and demonstrate the canonical flows through the Workbench in 8-10 minutes.
 
 - **Issues:** `FG-010` through `FG-013`; coordinates shared release gate `FG-014`
 - **Branch prefix:** `audit/`
 - **Primary handoff:** release-ready notebook, checks, and live presentation package to the team
-- **Scope limit:** one notebook, one smoke-test path, and the agreed presentation; no web UI or second interactive surface
+- **Scope limit:** one notebook, one local Workbench, one smoke-test path, and the agreed presentation; no additional application surface or deployment
 
 ## Ownership
 
 | Owns | Proposed path |
 |---|---|
 | Provenance query/evaluation helpers | `src/foodgraph/audit.py` |
-| Single final interactive deliverable | `notebooks/foodgraph_demo.ipynb` |
+| Reproducibility baseline | `notebooks/foodgraph_demo.ipynb` |
+| Local presentation surface | `frontend/` and the narrow API in `src/foodgraph/api.py` |
 | End-to-end smoke command | `scripts/smoke_test.py` |
 | Provenance and grounding checks | `tests/test_audit.py` |
 | Notebook execution/output checks | `tests/test_notebook.py` |

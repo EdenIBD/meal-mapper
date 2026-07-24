@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en" data-view="3d" data-motion="full">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Inside the Evidence — an offline, evidence-first FoodGraph presentation.">
+    <meta name="theme-color" content="#f1eee6">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <title>FoodGraph — Inside the Evidence</title>
+    <script type="module" crossorigin src="./assets/index-CE_SHkZ8.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/graph-OyMbaexL.js">
+    <link rel="modulepreload" crossorigin href="./assets/animation-CzGW6FVa.js">
+    <link rel="modulepreload" crossorigin href="./assets/scene-BgrEqgZE.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DPxzeDPh.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#story">Skip to the presentation story</a>
+
+    <div class="render-shell" aria-hidden="false">
+      <canvas
+        id="evidence-canvas"
+        role="img"
+        aria-hidden="false"
+        aria-label="Animated journey through ten FoodGraph evidence spaces. The complete meaning remains available as structured text in every chapter."
+      ></canvas>
+      <div id="graph-2d" class="graph-2d" role="img" aria-hidden="true" aria-label="Interactive two-dimensional evidence graph"></div>
+      <figure id="static-fallback" class="static-fallback" aria-hidden="true" hidden>
+        <img src="./fallback/chapter-01.png" width="1280" height="720" alt="Warm FoodGraph kitchen atrium with a visible evidence path">
+        <figcaption>Opening: one answer becomes inspectable through Product → Fact → Source → Time.</figcaption>
+      </figure>
+      <div class="world-vignette" aria-hidden="true"></div>
+    </div>
+
+    <header class="stage-header">
+      <a class="brand" href="#opening" aria-label="FoodGraph — go to opening">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="6" cy="16" r="2.6"></circle>
+          <circle cx="16" cy="6" r="2.6"></circle>
+          <circle cx="26" cy="16" r="2.6"></circle>
+          <circle cx="16" cy="26" r="2.6"></circle>
+          <path d="M8.4 14.4 13.6 8.5m4.8 0 5.2 5.9m0 3.2-5.2 5.9m-4.8 0-5.2-5.9M9 16h14"></path>
+        </svg>
+        <span>FoodGraph</span>
+      </a>
+
+      <div class="stage-status">
+        <button id="mode-button" class="status-control" type="button" aria-label="Runtime mode: validated snapshot. Check local live database." aria-describedby="mode-description">
+          <span class="status-symbol" aria-hidden="true"></span>
+          <span id="mode-label">VALIDATED SNAPSHOT</span>
+        </button>
+        <span id="mode-description" class="visually-hidden">Guaranteed Demo Mode. Uses the committed snapshot and does not require Neo4j or network access.</span>
+        <button id="help-button" class="icon-control" type="button" aria-label="Show keyboard controls" aria-expanded="false" aria-controls="shortcut-help">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.7 9a2.5 2.5 0 0 1 4.8.9c0 1.8-2.5 2-2.5 4m0 3h.01"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="chapter-rail" aria-label="Presentation chapters">
+      <ol>
+        <li><button type="button" data-go="0" aria-current="step"><span>01</span><b>Opening</b></button></li>
+        <li><button type="button" data-go="1"><span>02</span><b>Trust gap</b></button></li>
+        <li><button type="button" data-go="2"><span>03</span><b>Evidence model</b></button></li>
+        <li><button type="button" data-go="3"><span>04</span><b>Discovery</b></button></li>
+        <li><button type="button" data-go="4"><span>05</span><b>Text2Cypher</b></button></li>
+        <li><button type="button" data-go="5"><span>06</span><b>Agent</b></button></li>
+        <li><button type="button" data-go="6"><span>07</span><b>Recipe</b></button></li>
+        <li><button type="button" data-go="7"><span>08</span><b>Local first</b></button></li>
+        <li><button type="button" data-go="8"><span>09</span><b>Voice ready</b></button></li>
+        <li><button type="button" data-go="9"><span>10</span><b>Closing</b></button></li>
+      </ol>
+      <div class="rail-progress" aria-hidden="true"><span id="rail-progress"></span></div>
+    </nav>
+
+    <main id="story" class="story">
+      <section id="opening" class="chapter chapter-opening is-active" data-chapter="0" tabindex="-1" aria-labelledby="opening-title">
+        <div class="chapter-panel opening-panel">
+          <p class="chapter-label">Inside the Evidence</p>
+          <h1 id="opening-title">AI can answer.<br><span>Can it prove?</span></h1>
+          <p class="chapter-lede">An answer becomes trustworthy when its internal evidence structure can be inspected.</p>
+          <div class="path-line" aria-label="Evidence path">Product <i>→</i> Fact <i>→</i> Source <i>→</i> Time</div>
+        </div>
+        <p class="chapter-cue">Scroll or press Space</p>
+      </section>
+
+      <section id="trust-gap" class="chapter" data-chapter="1" tabindex="-1" aria-labelledby="trust-title">
+        <div class="chapter-panel">
+          <p class="chapter-label">02 · The trust gap</p>
+          <h2 id="trust-title">A plausible answer is not yet an inspectable answer.</h2>
+          <p class="chapter-lede">Without a field, source and capture time, the user cannot see where a claim came from.</p>
+          <article class="answer-card" aria-label="Unverified answer example">
+            <p>“Yes, this product contains milk.”</p>
+            <dl>
+              <div><dt>Field</dt><dd>— missing</dd></div>
+              <div><dt>Source</dt><dd>— missing</dd></div>
+              <div><dt>Captured at</dt><dd>— missing</dd></div>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section id="evidence-model" class="chapter" data-chapter="2" tabindex="-1" aria-labelledby="model-title">
+        <div class="chapter-panel chapter-panel-wide">
+          <p class="chapter-label">03 · The evidence model</p>
+          <h2 id="model-title">The answer is a path, not a paragraph.</h2>
+          <p class="chapter-lede">Every layer answers a different audit question.</p>
+          <ol class="semantic-layers" aria-label="Product, Fact, Source and Time">
+            <li class="type-product"><span>01</span><b>Product</b><small>What are we discussing?</small></li>
+            <li class="type-fact"><span>02</span><b>Fact</b><small>Which concrete field supports it?</small></li>
+            <li class="type-source"><span>03</span><b>Source</b><small>Where did the data originate?</small></li>
+            <li class="type-time"><span>04</span><b>Time</b><small>When was it captured?</small></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="grounded-discovery" class="chapter" data-chapter="3" tabindex="-1" aria-labelledby="discovery-title">
+        <div class="chapter-panel chapter-panel-demo">
+          <p class="chapter-label">04 · Grounded product discovery</p>
+          <h2 id="discovery-title">Discovery stays connected to evidence.</h2>
+          <p class="chapter-lede">FoodGraph filters the captured snapshot, then keeps one selected product linked to its fact, source and time.</p>
+          <div class="scenario-controls" aria-label="Validated demo questions">
+            <button type="button" data-scenario="milk" aria-pressed="true">Does Poulain declare milk?</button>
+            <button type="button" data-scenario="source" aria-pressed="false">What source supports this?</button>
+            <button type="button" data-scenario="time" aria-pressed="false">When was it captured?</button>
+          </div>
+          <div class="grounding-note">
+            <span aria-hidden="true">i</span>
+            <p>The product’s captured source data declares milk. This is not a medical or allergy-safety conclusion.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="safe-text2cypher" class="chapter" data-chapter="4" tabindex="-1" aria-labelledby="cypher-title">
+        <div class="chapter-panel chapter-panel-demo">
+          <p class="chapter-label">05 · Safe Text2Cypher</p>
+          <h2 id="cypher-title">Generated is not the same as executed.</h2>
+          <p class="chapter-lede">The query remains visible, bounded and read-only before any controlled local execution.</p>
+          <div class="code-surface">
+            <div class="code-stage" aria-label="Query lifecycle">
+              <span>GENERATED</span><i>→</i><span>VALIDATED</span><i>→</i><span>READ-ONLY</span>
+            </div>
+            <pre tabindex="0"><code id="chapter-query">MATCH (p:Product {code: $code})-[:HAS_FACT]-&gt;
+      (f:Fact {predicate: 'declares_allergen'})-[:VALUE_NODE]-&gt;
+      (a:Allergen {tag: $allergen_tag})
+MATCH (f)-[:OBSERVED_IN]-&gt;(s:Source)
+RETURN p.code AS code, p.name AS product,
+       f.source_field AS field, a.tag AS declared_allergen,
+       s.url AS source_url, s.captured_at AS captured_at
+ORDER BY code LIMIT 10</code></pre>
+            <ul class="validation-list" aria-label="Query validation checks">
+              <li>Single statement</li>
+              <li>Read-only clauses</li>
+              <li>Approved labels and relationships</li>
+              <li>Parameterized product code</li>
+              <li>Bounded result and timeout</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="evidence-agent" class="chapter" data-chapter="5" tabindex="-1" aria-labelledby="agent-title">
+        <div class="chapter-panel chapter-panel-demo">
+          <p class="chapter-label">06 · The evidence agent</p>
+          <h2 id="agent-title">A bounded agent leaves a visible route.</h2>
+          <p class="chapter-lede">Limited tools resolve the product, validate the query, retrieve the source and assemble a certificate.</p>
+          <ol class="tool-route">
+            <li><span>01</span><b>resolve_product</b><small>complete</small></li>
+            <li><span>02</span><b>validate_question</b><small>complete</small></li>
+            <li><span>03</span><b>generate_query</b><small>complete</small></li>
+            <li><span>04</span><b>validate_cypher</b><small>complete</small></li>
+            <li><span>05</span><b>retrieve_evidence</b><small>complete</small></li>
+            <li><span>06</span><b>build_certificate</b><small>complete</small></li>
+          </ol>
+          <button class="text-action" type="button" data-open-panel="trace">Inspect the recorded trace</button>
+        </div>
+      </section>
+
+      <section id="recipe-intelligence" class="chapter" data-chapter="6" tabindex="-1" aria-labelledby="recipe-title">
+        <div class="chapter-panel chapter-panel-wide">
+          <p class="chapter-label">07 · Recipe intelligence</p>
+          <h2 id="recipe-title">Evidence composes without losing provenance.</h2>
+          <p class="chapter-lede">A recipe conclusion must reveal whether it came from an explicit ingredient, a mapped product, an inference or incomplete evidence.</p>
+          <ol class="recipe-path" aria-label="Recipe evidence path">
+            <li><span>Recipe</span><b>Cocoa oat cup</b><small>explicit recipe</small></li>
+            <li><span>Ingredient</span><b>Cocoa spread</b><small>mapped slot</small></li>
+            <li><span>Product</span><b>Poulain</b><small>snapshot product</small></li>
+            <li><span>Fact</span><b>en:milk</b><small>direct field match</small></li>
+            <li><span>Source</span><b>Open Food Facts</b><small>crowdsourced</small></li>
+            <li><span>Time</span><b>2026-07-21</b><small>captured snapshot</small></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="local-first" class="chapter" data-chapter="7" tabindex="-1" aria-labelledby="local-title">
+        <div class="chapter-panel chapter-panel-demo">
+          <p class="chapter-label">08 · Local-first memory and control</p>
+          <h2 id="local-title">Operational trust survives an offline room.</h2>
+          <p class="chapter-lede">The validated snapshot, notebook and evidence paths remain available when the remote side disappears.</p>
+          <div class="local-boundary">
+            <section aria-labelledby="local-zone-title">
+              <h3 id="local-zone-title">Local · available</h3>
+              <ul>
+                <li>Validated snapshot</li>
+                <li>Deterministic scenarios</li>
+                <li>Jupyter reproduction</li>
+                <li>Static and text fallback</li>
+              </ul>
+            </section>
+            <section aria-labelledby="remote-zone-title">
+              <h3 id="remote-zone-title">Remote · optional</h3>
+              <ul>
+                <li>Snapshot refresh</li>
+                <li>Remote model service</li>
+                <li>Live speech provider</li>
+              </ul>
+            </section>
+          </div>
+          <p class="network-state">Network not required for Guaranteed Demo Mode.</p>
+        </div>
+      </section>
+
+      <section id="voice-ready" class="chapter" data-chapter="8" tabindex="-1" aria-labelledby="voice-title">
+        <div class="chapter-panel">
+          <p class="chapter-label">09 · Voice-ready architecture</p>
+          <h2 id="voice-title">Voice is an input surface, not the source of truth.</h2>
+          <p class="chapter-lede">The spoken question enters the same validated intent, grounded query and inspectable evidence path as text.</p>
+          <div class="voice-sequence">
+            <div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p id="voice-demo-status" class="voice-demo-status" role="status">Recorded demo · live microphone unavailable in Guaranteed Demo Mode</p>
+            <blockquote id="voice-transcript">“Does this product declare milk?”</blockquote>
+            <ol id="voice-demo-steps">
+              <li>Transcribed question</li>
+              <li>Validated intent</li>
+              <li>Grounded graph query</li>
+              <li>Evidence path</li>
+              <li>Inspectable spoken answer</li>
+            </ol>
+            <div class="voice-actions">
+              <button id="voice-replay-button" type="button">Replay recorded interaction</button>
+              <form id="voice-text-form">
+                <label for="voice-text-input">Text input fallback</label>
+                <div>
+                  <input id="voice-text-input" name="question" type="text" maxlength="120" value="Does this product declare milk?">
+                  <button type="submit">Run as text</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="closing" class="chapter chapter-closing" data-chapter="9" tabindex="-1" aria-labelledby="closing-title">
+        <div class="chapter-panel closing-panel">
+          <p class="chapter-label">10 · Closing principle</p>
+          <h2 id="closing-title">FoodGraph does not ask users to trust an answer.</h2>
+          <p>It gives them the path to inspect it.</p>
+          <div class="path-line" aria-label="Evidence path">Product <i>→</i> Fact <i>→</i> Source <i>→</i> Time</div>
+        </div>
+      </section>
+    </main>
+
+    <aside id="evidence-inspector" class="inspector" aria-label="Evidence inspector" hidden inert>
+      <div class="inspector-header">
+        <div>
+          <p>Inspect this answer</p>
+          <strong id="inspector-question">Does Poulain declare milk?</strong>
+        </div>
+        <button id="inspector-close" class="icon-control" type="button" aria-label="Close evidence inspector">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <div class="tab-list" role="tablist" aria-label="Inspector sections">
+        <button id="tab-evidence" type="button" role="tab" aria-selected="true" aria-controls="panel-evidence" tabindex="0">Evidence</button>
+        <button id="tab-query" type="button" role="tab" aria-selected="false" aria-controls="panel-query" tabindex="-1">Generated Cypher</button>
+        <button id="tab-trace" type="button" role="tab" aria-selected="false" aria-controls="panel-trace" tabindex="-1">Trace</button>
+      </div>
+      <section id="panel-evidence" class="tab-panel" role="tabpanel" aria-labelledby="tab-evidence">
+        <p id="inspector-answer" class="inspector-answer">The product’s captured source data declares milk.</p>
+        <ol class="evidence-path-text">
+          <li><span>Product</span><b id="evidence-product">Poulain · 16256163</b></li>
+          <li><span>Fact</span><b id="evidence-fact">allergens_tags[] = en:milk</b></li>
+          <li><span>Source</span><b id="evidence-source">Open Food Facts · crowdsourced</b></li>
+          <li><span>Time</span><b id="evidence-time">2026-07-21T14:40:46Z</b></li>
+        </ol>
+        <dl class="metadata-grid">
+          <div><dt>Snapshot</dt><dd id="evidence-snapshot">off-20260721-e383affaf5f5</dd></div>
+          <div><dt>Evidence status</dt><dd id="evidence-status">Direct structured field match</dd></div>
+          <div><dt>Source field</dt><dd id="evidence-field">allergens_tags[]</dd></div>
+          <div><dt>Record hash</dt><dd id="evidence-hash">e383affaf5f5…</dd></div>
+        </dl>
+      </section>
+      <section id="panel-query" class="tab-panel" role="tabpanel" aria-labelledby="tab-query" hidden>
+        <div class="query-state"><span>Generated</span><i>Validated</i><b>Read-only</b></div>
+        <pre tabindex="0"><code id="inspector-query"></code></pre>
+        <ul id="inspector-validation" class="validation-list"></ul>
+        <p class="security-note">The browser does not execute arbitrary Cypher and contains no database credentials.</p>
+      </section>
+      <section id="panel-trace" class="tab-panel" role="tabpanel" aria-labelledby="tab-trace" hidden>
+        <ol id="inspector-trace" class="trace-list"></ol>
+        <article class="certificate">
+          <p>Evidence certificate</p>
+          <dl>
+            <div><dt>Trace ID</dt><dd id="certificate-trace"></dd></div>
+            <div><dt>Snapshot ID</dt><dd id="certificate-snapshot"></dd></div>
+            <div><dt>Validation</dt><dd>read-only · bounded · approved schema</dd></div>
+          </dl>
+        </article>
+      </section>
+    </aside>
+
+    <aside id="presenter-notes" class="presenter-notes" aria-label="Presenter notes" hidden inert>
+      <div>
+        <p>Presenter notes</p>
+        <button id="notes-close" class="icon-control" type="button" aria-label="Close presenter notes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <dl>
+        <div><dt>Current</dt><dd id="notes-current"></dd></div>
+        <div><dt>Next</dt><dd id="notes-next"></dd></div>
+        <div><dt>Speaking cue</dt><dd id="notes-cue"></dd></div>
+        <div><dt>Mode</dt><dd id="notes-mode">Validated snapshot</dd></div>
+        <div><dt>Snapshot</dt><dd>off-20260721-e383affaf5f5</dd></div>
+      </dl>
+    </aside>
+
+    <aside id="shortcut-help" class="shortcut-help" aria-label="Keyboard controls" hidden inert>
+      <div>
+        <p>Keyboard controls</p>
+        <button id="help-close" class="icon-control" type="button" aria-label="Close keyboard controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <dl>
+        <div><dt>→ / Space</dt><dd>Next chapter</dd></div>
+        <div><dt>←</dt><dd>Previous chapter</dd></div>
+        <div><dt>Home / End</dt><dd>Opening / closing</dd></div>
+        <div><dt>E / Q / T</dt><dd>Evidence / query / trace</dd></div>
+        <div><dt>R</dt><dd>Reset current scene</dd></div>
+        <div><dt>2 / 3</dt><dd>2D fallback / 3D mode</dd></div>
+        <div><dt>D / M</dt><dd>Demo mode / motion</dd></div>
+        <div><dt>V</dt><dd>Replay recorded voice interaction</dd></div>
+        <div><dt>N / F</dt><dd>Notes / fullscreen</dd></div>
+        <div><dt>Alt + 1…0</dt><dd>Jump directly to chapter</dd></div>
+      </dl>
+    </aside>
+
+    <nav class="stage-controls" aria-label="Presentation controls">
+      <button id="previous-button" type="button" aria-label="Previous chapter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <span id="chapter-counter" aria-live="off">01 / 10</span>
+      <button id="next-button" type="button" aria-label="Next chapter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+      <span class="control-divider" aria-hidden="true"></span>
+      <button id="evidence-button" type="button">Evidence</button>
+      <button id="view-button" type="button" aria-label="Switch to two-dimensional fallback">3D</button>
+      <button id="motion-button" type="button" aria-pressed="false">Motion</button>
+      <button id="notes-button" type="button" aria-expanded="false" aria-controls="presenter-notes">Notes</button>
+      <button id="fullscreen-button" type="button">Fullscreen</button>
+    </nav>
+
+    <div id="status-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <div id="audience-notice" class="audience-notice" role="status" aria-live="polite" hidden></div>
+
+    <noscript>
+      <section class="noscript-fallback">
+        <h1>FoodGraph — Inside the Evidence</h1>
+        <p>JavaScript is unavailable. The complete evidence story remains below.</p>
+        <img src="./fallback/evidence-constellation.svg" width="1200" height="680" alt="Product connected to Fact, Source and Time">
+        <ol>
+          <li>Product: Poulain, code 16256163.</li>
+          <li>Fact: the captured `allergens_tags[]` field declares `en:milk`.</li>
+          <li>Source: Open Food Facts, a crowdsourced food-product database.</li>
+          <li>Snapshot: off-20260721-e383affaf5f5.</li>
+          <li>Captured at: 2026-07-21T14:40:46Z.</li>
+        </ol>
+      </section>
+    </noscript>
+
+  </body>
+</html>

@@ -1,0 +1,222 @@
+{
+  "snapshot": {
+    "id": "off-20260721-e383affaf5f5",
+    "database": "foodgraph",
+    "source": "Open Food Facts",
+    "sourceType": "crowdsourced food-product database",
+    "capturedAt": "2026-07-21T14:40:46Z",
+    "validatedAt": "2026-07-21T14:40:46Z",
+    "version": "1.0.0",
+    "fixtureSha256": "e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a",
+    "recordCount": 130,
+    "factCandidateCount": 7490,
+    "attribution": "Contains information from Open Food Facts, made available under the Open Database License."
+  },
+  "product": {
+    "id": "product_16256163",
+    "code": "16256163",
+    "name": "Poulain",
+    "brand": "poulain",
+    "sourceUrl": "https://world.openfoodfacts.org/product/16256163",
+    "lastModifiedAt": "2026-03-11T13:23:18Z",
+    "facts": [
+      {
+        "id": "d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260",
+        "predicate": "declares_allergen",
+        "field": "allergens_tags[]",
+        "value": "en:milk",
+        "confidence": 1,
+        "confidenceKind": "structured-copy",
+        "sourceId": "off:16256163@1773235398",
+        "capturedAt": "2026-07-21T14:40:46Z"
+      },
+      {
+        "id": "c42ab41574a235f571e7ddcc15a62ae482760df5f64b5b88874e6a5d520706c7",
+        "predicate": "declares_allergen",
+        "field": "allergens_tags[]",
+        "value": "en:nuts",
+        "confidence": 1,
+        "confidenceKind": "structured-copy",
+        "sourceId": "off:16256163@1773235398",
+        "capturedAt": "2026-07-21T14:40:46Z"
+      },
+      {
+        "id": "bf0ee9abfb43f031ffa82a25972bc3c235473f0150efe94a0e096a49ddab038e",
+        "predicate": "declares_allergen",
+        "field": "allergens_tags[]",
+        "value": "en:soybeans",
+        "confidence": 1,
+        "confidenceKind": "structured-copy",
+        "sourceId": "off:16256163@1773235398",
+        "capturedAt": "2026-07-21T14:40:46Z"
+      }
+    ]
+  },
+  "source": {
+    "id": "off:16256163@1773235398",
+    "name": "Open Food Facts",
+    "type": "crowdsourced_database",
+    "url": "https://world.openfoodfacts.org/product/16256163",
+    "snapshotId": "off-20260721-e383affaf5f5",
+    "capturedAt": "2026-07-21T14:40:46Z"
+  },
+  "questions": [
+    {
+      "id": "milk",
+      "text": "Does Poulain declare milk?",
+      "answer": {
+        "status": "supported",
+        "text": "The product’s captured source data declares milk.",
+        "confidenceType": "direct structured field match",
+        "boundary": "This describes the captured crowdsourced data. It is not medical advice or an allergy-safety guarantee."
+      },
+      "factId": "d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260",
+      "evidencePath": [
+        "product_16256163",
+        "fact_milk",
+        "source_off",
+        "time_capture"
+      ],
+      "generatedCypher": "MATCH (p:Product {code: $code})-[:HAS_FACT]->\n      (f:Fact {predicate: 'declares_allergen'})-[:VALUE_NODE]->\n      (a:Allergen {tag: $allergen_tag})\nMATCH (f)-[:OBSERVED_IN]->(s:Source)\nRETURN p.code AS code, p.name AS product,\n       f.source_field AS field, a.tag AS declared_allergen,\n       s.url AS source_url, s.captured_at AS captured_at\nORDER BY code LIMIT 10",
+      "validation": [
+        "single statement",
+        "read-only clauses",
+        "approved labels and relationships",
+        "parameterized product code",
+        "bounded result: LIMIT 10",
+        "controlled timeout"
+      ],
+      "trace": [
+        "resolve_product",
+        "validate_question",
+        "generate_query",
+        "validate_cypher",
+        "retrieve_evidence",
+        "build_certificate"
+      ],
+      "certificate": {
+        "traceId": "fg-demo-milk-001",
+        "snapshotId": "off-20260721-e383affaf5f5",
+        "validation": "read-only · bounded · approved schema"
+      }
+    },
+    {
+      "id": "source",
+      "text": "What source supports this declaration?",
+      "answer": {
+        "status": "supported",
+        "text": "The supporting Source node points to the captured Open Food Facts record.",
+        "confidenceType": "source provenance lookup",
+        "boundary": "Open Food Facts is crowdsourced and may be incomplete or inaccurate."
+      },
+      "factId": "d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260",
+      "evidencePath": [
+        "product_16256163",
+        "fact_milk",
+        "source_off",
+        "time_capture"
+      ],
+      "generatedCypher": "MATCH (p:Product {code: $code})-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)\nWHERE f.id = $fact_id\nRETURN p.code AS code, f.source_field AS field,\n       s.id AS source_id, s.url AS source_url,\n       s.captured_at AS captured_at\nORDER BY code LIMIT 10",
+      "validation": [
+        "single statement",
+        "read-only clauses",
+        "approved labels and relationships",
+        "parameterized identifiers",
+        "bounded result: LIMIT 10",
+        "controlled timeout"
+      ],
+      "trace": [
+        "resolve_product",
+        "resolve_fact",
+        "validate_cypher",
+        "retrieve_source",
+        "validate_snapshot",
+        "build_certificate"
+      ],
+      "certificate": {
+        "traceId": "fg-demo-source-001",
+        "snapshotId": "off-20260721-e383affaf5f5",
+        "validation": "read-only · bounded · approved schema"
+      }
+    },
+    {
+      "id": "time",
+      "text": "When was this product information captured?",
+      "answer": {
+        "status": "supported",
+        "text": "The active FoodGraph snapshot was captured at 2026-07-21T14:40:46Z.",
+        "confidenceType": "temporal provenance",
+        "boundary": "Capture time identifies this reviewed snapshot; it does not guarantee that the source record is current."
+      },
+      "factId": "d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260",
+      "evidencePath": [
+        "product_16256163",
+        "fact_milk",
+        "source_off",
+        "time_capture"
+      ],
+      "generatedCypher": "MATCH (p:Product {code: $code})-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)\nWHERE f.id = $fact_id\nRETURN p.code AS code, s.id AS source_id,\n       s.captured_at AS captured_at,\n       s.off_last_modified_t AS source_last_modified\nORDER BY code LIMIT 10",
+      "validation": [
+        "single statement",
+        "read-only clauses",
+        "approved labels and relationships",
+        "parameterized identifiers",
+        "bounded result: LIMIT 10",
+        "controlled timeout"
+      ],
+      "trace": [
+        "resolve_product",
+        "resolve_fact",
+        "retrieve_source",
+        "validate_timestamp",
+        "validate_snapshot",
+        "build_certificate"
+      ],
+      "certificate": {
+        "traceId": "fg-demo-time-001",
+        "snapshotId": "off-20260721-e383affaf5f5",
+        "validation": "read-only · bounded · approved schema"
+      }
+    }
+  ],
+  "recipe": {
+    "id": "quick-cocoa-oat-cup",
+    "name": "Quick cocoa oat cup",
+    "relationshipType": "mapped product candidate",
+    "ingredientSlot": {
+      "id": "cocoa",
+      "name": "Cocoa spread",
+      "grams": 12
+    },
+    "candidateProductCode": "16256163",
+    "evidenceStatus": "Product mapping plus direct structured field match",
+    "boundary": "A candidate mapping is not the same as an explicit recipe claim."
+  },
+  "graph": {
+    "nodes": [
+      {"data": {"id": "question", "label": "Does Poulain declare milk?", "type": "Question"}, "position": {"x": 90, "y": 260}},
+      {"data": {"id": "product_16256163", "label": "Poulain", "type": "Product"}, "position": {"x": 300, "y": 260}},
+      {"data": {"id": "fact_milk", "label": "allergens_tags[] = en:milk", "type": "Fact"}, "position": {"x": 530, "y": 260}},
+      {"data": {"id": "source_off", "label": "Open Food Facts", "type": "Source"}, "position": {"x": 760, "y": 260}},
+      {"data": {"id": "time_capture", "label": "2026-07-21 14:40 UTC", "type": "Time"}, "position": {"x": 990, "y": 260}},
+      {"data": {"id": "product_yogurt", "label": "Yogurt Greek Style", "type": "Product"}, "position": {"x": 280, "y": 90}},
+      {"data": {"id": "product_corn", "label": "CORN FLAKES", "type": "Product"}, "position": {"x": 270, "y": 430}},
+      {"data": {"id": "product_nutella", "label": "Nutella", "type": "Product"}, "position": {"x": 380, "y": 510}},
+      {"data": {"id": "query", "label": "Read-only Cypher", "type": "Query"}, "position": {"x": 520, "y": 80}},
+      {"data": {"id": "tool_validate", "label": "validate_cypher", "type": "Tool"}, "position": {"x": 720, "y": 80}},
+      {"data": {"id": "certificate", "label": "Evidence certificate", "type": "Certificate"}, "position": {"x": 960, "y": 80}},
+      {"data": {"id": "recipe", "label": "Quick cocoa oat cup", "type": "Recipe"}, "position": {"x": 90, "y": 510}},
+      {"data": {"id": "ingredient", "label": "Cocoa spread", "type": "Ingredient"}, "position": {"x": 160, "y": 410}}
+    ],
+    "edges": [
+      {"data": {"id": "e-question-product", "source": "question", "target": "product_16256163", "label": "RESOLVES_TO"}},
+      {"data": {"id": "e-product-fact", "source": "product_16256163", "target": "fact_milk", "label": "HAS_FACT"}},
+      {"data": {"id": "e-fact-source", "source": "fact_milk", "target": "source_off", "label": "OBSERVED_IN"}},
+      {"data": {"id": "e-source-time", "source": "source_off", "target": "time_capture", "label": "CAPTURED_AT"}},
+      {"data": {"id": "e-query-tool", "source": "query", "target": "tool_validate", "label": "VALIDATED_BY"}},
+      {"data": {"id": "e-tool-cert", "source": "tool_validate", "target": "certificate", "label": "ISSUES"}},
+      {"data": {"id": "e-recipe-ingredient", "source": "recipe", "target": "ingredient", "label": "HAS_SLOT"}},
+      {"data": {"id": "e-ingredient-product", "source": "ingredient", "target": "product_16256163", "label": "CANDIDATE_PRODUCT"}}
+    ]
+  }
+}

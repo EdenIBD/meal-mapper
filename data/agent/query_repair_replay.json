@@ -1,0 +1,34 @@
+[
+  {
+    "role": "assistant",
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "replay_invalid_query",
+        "type": "function",
+        "function": {
+          "name": "foodgraph_query_graph",
+          "arguments": "{\"question\": \"Which brands have at least two products with Nutri-Score A or B and no declared palm-oil marker in this snapshot?\", \"cypher\": \"MATCH (b:Brand)<-[:MADE_BY]-(p:Product) WHERE p.nutriscore_grade IN ['a', 'b'] AND NOT EXISTS { MATCH (p)-[:CONTAINS]->(:Ingredient {tag: 'en:palm-oil'}) } WITH b, collect(DISTINCT p) AS products WHERE size(products) >= 2 RETURN b.tag AS brand, size(products) AS product_count, [p IN products | p.code] AS product_codes ORDER BY product_count DESC, brand\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "replay_repaired_query",
+        "type": "function",
+        "function": {
+          "name": "foodgraph_query_graph",
+          "arguments": "{\"question\": \"Which brands have at least two products with Nutri-Score A or B and no declared palm-oil marker in this snapshot?\", \"cypher\": \"MATCH (b:Brand)<-[:MADE_BY]-(p:Product) WHERE p.nutriscore_grade IN ['a', 'b'] AND NOT EXISTS { MATCH (p)-[:CONTAINS]->(:Ingredient {tag: 'en:palm-oil'}) } WITH b, collect(DISTINCT p) AS products WHERE size(products) >= 2 RETURN b.tag AS brand, size(products) AS product_count, [p IN products | p.code] AS product_codes ORDER BY product_count DESC, brand LIMIT 20\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "The first query was rejected because it lacked the required literal LIMIT. I preserved the question, repaired the query, and the application validated it with EXPLAIN before read-only execution. The returned brands and product counts are grounded in the executed Cypher rows."
+  }
+]

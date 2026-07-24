@@ -7,6 +7,7 @@ from foodgraph.audit import (
     EvidenceNotFound,
     evaluate_demo,
     evidence_from_record,
+    render_direct_audit,
     render_audit,
 )
 
@@ -46,6 +47,13 @@ class AuditTests(unittest.TestCase):
         rendered = render_audit(sample_evidence())
         self.assertIn("declares en:milk in this snapshot", rendered)
         self.assertIn("extraction confidence", rendered)
+
+    def test_direct_renderer_is_concise_and_non_agentic(self) -> None:
+        rendered = render_direct_audit(sample_evidence())
+        self.assertIn("declares en:milk in this snapshot", rendered)
+        self.assertNotIn("fact-1", rendered)
+        self.assertNotIn("https://", rendered)
+        self.assertNotIn("agent", rendered.casefold())
 
     def test_demo_evaluation_passes_grounded_safe_auditable_result(self) -> None:
         rows = evaluate_demo(

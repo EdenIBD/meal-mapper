@@ -9,12 +9,21 @@ from pathlib import Path
 from foodgraph.retrieval import (
     CANONICAL_GRAPHRAG_QUESTION,
     EMBEDDING_DIMENSION,
+    GROUNDED_RETRIEVAL_CYPHER,
+    SEMANTIC_MIN_SCORE,
+    SEMANTIC_RETRIEVAL_CYPHER,
     EmbeddingContractError,
     build_embedding_artifact,
     build_embedding_text,
+    build_lexical_query,
+    excluded_allergen_tags,
+    explicit_allergen_tags,
     import_embeddings,
     render_grounded_answer,
+    retrieve_lexical_context,
+    retrieve_semantic_context,
     resolve_query_embedding,
+    semantic_question_is_in_domain,
     validate_embedding,
     validate_embedding_artifact,
 )
@@ -89,6 +98,45 @@ class _ImportDriver:
         return _ImportSession(self.graph_codes, self.writes, self.fixture_sha256)
 
 
+class _Record:
+    def __init__(self, row):
+        self.row = row
+
+    def data(self):
+        return self.row
+
+
+class _SemanticSession:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return None
+
+    def execute_read(self, callback):
+        transaction = type(
+            "Transaction",
+            (),
+            {"run": lambda _self, _query, **_params: map(_Record, self.rows)},
+        )()
+        return callback(transaction)
+
+
+class _SemanticDriver:
+    def __init__(self, rows):
+        self.rows = rows
+        self.session_calls = 0
+
+    def session(self, *, database):
+        self.session_calls += 1
+        if database != "foodgraph":
+            raise AssertionError("wrong database")
+        return _SemanticSession(self.rows)
+
+
 class RetrievalContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.products = [
@@ -125,6 +173,302 @@ class RetrievalContractTests(unittest.TestCase):
             "labels: en:vegetarian\n"
             "nutriscore: d",
         )
+
+    def test_semantic_retrieval_does_not_apply_hidden_demo_filters(self) -> None:
+        self.assertNotIn("en:palm-oil", SEMANTIC_RETRIEVAL_CYPHER)
+        self.assertNotIn("IN_CATEGORY", SEMANTIC_RETRIEVAL_CYPHER)
+        self.assertIn("en:palm-oil", GROUNDED_RETRIEVAL_CYPHER)
+        self.assertIn("IN_CATEGORY", GROUNDED_RETRIEVAL_CYPHER)
+
+    def test_explicit_allergen_matching_is_exact_and_supports_singulars(self) -> None:
+        tags = ["en:nuts", "en:peanuts", "en:soybeans", "fr:arachides"]
+        self.assertEqual(
+            explicit_allergen_tags("Prove a declared peanut allergen.", tags),
+            ["en:peanuts"],
+        )
+        self.assertEqual(
+            explicit_allergen_tags("Find products declaring nuts.", tags),
+            ["en:nuts"],
+        )
+        self.assertEqual(explicit_allergen_tags("Find a donut.", tags), [])
+
+    def test_allergen_aliases_match_but_negated_mentions_never_boost(self) -> None:
+        tags = ["en:milk", "en:nuts", "en:sesame-seeds", "en:soybeans"]
+        self.assertEqual(
+            explicit_allergen_tags("Products declaring sesame", tags),
+            ["en:sesame-seeds"],
+        )
+        self.assertEqual(
+            explicit_allergen_tags("Foods with soya or soy allergen", tags),
+            ["en:soybeans"],
+        )
+        for question in (
+            "products with no declared milk",
+            "products without milk",
+            "products not containing nuts",
+            "products not declared with milk",
+            "products that don't contain nuts",
+            "products that doesn't contain milk",
+            "products that isn't declared with soy",
+            "products that don't explicitly contain nuts",
+            "products that do not appear to declare milk",
+            "products not known to contain soy",
+            "nut-free products",
+            "foods free from soy",
+            "products that do not declare sesame seeds",
+        ):
+            self.assertEqual(explicit_allergen_tags(question, tags), [])
+        self.assertEqual(
+            excluded_allergen_tags("products with no declared milk", tags),
+            ["en:milk"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("foods free from soy", tags), ["en:soybeans"]
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products not containing nuts", tags), ["en:nuts"]
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products not declared with milk", tags),
+            ["en:milk"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products that don't contain nuts", tags),
+            ["en:nuts"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products that doesn't contain milk", tags),
+            ["en:milk"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products that isn't declared with soy", tags),
+            ["en:soybeans"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products that don't explicitly contain nuts", tags),
+            ["en:nuts"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products that do not appear to declare milk", tags),
+            ["en:milk"],
+        )
+        self.assertEqual(
+            excluded_allergen_tags("products not known to contain soy", tags),
+            ["en:soybeans"],
+        )
+
+    def test_semantic_query_uses_real_similarity_and_stable_tie_break(self) -> None:
+        self.assertNotIn("2.0 AS score", SEMANTIC_RETRIEVAL_CYPHER)
+        self.assertIn("vector.similarity.cosine", SEMANTIC_RETRIEVAL_CYPHER)
+        self.assertIn(
+            "ORDER BY exact_allergen_match DESC, score DESC, code ASC",
+            SEMANTIC_RETRIEVAL_CYPHER,
+        )
+        self.assertIn("db.index.fulltext.queryNodes", SEMANTIC_RETRIEVAL_CYPHER)
+
+    def test_lexical_query_is_bounded_and_expands_reviewed_spelling(self) -> None:
+        query = build_lexical_query(
+            "Retrieve products semantically related to a soy drink."
+        )
+        self.assertEqual(query, "drink* AND (soy* OR soya*)")
+
+    def test_out_of_domain_and_low_score_queries_abstain(self) -> None:
+        self.assertFalse(semantic_question_is_in_domain("Explain quantum physics"))
+        self.assertFalse(semantic_question_is_in_domain("asdf qwerty zxcv"))
+        self.assertFalse(
+            semantic_question_is_in_domain("Explain the quantum chromodynamics of milk")
+        )
+        self.assertFalse(semantic_question_is_in_domain("Write a poem about soy"))
+        self.assertFalse(semantic_question_is_in_domain("Who won the Food World Cup?"))
+        self.assertFalse(semantic_question_is_in_domain("What is an allergen?"))
+        self.assertFalse(semantic_question_is_in_domain("What is nutrition?"))
+        self.assertFalse(
+            semantic_question_is_in_domain("Which food won the World Cup?")
+        )
+        self.assertFalse(
+            semantic_question_is_in_domain("Compare milk to quantum fields")
+        )
+        self.assertFalse(
+            semantic_question_is_in_domain("Show me a poem about soy products")
+        )
+        self.assertTrue(semantic_question_is_in_domain("Find oat cereals"))
+
+        driver = _SemanticDriver([])
+        context = retrieve_semantic_context(
+            driver,
+            question="Explain quantum physics",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+        )
+        self.assertTrue(context["abstained"])
+        self.assertEqual(driver.session_calls, 0)
+        self.assertIn("abstained", render_grounded_answer(context)["answer"])
+
+        driver = _SemanticDriver(
+            [
+                {
+                    "code": "00000001",
+                    "score": SEMANTIC_MIN_SCORE - 0.01,
+                    "evidence": [],
+                }
+            ]
+        )
+        context = retrieve_semantic_context(
+            driver,
+            question="Find oat cereals",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+        )
+        self.assertTrue(context["abstained"])
+        self.assertEqual(context["candidates"], [])
+
+        exact_driver = _SemanticDriver(
+            [
+                {
+                    "code": "00000002",
+                    "score": SEMANTIC_MIN_SCORE - 0.20,
+                    "exact_allergen_match": 1,
+                    "declared_allergens": ["en:milk"],
+                    "evidence": [],
+                }
+            ]
+        )
+        exact_context = retrieve_semantic_context(
+            exact_driver,
+            question="Find products declaring milk",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_allergen_tags=["en:milk"],
+        )
+        self.assertFalse(exact_context["abstained"])
+        self.assertEqual(exact_context["candidates"][0]["code"], "00000002")
+
+    def test_lexical_only_candidate_can_rescue_a_vector_miss(self) -> None:
+        driver = _SemanticDriver(
+            [
+                {
+                    "code": "00000003",
+                    "score": 0.60,
+                    "semantic_score": 0.0,
+                    "lexical_score": 1.4,
+                    "declared_allergens": [],
+                    "evidence": [],
+                }
+            ]
+        )
+        context = retrieve_semantic_context(
+            driver,
+            question="Find chocolate spread products",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+        )
+        self.assertFalse(context["abstained"])
+        self.assertEqual(context["candidates"][0]["code"], "00000003")
+
+    def test_offline_lexical_context_uses_the_local_fulltext_contract(self) -> None:
+        driver = _SemanticDriver(
+            [
+                {
+                    "code": "00000004",
+                    "score": 1.0,
+                    "semantic_score": 0.0,
+                    "lexical_score": 2.1,
+                    "declared_allergens": [],
+                    "evidence": [],
+                }
+            ]
+        )
+        context = retrieve_lexical_context(
+            driver,
+            question="Find chocolate spread products",
+            database="foodgraph",
+        )
+        self.assertEqual(context["candidates"][0]["code"], "00000004")
+        self.assertTrue(context["fallback_used"])
+        self.assertIn("offline fallback", context["applied_filters"]["retrieval_mode"])
+
+    def test_explicit_allergen_constraints_are_filters_not_ranking_hints(self) -> None:
+        rows = [
+            {
+                "code": "milk",
+                "score": 0.70,
+                "exact_allergen_match": 1,
+                "declared_allergens": ["en:milk"],
+                "evidence": [],
+            },
+            {
+                "code": "unrelated",
+                "score": 0.99,
+                "exact_allergen_match": 0,
+                "declared_allergens": [],
+                "evidence": [],
+            },
+        ]
+        positive = retrieve_semantic_context(
+            _SemanticDriver(rows),
+            question="Find products declaring milk",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_allergen_tags=["en:milk"],
+        )
+        self.assertEqual([row["code"] for row in positive["candidates"]], ["milk"])
+        self.assertEqual(
+            positive["applied_filters"]["structural_filters"],
+            "declared-allergen required",
+        )
+
+        negative = retrieve_semantic_context(
+            _SemanticDriver(rows),
+            question="Find products with no declared milk",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_allergen_tags=["en:milk"],
+        )
+        self.assertEqual([row["code"] for row in negative["candidates"]], ["unrelated"])
+        self.assertEqual(
+            negative["applied_filters"]["structural_filters"],
+            "declared-allergen excluded",
+        )
+
+    def test_multiple_allergens_preserve_and_or_semantics(self) -> None:
+        rows = [
+            {
+                "code": "milk-only",
+                "score": 0.9,
+                "exact_allergen_match": 1,
+                "declared_allergens": ["en:milk"],
+                "evidence": [],
+            },
+            {
+                "code": "both",
+                "score": 0.8,
+                "exact_allergen_match": 1,
+                "declared_allergens": ["en:milk", "en:soybeans"],
+                "evidence": [],
+            },
+        ]
+        both = retrieve_semantic_context(
+            _SemanticDriver(rows),
+            question="Find products declaring milk and soy",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_allergen_tags=["en:milk", "en:soybeans"],
+        )
+        self.assertEqual([row["code"] for row in both["candidates"]], ["both"])
+
+        either = retrieve_semantic_context(
+            _SemanticDriver(rows),
+            question="Find products declaring milk or soy",
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_allergen_tags=["en:milk", "en:soybeans"],
+        )
+        self.assertEqual(
+            [row["code"] for row in either["candidates"]],
+            ["milk-only", "both"],
+        )
+        rendered = render_grounded_answer(either)
+        self.assertIn("at least one of", rendered["answer"])
 
     def test_embedding_requires_768_finite_numbers(self) -> None:
         self.assertEqual(len(validate_embedding(vector())), EMBEDDING_DIMENSION)

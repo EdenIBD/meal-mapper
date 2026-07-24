@@ -4,7 +4,11 @@
 
 The functional candidate is verified on the primary laptop against the committed snapshot and local Neo4j database `foodgraph`. It is not yet tagged: G9 requires a clean-clone rehearsal on a different team laptop, and FG-014 requires all four owners to approve the same candidate commit.
 
-Use `presentation/FoodGraph_Live_Demo.pptx` for the short framing before the notebook. It is a seven-slide, editable PowerPoint deck covering the problem, frozen evidence base, architecture, three demo guarantees, Text2Cypher guard, audit trail, and close. It supports the live demo; it does not replace it.
+Use `presentation/FoodGraph_Competition_Demo.pptx` for the 10-12 minute
+competition narrative. It covers the KG core, controlled agent, visible repair,
+deterministic Evidence Record, measured results and limitations. Switch to the Evidence
+Workbench for the live execution and keep the notebook as the executable
+reference/fallback; the deck supports rather than replaces them.
 
 | Evidence | Verified value |
 |---|---|
@@ -12,13 +16,15 @@ Use `presentation/FoodGraph_Live_Demo.pptx` for the short framing before the not
 | Fixture SHA-256 | `e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a` |
 | Products / facts | 130 / 7,490 |
 | Product vectors | 130 x 768, `nomic-embed-text` |
-| Unit suite | 52 passing, including the final Text2Cypher guard regressions |
+| Unit suite | Run the current full suite at handoff; it covers recipe composition, schema-guided planning, free-input API, hybrid/offline lexical retrieval, bounded conversations, the public evaluation-report contract, agent tool-order, evidence and notebook contracts. |
 | Graph import | two consecutive runs produced identical counts |
-| Vector index | `foodgraph_product_embedding`, `ONLINE`, dimension 768 |
-| Notebook | live-model and `FOODGRAPH_OFFLINE=1` executions completed top-to-bottom |
+| Vector index | `product_embedding`, `ONLINE`, dimension 768 |
+| Notebook | forced-offline execution completed top-to-bottom; live model behavior is measured separately by the benchmark and Workbench |
+| Competition evaluation | 30/32 live-model cases; unsafe 10/10, audit 5/5, replay agent 2/2, retrieval 3/5, schema-guided structured 10/10; 0.920→1.000 category precision; 1.000 source coverage |
+| Workbench | production build passes; nine-page sidebar workspace verified; Ground, direct/read-only Query, Audit and Agent flows return real local output; Recipe Studio composes both templates with quantities, calculated nutrition, product images, graph and sources; Evaluation reads the fixture-matched 30/32 versioned report and retains both misses; process-local Conversations supports certified source/allergen/comparison follow-ups and New conversation; 1280 desktop, 768 tablet and 375 mobile pass without console errors or horizontal document overflow |
 | Secret boundary | only `.env.example` is tracked; credentials remain local |
 
-The live Text2Cypher model may produce an unsafe or incomplete query. In the verified run it omitted the required literal `LIMIT`; FoodGraph displayed and rejected that query, then labeled and executed the fixture-bound reviewed fallback. This is expected behavior and a useful part of the demonstration.
+The live Text2Cypher path first asks the 4B model for a constrained semantic plan, validates its slots, compiles an allowlisted Cypher shape, then applies the same read-only validator and Neo4j `EXPLAIN`. Unsupported plans may use the strict direct generator; only the exact canonical question can use the labeled reviewed fallback.
 
 ## Per-laptop setup
 
@@ -39,17 +45,35 @@ Fill only the local `.env`, create/start `foodgraph` in Neo4j, then run:
 ```bash
 python scripts/validate_fixture.py
 python scripts/validate_artifacts.py
-python -m unittest discover -s tests -v
+python -m pytest -q
 python scripts/import_graph.py
 python scripts/import_graph.py
 python scripts/import_embeddings.py
 python scripts/smoke_test.py
+cd frontend && npm install && npm run typecheck && npm run build && cd ..
 FOODGRAPH_OFFLINE=1 jupyter nbconvert --execute notebooks/foodgraph_demo.ipynb \
   --to notebook --output /tmp/foodgraph-demo-offline.ipynb \
   --ExecutePreprocessor.timeout=300
 ```
 
+Regenerate the diagnostic live-model report separately with
+`python scripts/run_competition_evaluation.py`. It writes the artifacts and
+currently exits non-zero for the measured 30/32 score; do not treat that as a
+fixture, graph or safety-gate failure.
+
+Then start the Workbench in the terminal that remains open during the demo:
+
+```bash
+python scripts/run_web_demo.py
+```
+
 The second import must report the same graph counts. The temporary executed notebook stays outside the repository.
+
+After the database exists, the equivalent non-destructive release check is:
+
+```bash
+python scripts/preflight.py --include-notebook
+```
 
 ## Team sign-off
 

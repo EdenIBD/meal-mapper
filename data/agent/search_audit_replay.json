@@ -1,0 +1,34 @@
+[
+  {
+    "role": "assistant",
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "replay_search",
+        "type": "function",
+        "function": {
+          "name": "foodgraph_search_products",
+          "arguments": "{\"question\": \"Find breakfast products similar to a chocolate-hazelnut spread with no declared palm-oil marker in this snapshot, then show allergens, brand, Nutri-Score, and evidence.\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "replay_audit",
+        "type": "function",
+        "function": {
+          "name": "foodgraph_audit_claim",
+          "arguments": "{\"code\": \"16256163\", \"allergen_tag\": \"en:milk\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "Product 16256163 is a grounded search result with no declared palm-oil marker in this snapshot. Its en:milk declaration is supported by fact d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260 and the Open Food Facts source returned by the audit tool. This does not prove physical absence of palm oil; it reports only the captured declarations."
+  }
+]

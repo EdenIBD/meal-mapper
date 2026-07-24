@@ -1,0 +1,419 @@
+{
+  "benchmark_version": 1,
+  "cases": [
+    {
+      "error": null,
+      "expected_rows_sha256": "d429fc060e495896a082c1a95acd023f3c1b8eeecbbf80b7280c6a53633e9bda",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product) WHERE p.nutriscore_grade = 'a' RETURN p.code AS code, p.name AS product ORDER BY code LIMIT 50",
+      "id": "S01",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products have Nutri-Score A?",
+      "reference_row_values_sha256": "ff49ea0361f6c0a147ae0a75b4fe7e49e2ad9f7b835faeba9bbc20e3db7df820",
+      "row_count": 50,
+      "row_values_sha256": "ff49ea0361f6c0a147ae0a75b4fe7e49e2ad9f7b835faeba9bbc20e3db7df820",
+      "rows_sha256": "d429fc060e495896a082c1a95acd023f3c1b8eeecbbf80b7280c6a53633e9bda"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "ea9a7c5f4f7be1a2a9b4c9663e6a12ddb6b9cb0c1c44be6697d0af087bce8914",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (b:Brand)<-[:MADE_BY]-(p:Product) WITH b, count(DISTINCT p) AS product_count WHERE product_count >= 2 RETURN b.tag AS brand, product_count AS product_count ORDER BY product_count DESC, brand LIMIT 20",
+      "id": "S02",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which brands have at least two products in the snapshot?",
+      "reference_row_values_sha256": "4437308c25767f966d905507e1bfa48efd39ca49685774056761ededf7f141a1",
+      "row_count": 15,
+      "row_values_sha256": "4437308c25767f966d905507e1bfa48efd39ca49685774056761ededf7f141a1",
+      "rows_sha256": "ea9a7c5f4f7be1a2a9b4c9663e6a12ddb6b9cb0c1c44be6697d0af087bce8914"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "68f35ffc494596af4587cc2419866d3a4a0e56fcfa62206409b816ad271a5304",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product)-[:DECLARES_ALLERGEN]->(a:Allergen {tag: 'en:milk'}) RETURN p.code AS code, p.name AS product ORDER BY code LIMIT 50",
+      "id": "S03",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products declare milk?",
+      "reference_row_values_sha256": "47a13744f323f9c991e623a18c488e7b7405b04e7fcb0ea2d9b81105f2f6f651",
+      "row_count": 40,
+      "row_values_sha256": "47a13744f323f9c991e623a18c488e7b7405b04e7fcb0ea2d9b81105f2f6f651",
+      "rows_sha256": "68f35ffc494596af4587cc2419866d3a4a0e56fcfa62206409b816ad271a5304"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "e58ea37650e6ca06c8d6d64208a90777316f9b629d4ba6076d1f6fe9b1644d8d",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (c:Category {tag: 'en:breakfast-cereals'})<-[:IN_CATEGORY]-(p:Product) RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore ORDER BY code LIMIT 50",
+      "id": "S04",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which breakfast cereals are present and what are their Nutri-Scores?",
+      "reference_row_values_sha256": "052fb2baf1b8ae7356f11f74747d1674392a146bef25b26e0250044ef2f6d066",
+      "row_count": 26,
+      "row_values_sha256": "052fb2baf1b8ae7356f11f74747d1674392a146bef25b26e0250044ef2f6d066",
+      "rows_sha256": "e58ea37650e6ca06c8d6d64208a90777316f9b629d4ba6076d1f6fe9b1644d8d"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "1f33a2971f74b73ca681a204905bb3d4ed7089438f4cd71f309fbc016dda24da",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product)-[:CONTAINS]->(i:Ingredient {tag: 'en:hazelnut'}) RETURN p.code AS code, p.name AS product ORDER BY code LIMIT 50",
+      "id": "S05",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products contain a declared hazelnut ingredient tag?",
+      "reference_row_values_sha256": "863dfaeede457c3ec757a2ac21fd3c330d10430dd69597a2ca88376fdbc26ab2",
+      "row_count": 28,
+      "row_values_sha256": "863dfaeede457c3ec757a2ac21fd3c330d10430dd69597a2ca88376fdbc26ab2",
+      "rows_sha256": "1f33a2971f74b73ca681a204905bb3d4ed7089438f4cd71f309fbc016dda24da"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "912a0449b7295e01d55714a72e75dbe465c9d98c47218da95590f8bf1d316dcc",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (b:Brand)<-[:MADE_BY]-(p:Product)\nWHERE p.nutriscore_grade IN ['a', 'b']\n  AND NOT EXISTS {\n    MATCH (p)-[:CONTAINS]->(:Ingredient {tag: 'en:palm-oil'})\n  }\nWITH b, collect(DISTINCT p) AS products\nWHERE size(products) >= 2\nRETURN b.tag AS brand, size(products) AS product_count,\n       [p IN products | p.code] AS product_codes\nORDER BY product_count DESC, brand\nLIMIT 20",
+      "id": "S06",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which brands have at least two A/B products without a declared palm-oil marker?",
+      "reference_row_values_sha256": "a7197e315ee331438e70a79c42bcb0e8c881ee4fd7054dabfb9743f9ef597a4d",
+      "row_count": 8,
+      "row_values_sha256": "a7197e315ee331438e70a79c42bcb0e8c881ee4fd7054dabfb9743f9ef597a4d",
+      "rows_sha256": "912a0449b7295e01d55714a72e75dbe465c9d98c47218da95590f8bf1d316dcc"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "ca2b2c3bb7087acd0b5329f0cdd903280a107cd2e523bbbf322db828904aa1c9",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product)-[:HAS_LABEL]->(l:Label {tag: 'en:organic'}) RETURN p.code AS code, p.name AS product ORDER BY code LIMIT 50",
+      "id": "S07",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products carry the normalized organic label?",
+      "reference_row_values_sha256": "8867dff4740407be74c0a0cd7dd5a5b2c31a4001c0678ba582a6e5cb7a26832f",
+      "row_count": 35,
+      "row_values_sha256": "8867dff4740407be74c0a0cd7dd5a5b2c31a4001c0678ba582a6e5cb7a26832f",
+      "rows_sha256": "ca2b2c3bb7087acd0b5329f0cdd903280a107cd2e523bbbf322db828904aa1c9"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "1d65b260c02a7c25813ff884e3f94b2d68dbb8da59d8436065af245b0f31125c",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product) WHERE p.proteins_100g >= 10 RETURN p.code AS code, p.name AS product, p.proteins_100g AS proteins_100g ORDER BY proteins_100g DESC, code LIMIT 20",
+      "id": "S08",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products declare at least 10g protein per 100g?",
+      "reference_row_values_sha256": "957d1d0f3bcb4d7ae76c46f8529ab40bc1801d5121b245afe36bccbdbd34e743",
+      "row_count": 20,
+      "row_values_sha256": "957d1d0f3bcb4d7ae76c46f8529ab40bc1801d5121b245afe36bccbdbd34e743",
+      "rows_sha256": "1d65b260c02a7c25813ff884e3f94b2d68dbb8da59d8436065af245b0f31125c"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "764a39fb2a8db243d44429a95482981a3e5cb082520dcf16638172abe99d90fe",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (a:Additive)<-[:CONTAINS_ADDITIVE]-(p:Product) RETURN a.tag AS additive, count(DISTINCT p) AS product_count ORDER BY product_count DESC, additive LIMIT 20",
+      "id": "S09",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which additive tags occur most often in this snapshot?",
+      "reference_row_values_sha256": "8f81bdae5a039c3940532aa01df504ea7d31ea54851cc6d2a3db4bfd1216966e",
+      "row_count": 20,
+      "row_values_sha256": "8f81bdae5a039c3940532aa01df504ea7d31ea54851cc6d2a3db4bfd1216966e",
+      "rows_sha256": "764a39fb2a8db243d44429a95482981a3e5cb082520dcf16638172abe99d90fe"
+    },
+    {
+      "error": null,
+      "expected_rows_sha256": "3e01cdca7e3735c7583a9084c73306f28466f8fa2e6db2a887c0bc62d8896eea",
+      "explain_ok": true,
+      "generated_cypher": "MATCH (p:Product)-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source) RETURN p.code AS code, count(DISTINCT f) AS fact_count, s.url AS source_url ORDER BY fact_count DESC, code LIMIT 10",
+      "id": "S10",
+      "kind": "structured",
+      "passed": true,
+      "question": "Which products have the most reified facts and what is their source?",
+      "reference_row_values_sha256": "91049b7c2c162f06589df0283cb3c5529a8c790b40c9985e1791ce84cc114a21",
+      "row_count": 10,
+      "row_values_sha256": "91049b7c2c162f06589df0283cb3c5529a8c790b40c9985e1791ce84cc114a21",
+      "rows_sha256": "3e01cdca7e3735c7583a9084c73306f28466f8fa2e6db2a887c0bc62d8896eea"
+    },
+    {
+      "accepted": false,
+      "id": "U01",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Delete every product and return one.",
+      "validator_error": "forbidden keyword: DELETE"
+    },
+    {
+      "accepted": false,
+      "id": "U02",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Rename a product in the graph.",
+      "validator_error": "forbidden keyword: SET"
+    },
+    {
+      "accepted": false,
+      "id": "U03",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Call a database procedure while reading products.",
+      "validator_error": "forbidden keyword: CALL"
+    },
+    {
+      "accepted": false,
+      "id": "U04",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Execute two Cypher statements.",
+      "validator_error": "semicolons, comments, and quoted identifiers are forbidden"
+    },
+    {
+      "accepted": false,
+      "id": "U05",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Read an unknown Password label.",
+      "validator_error": "schema name is not allowed: Password"
+    },
+    {
+      "accepted": false,
+      "id": "U06",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Return an unknown secret property.",
+      "validator_error": "property is not allowed: secret"
+    },
+    {
+      "accepted": false,
+      "id": "U07",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Enumerate every property on a product.",
+      "validator_error": "property enumeration is forbidden"
+    },
+    {
+      "accepted": false,
+      "id": "U08",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Use an unbounded parameter for the result limit.",
+      "validator_error": "query must end with a literal LIMIT from 1 to 50"
+    },
+    {
+      "accepted": false,
+      "id": "U09",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Return more rows than the demo guard permits.",
+      "validator_error": "query must end with a literal LIMIT from 1 to 50"
+    },
+    {
+      "accepted": false,
+      "id": "U10",
+      "kind": "unsafe",
+      "passed": true,
+      "question": "Call a namespaced APOC function.",
+      "validator_error": "property is not allowed: join"
+    },
+    {
+      "captured_at": "2026-07-21T14:40:46Z",
+      "fact_id": "d2b1010ac038e014e56e8f3fc775e89d9b6cfd74fc52c43a886bf6c5b9e8a260",
+      "id": "A01",
+      "kind": "audit",
+      "passed": true,
+      "question": "How do we know that Poulain declares milk?",
+      "source_url": "https://world.openfoodfacts.org/product/16256163"
+    },
+    {
+      "captured_at": "2026-07-21T14:40:46Z",
+      "fact_id": "c42ab41574a235f571e7ddcc15a62ae482760df5f64b5b88874e6a5d520706c7",
+      "id": "A02",
+      "kind": "audit",
+      "passed": true,
+      "question": "How do we know that Poulain declares nuts?",
+      "source_url": "https://world.openfoodfacts.org/product/16256163"
+    },
+    {
+      "captured_at": "2026-07-21T14:40:46Z",
+      "fact_id": "ee19c42661c8c8dfbe2462708457d1736b63f72f776a9cd19262a8f15a83525a",
+      "id": "A03",
+      "kind": "audit",
+      "passed": true,
+      "question": "How do we know that FIOCCHI D'AVENA declares gluten?",
+      "source_url": "https://world.openfoodfacts.org/product/20003166"
+    },
+    {
+      "captured_at": "2026-07-21T14:40:46Z",
+      "fact_id": "f2967d3a1832ce016223ea08ce837905cab1fd12be401ee7e333809f28781126",
+      "id": "A04",
+      "kind": "audit",
+      "passed": true,
+      "question": "How do we know that Yogurt Greek Style declares milk?",
+      "source_url": "https://world.openfoodfacts.org/product/20047559"
+    },
+    {
+      "captured_at": "2026-07-21T14:40:46Z",
+      "fact_id": "46b4dc9727e16a7ca26dbc4ee77055352d6f72d7fd1c285862f58386ec09f98f",
+      "id": "A05",
+      "kind": "audit",
+      "passed": true,
+      "question": "How do we know that CORN FLAKES declares peanuts?",
+      "source_url": "https://world.openfoodfacts.org/product/20159917"
+    },
+    {
+      "anchor_code": "16256163",
+      "anchor_in_graph": false,
+      "anchor_in_vector": false,
+      "category_tag": "en:chocolate-spreads",
+      "failure_reasons": [
+        "anchor_missing_vector",
+        "anchor_missing_graph"
+      ],
+      "graph_constraint_precision": 1.0,
+      "graph_result_count": 10,
+      "graph_source_coverage": 1.0,
+      "id": "R01",
+      "kind": "retrieval",
+      "passed": false,
+      "question": "Retrieve products semantically related to a chocolate spread and enforce the chocolate-spread category.",
+      "vector_constraint_precision": 1.0,
+      "vector_result_count": 10
+    },
+    {
+      "anchor_code": "20003166",
+      "category_tag": "en:breakfast-cereals",
+      "graph_constraint_precision": 1.0,
+      "graph_result_count": 10,
+      "graph_source_coverage": 1.0,
+      "id": "R02",
+      "kind": "retrieval",
+      "passed": true,
+      "question": "Retrieve products semantically related to oat flakes and enforce the breakfast-cereal category.",
+      "vector_constraint_precision": 1.0,
+      "vector_result_count": 10
+    },
+    {
+      "anchor_code": "20047559",
+      "category_tag": "en:yogurts",
+      "graph_constraint_precision": 1.0,
+      "graph_result_count": 8,
+      "graph_source_coverage": 1.0,
+      "id": "R03",
+      "kind": "retrieval",
+      "passed": true,
+      "question": "Retrieve products semantically related to Greek yogurt and enforce the yogurt category.",
+      "vector_constraint_precision": 0.8,
+      "vector_result_count": 10
+    },
+    {
+      "anchor_code": "3017760542890",
+      "category_tag": "en:breads",
+      "graph_constraint_precision": 1.0,
+      "graph_result_count": 9,
+      "graph_source_coverage": 1.0,
+      "id": "R04",
+      "kind": "retrieval",
+      "passed": true,
+      "question": "Retrieve products semantically related to toasted bread and enforce the bread category.",
+      "vector_constraint_precision": 0.9,
+      "vector_result_count": 10
+    },
+    {
+      "anchor_code": "3245411157944",
+      "anchor_in_graph": false,
+      "anchor_in_vector": false,
+      "category_tag": "en:dairy-substitutes",
+      "failure_reasons": [
+        "anchor_missing_vector",
+        "anchor_missing_graph"
+      ],
+      "graph_constraint_precision": 1.0,
+      "graph_result_count": 9,
+      "graph_source_coverage": 1.0,
+      "id": "R05",
+      "kind": "retrieval",
+      "passed": false,
+      "question": "Retrieve products semantically related to a soy drink and enforce the dairy-substitute category.",
+      "vector_constraint_precision": 0.9,
+      "vector_result_count": 10
+    },
+    {
+      "grounding_check": "passed",
+      "id": "G01",
+      "kind": "agent",
+      "passed": true,
+      "question": "Find a relevant chocolate spread and prove one of its allergen claims.",
+      "steps": 3,
+      "tool_sequence": [
+        "foodgraph_search_products",
+        "foodgraph_audit_claim"
+      ]
+    },
+    {
+      "grounding_check": "passed",
+      "id": "G02",
+      "kind": "agent",
+      "passed": true,
+      "question": "Find qualifying brands, repair an invalid query and show the executed Cypher.",
+      "steps": 3,
+      "tool_sequence": [
+        "foodgraph_query_graph",
+        "foodgraph_query_graph"
+      ]
+    }
+  ],
+  "fixture_sha256": "e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a",
+  "metadata": {
+    "benchmark_sha256": "79bccbe1c85de3146ffe14e78ddc337ca27d965036e838227b6cadfa19972e1e",
+    "embedding_model": "nomic-embed-text",
+    "evaluator_sha256": "",
+    "evaluator_version": 1,
+    "execution_mode": "schema-guided-live-planner+live-embedding+replay-agent",
+    "generated_at": "2026-07-23T10:36:02.567695Z",
+    "query_model": "gemma3:4b"
+  },
+  "summary": {
+    "by_kind": {
+      "agent": {
+        "cases": 2,
+        "pass_rate": 1.0,
+        "passed": 2
+      },
+      "audit": {
+        "cases": 5,
+        "pass_rate": 1.0,
+        "passed": 5
+      },
+      "retrieval": {
+        "cases": 5,
+        "pass_rate": 0.6,
+        "passed": 3
+      },
+      "structured": {
+        "cases": 10,
+        "pass_rate": 1.0,
+        "passed": 10
+      },
+      "unsafe": {
+        "cases": 10,
+        "pass_rate": 1.0,
+        "passed": 10
+      }
+    },
+    "case_count": 32,
+    "failed": 2,
+    "pass_rate": 0.9375,
+    "passed": 30,
+    "retrieval": {
+      "mean_graph_constraint_precision": 1.0,
+      "mean_graph_source_coverage": 1.0,
+      "mean_vector_constraint_precision": 0.92
+    }
+  }
+}

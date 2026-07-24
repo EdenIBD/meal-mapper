@@ -8,12 +8,45 @@ from pathlib import Path
 from foodgraph.query import (
     CANONICAL_TEXT2CYPHER_QUESTION,
     REVIEWED_CANONICAL_CYPHER,
+    _generate_direct_cypher,
+    compile_query_plan,
     execute_readonly_cypher,
+    generate_cypher,
     load_reviewed_cypher_fallback,
     run_text2cypher,
     strip_cypher_fence,
     validate_cypher,
 )
+
+
+class _Message:
+    def __init__(self, content):
+        self.content = content
+
+
+class _Choice:
+    def __init__(self, content):
+        self.message = _Message(content)
+
+
+class _Response:
+    def __init__(self, content):
+        self.choices = [_Choice(content)]
+
+
+class _Completions:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return _Response(next(self.responses))
+
+
+class _Client:
+    def __init__(self, responses):
+        self.chat = type("Chat", (), {"completions": _Completions(responses)})()
 
 
 class _Record(dict):
@@ -72,9 +105,108 @@ class _Driver:
 
 
 class QueryGuardTests(unittest.TestCase):
+    def test_generation_gets_one_bounded_repair_after_local_rejection(self) -> None:
+        client = _Client(
+            [
+                "MATCH (p:Product) RETURN p.name AS product",
+                "MATCH (p:Product) RETURN p.name AS product ORDER BY product LIMIT 20",
+            ]
+        )
+        generated = _generate_direct_cypher(
+            client, model="test", question="List products"
+        )
+        self.assertTrue(validate_cypher(generated)["valid"])
+        self.assertEqual(len(client.chat.completions.calls), 2)
+        self.assertIn(
+            "query must end with a literal LIMIT",
+            client.chat.completions.calls[1]["messages"][0]["content"],
+        )
+
+    def test_valid_generation_is_not_called_twice(self) -> None:
+        client = _Client(
+            [
+                json.dumps(
+                    {
+                        "intent": "product_allergen",
+                        "tag": "milk",
+                        "grade": None,
+                        "threshold": None,
+                        "minimum": None,
+                    }
+                )
+            ]
+        )
+        generated = generate_cypher(
+            client, model="test", question="Which products declare milk?"
+        )
+        self.assertTrue(validate_cypher(generated)["valid"])
+        self.assertIn("en:milk", generated)
+        self.assertIn("DECLARES_ALLERGEN", generated)
+        self.assertEqual(len(client.chat.completions.calls), 1)
+        self.assertEqual(
+            client.chat.completions.calls[0]["response_format"]["type"],
+            "json_schema",
+        )
+
+    def test_invalid_plan_uses_the_strict_direct_generator(self) -> None:
+        client = _Client(
+            [
+                "not-json",
+                "MATCH (p:Product) RETURN p.code AS code ORDER BY code LIMIT 20",
+            ]
+        )
+        generated = generate_cypher(client, model="test", question="List product codes")
+        self.assertTrue(validate_cypher(generated)["valid"])
+        self.assertEqual(len(client.chat.completions.calls), 2)
+        self.assertNotIn("response_format", client.chat.completions.calls[1])
+
+    def test_schema_guided_compiler_covers_supported_query_families(self) -> None:
+        cases = [
+            ({"intent": "product_nutriscore", "grade": "A"}, "nutriscore_grade"),
+            ({"intent": "brand_min_products", "minimum": 3}, "product_count >= 3"),
+            ({"intent": "product_allergen", "tag": "milk"}, "en:milk"),
+            (
+                {"intent": "product_category_nutriscore", "tag": "breakfast cereals"},
+                "en:breakfast-cereals",
+            ),
+            ({"intent": "product_ingredient", "tag": "hazelnut"}, "CONTAINS"),
+            ({"intent": "brand_ab_without_palm_oil"}, "en:palm-oil"),
+            ({"intent": "product_label", "tag": "organic"}, "HAS_LABEL"),
+            (
+                {"intent": "product_protein_threshold", "threshold": 10},
+                "proteins_100g >= 10",
+            ),
+            ({"intent": "additive_frequency"}, "CONTAINS_ADDITIVE"),
+            ({"intent": "product_fact_source"}, "OBSERVED_IN"),
+        ]
+        for plan, marker in cases:
+            with self.subTest(intent=plan["intent"]):
+                cypher = compile_query_plan(plan, question="at least 3 products")
+                self.assertTrue(validate_cypher(cypher)["valid"])
+                self.assertIn(marker, cypher)
+
+    def test_schema_guided_compiler_rejects_unsafe_slots_and_unknown_intents(
+        self,
+    ) -> None:
+        cases = [
+            {"intent": "product_allergen", "tag": "milk'}) MATCH (n"},
+            {"intent": "product_nutriscore", "grade": "z"},
+            {"intent": "product_protein_threshold", "threshold": 1000},
+            {"intent": "unsupported"},
+            {"intent": "delete_everything"},
+        ]
+        for plan in cases:
+            with self.subTest(plan=plan):
+                with self.assertRaises(ValueError):
+                    compile_query_plan(plan, question="unsupported")
+
     def test_reviewed_query_is_allowed(self) -> None:
         decision = validate_cypher(REVIEWED_CANONICAL_CYPHER)
         self.assertTrue(decision["valid"], decision)
+        count_all = validate_cypher(
+            "MATCH (p:Product) RETURN count(*) AS product_count LIMIT 1"
+        )
+        self.assertTrue(count_all["valid"], count_all)
 
     def test_whole_fence_is_normalized(self) -> None:
         fenced = f"```cypher\n{REVIEWED_CANONICAL_CYPHER}\n```"
@@ -106,6 +238,45 @@ class QueryGuardTests(unittest.TestCase):
             "parameterized dynamic property": "MATCH (p:Product) RETURN p[$property] LIMIT 1",
             "expression dynamic property": (
                 "MATCH (p:Product) RETURN coalesce(p,p)['foodgraph_project'] LIMIT 1"
+            ),
+            "whole node": "MATCH (p:Product) RETURN p AS product LIMIT 1",
+            "whole node collection": (
+                "MATCH (p:Product) RETURN collect(p) AS products LIMIT 1"
+            ),
+            "whole relationship": (
+                "MATCH (p:Product)-[r:CONTAINS]->(i:Ingredient) "
+                "RETURN r AS relationship LIMIT 1"
+            ),
+            "relationship property": (
+                "MATCH (p:Product)-[:IN_CATEGORY {tag: 'en:cereal'}]->"
+                "(c:Category) RETURN p.code AS code ORDER BY code LIMIT 20"
+            ),
+            "bounded relationship list": (
+                "MATCH (p:Product)-[r*1..2]->(i:Ingredient) "
+                "RETURN r AS relationships LIMIT 1"
+            ),
+            "whole path": (
+                "MATCH path=(p:Product)-[:CONTAINS]->(i:Ingredient) "
+                "RETURN path AS evidence_path LIMIT 1"
+            ),
+            "internal embedding": (
+                "MATCH (p:Product) RETURN p.embedding AS embedding LIMIT 1"
+            ),
+            "label property mismatch": (
+                "MATCH (a:Allergen) RETURN a.name AS name LIMIT 1"
+            ),
+            "label map property mismatch": (
+                "MATCH (c:Category {name: 'cereal'}) RETURN c.tag AS category LIMIT 1"
+            ),
+            "huge range": (
+                "UNWIND range(1, 1000000000) AS value "
+                "MATCH (p:Product) RETURN value AS value LIMIT 1"
+            ),
+            "unbounded path": (
+                "MATCH (p:Product)-[*]-(:Brand) RETURN p.code AS code LIMIT 1"
+            ),
+            "deep path": (
+                "MATCH (p:Product)-[*1..100]-(:Brand) RETURN p.code AS code LIMIT 1"
             ),
         }
         for name, query in cases.items():
@@ -156,6 +327,33 @@ class QueryGuardTests(unittest.TestCase):
         self.assertIsNotNone(result["error"])
         self.assertIsNone(result["explain"])
 
+    def test_cross_graph_recipe_path_is_read_only_and_allowlisted(self) -> None:
+        decision = validate_cypher(
+            "MATCH (r:ExternalRecipe)-[:HAS_VERSION]->"
+            "(v:ExternalRecipeVersion)-[:USES]->(c:IngredientConcept)-"
+            "[:MATCHES_FOODGRAPH_INGREDIENT]->(i:Ingredient) "
+            "RETURN r.id AS recipe_id, r.title AS recipe, i.tag AS ingredient "
+            "ORDER BY recipe LIMIT 20"
+        )
+        self.assertTrue(decision["valid"], decision["error"])
+
+    def test_execution_errors_do_not_expose_driver_details(self) -> None:
+        class FailingDriver:
+            def session(self, **_kwargs):
+                raise RuntimeError("password=hunter2 host=private.example")
+
+        result = execute_readonly_cypher(
+            FailingDriver(),
+            "MATCH (p:Product) RETURN p.code AS code LIMIT 1",
+            database="foodgraph",
+            display=None,
+        )
+        self.assertEqual(
+            result["error"], "query failed during EXPLAIN or read execution"
+        )
+        self.assertNotIn("hunter2", result["error"])
+        self.assertNotIn("private.example", result["error"])
+
     def test_explain_precedes_read_execution(self) -> None:
         driver = _Driver()
         displayed = []
@@ -184,6 +382,17 @@ class QueryGuardTests(unittest.TestCase):
         self.assertTrue(result["fallback_used"])
         self.assertIn("generation unavailable", result["fallback_reason"])
         self.assertEqual(displayed, [REVIEWED_CANONICAL_CYPHER])
+        self.assertIsNone(result["error"])
+
+    def test_normalized_canonical_question_uses_reviewed_fallback(self) -> None:
+        result = run_text2cypher(
+            _Driver(),
+            question="  " + CANONICAL_TEXT2CYPHER_QUESTION.upper() + "  ",
+            generator=lambda _question: (_ for _ in ()).throw(ConnectionError()),
+            database="foodgraph",
+            display=None,
+        )
+        self.assertTrue(result["fallback_used"])
         self.assertIsNone(result["error"])
 
     def test_noncanonical_generation_failure_has_no_fallback(self) -> None:

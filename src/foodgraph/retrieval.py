@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +12,9 @@ from typing import Any
 
 EMBEDDING_DIMENSION = 768
 EMBEDDING_INDEX = "product_embedding"
+LEXICAL_INDEX = "product_lexical"
+SEMANTIC_MIN_SCORE = 0.75
+LEXICAL_BOOST = 0.25
 CANONICAL_GRAPHRAG_QUESTION = (
     "Find breakfast products similar to a chocolate-hazelnut spread with no "
     "declared palm-oil marker in this snapshot, then show allergens, brand, "
@@ -18,8 +22,23 @@ CANONICAL_GRAPHRAG_QUESTION = (
 )
 
 GROUNDED_RETRIEVAL_CYPHER = """
-MATCH (p:Product)
-  SEARCH p IN (VECTOR INDEX product_embedding FOR $query_embedding LIMIT $candidate_count) SCORE AS score
+CALL () {
+  MATCH (p:Product)
+    SEARCH p IN (VECTOR INDEX product_embedding FOR $query_embedding LIMIT $candidate_count) SCORE AS semantic_score
+  RETURN p, semantic_score, 0.0 AS lexical_score
+  UNION
+  CALL db.index.fulltext.queryNodes('product_lexical', $lexical_query, {limit: $candidate_count})
+  YIELD node, score
+  RETURN node AS p, 0.0 AS semantic_score, score AS lexical_score
+}
+WITH p, max(semantic_score) AS semantic_score, max(lexical_score) AS lexical_score
+WITH p, semantic_score, lexical_score,
+     CASE
+       WHEN semantic_score = 0.0
+       THEN CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END
+       ELSE semantic_score + $lexical_boost *
+         CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END
+     END AS score
 WHERE NOT EXISTS {
   MATCH (p)-[:CONTAINS]->(:Ingredient {tag: 'en:palm-oil'})
 }
@@ -32,7 +51,9 @@ WHERE f.predicate IN ['brand', 'nutriscore_grade', 'declares_allergen']
 OPTIONAL MATCH (f)-[:VALUE_NODE]->(value_node)
 OPTIONAL MATCH (f)-[:ATTRIBUTED_TO]->(source_agent:Agent)
 RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
-       score, collect(DISTINCT b.tag) AS brands,
+       p.image_front_url AS image_url,
+       score, semantic_score, lexical_score,
+       collect(DISTINCT b.tag) AS brands,
        collect(DISTINCT a.tag) AS declared_allergens,
        collect(DISTINCT {
          fact_id: f.id,
@@ -48,9 +69,310 @@ ORDER BY score DESC
 LIMIT 5
 """.strip()
 
+SEMANTIC_RETRIEVAL_CYPHER = """
+CALL () {
+  MATCH (p:Product)
+    SEARCH p IN (VECTOR INDEX product_embedding FOR $query_embedding LIMIT $candidate_count) SCORE AS semantic_score
+  RETURN p, semantic_score, 0.0 AS lexical_score, 0 AS exact_allergen_match
+  UNION
+  CALL db.index.fulltext.queryNodes('product_lexical', $lexical_query, {limit: $candidate_count})
+  YIELD node, score
+  RETURN node AS p, 0.0 AS semantic_score, score AS lexical_score,
+         0 AS exact_allergen_match
+  UNION
+  MATCH (p:Product)-[:DECLARES_ALLERGEN]->(matched_allergen:Allergen)
+  WHERE matched_allergen.tag IN $preferred_allergen_tags AND p.embedding IS NOT NULL
+  RETURN p, vector.similarity.cosine(p.embedding, $query_embedding) AS semantic_score,
+         0.0 AS lexical_score, 1 AS exact_allergen_match
+}
+WITH p, max(semantic_score) AS semantic_score, max(lexical_score) AS lexical_score,
+     max(exact_allergen_match) AS exact_allergen_match
+WITH p, semantic_score, lexical_score, exact_allergen_match,
+     CASE
+       WHEN semantic_score = 0.0
+       THEN CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END
+       ELSE semantic_score + $lexical_boost *
+         CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END
+     END AS score
+OPTIONAL MATCH (p)-[:MADE_BY]->(b:Brand)
+OPTIONAL MATCH (p)-[:DECLARES_ALLERGEN]->(a:Allergen)
+OPTIONAL MATCH (p)-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)
+WHERE f.predicate IN ['brand', 'nutriscore_grade', 'declares_allergen']
+OPTIONAL MATCH (f)-[:VALUE_NODE]->(value_node)
+OPTIONAL MATCH (f)-[:ATTRIBUTED_TO]->(source_agent:Agent)
+RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
+       p.image_front_url AS image_url,
+       score, semantic_score, lexical_score,
+       collect(DISTINCT b.tag) AS brands,
+       collect(DISTINCT a.tag) AS declared_allergens,
+       exact_allergen_match,
+       collect(DISTINCT {
+         fact_id: f.id,
+         predicate: f.predicate,
+         value: coalesce(value_node.tag, f.value_text, toString(f.value_number)),
+         source_id: s.id,
+         source_field: f.source_field,
+         source_url: s.url,
+         captured_at: s.captured_at,
+         source_agent: source_agent.id
+       }) AS evidence
+ORDER BY exact_allergen_match DESC, score DESC, code ASC
+LIMIT 5
+""".strip()
+
+LEXICAL_RETRIEVAL_CYPHER = """
+CALL db.index.fulltext.queryNodes(
+  'product_lexical',
+  $lexical_query,
+  {limit: $candidate_count}
+)
+YIELD node AS p, score AS lexical_score
+OPTIONAL MATCH (p)-[:MADE_BY]->(b:Brand)
+OPTIONAL MATCH (p)-[:DECLARES_ALLERGEN]->(a:Allergen)
+OPTIONAL MATCH (p)-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)
+WHERE f.predicate IN ['brand', 'nutriscore_grade', 'declares_allergen']
+OPTIONAL MATCH (f)-[:VALUE_NODE]->(value_node)
+OPTIONAL MATCH (f)-[:ATTRIBUTED_TO]->(source_agent:Agent)
+RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
+       p.image_front_url AS image_url,
+       CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END AS score,
+       0.0 AS semantic_score, lexical_score,
+       collect(DISTINCT b.tag) AS brands,
+       collect(DISTINCT a.tag) AS declared_allergens,
+       0 AS exact_allergen_match,
+       collect(DISTINCT {
+         fact_id: f.id,
+         predicate: f.predicate,
+         value: coalesce(value_node.tag, f.value_text, toString(f.value_number)),
+         source_id: s.id,
+         source_field: f.source_field,
+         source_url: s.url,
+         captured_at: s.captured_at,
+         source_agent: source_agent.id
+       }) AS evidence
+ORDER BY score DESC, code ASC
+LIMIT 5
+""".strip()
+
+_ALLERGEN_ALIASES = {
+    "en:sesame-seeds": ("sesame", "sesame seed", "sesame seeds"),
+    "en:soybeans": ("soy", "soya", "soybean", "soybeans"),
+}
+_FOODGRAPH_TERMS = {
+    "additive",
+    "allergen",
+    "beverage",
+    "brand",
+    "bread",
+    "breakfast",
+    "category",
+    "declare",
+    "declared",
+    "declares",
+    "declaring",
+    "cereal",
+    "chocolate",
+    "dairy",
+    "drink",
+    "fat",
+    "fiber",
+    "food",
+    "gluten",
+    "hazelnut",
+    "ingredient",
+    "kcal",
+    "label",
+    "milk",
+    "muesli",
+    "nut",
+    "nutrition",
+    "oat",
+    "organic",
+    "peanut",
+    "product",
+    "protein",
+    "salt",
+    "sesame",
+    "soy",
+    "soya",
+    "spread",
+    "sugar",
+    "yoghurt",
+    "yogurt",
+}
+_PRODUCT_QUERY_ACTIONS = {
+    "compare",
+    "find",
+    "list",
+    "retrieve",
+    "search",
+    "show",
+    "which",
+}
+_UNSUPPORTED_QUERY_TERMS = {
+    "chromodynamic",
+    "define",
+    "explain",
+    "field",
+    "poem",
+    "quantum",
+    "story",
+    "winner",
+    "world",
+}
+_LEXICAL_STOPWORDS = {
+    "and",
+    "category",
+    "enforce",
+    "find",
+    "from",
+    "product",
+    "products",
+    "related",
+    "retrieve",
+    "search",
+    "semantically",
+    "show",
+    "similar",
+    "the",
+    "this",
+    "without",
+    "with",
+}
+_LEXICAL_SYNONYMS = {
+    "soy": "soya",
+    "soya": "soy",
+    "yogurt": "yoghurt",
+    "yoghurt": "yogurt",
+}
+
 
 class EmbeddingContractError(ValueError):
     """Raised before any graph write when an embedding artifact is invalid."""
+
+
+def build_lexical_query(question: str) -> str:
+    """Build a bounded Lucene query with synonym groups and precise term intersection."""
+
+    tokens = {
+        token
+        for token in re.findall(r"[a-z0-9]+", _normalize_question_text(question))
+        if len(token) > 2 and token not in _LEXICAL_STOPWORDS
+    }
+    groups = []
+    consumed: set[str] = set()
+    for token in sorted(tokens):
+        if token in consumed:
+            continue
+        synonym = _LEXICAL_SYNONYMS.get(token)
+        if synonym:
+            consumed.update({token, synonym})
+            groups.append(f"({token}* OR {synonym}*)")
+        else:
+            consumed.add(token)
+            groups.append(f"{token}*" if len(token) >= 4 else token)
+    return " AND ".join(groups) or "food"
+
+
+def explicit_allergen_tags(question: str, available_tags: Sequence[str]) -> list[str]:
+    """Resolve positive English allergen mentions without boosting negations."""
+
+    normalized = _normalize_question_text(question)
+    matched: list[str] = []
+    for tag in sorted(set(available_tags)):
+        if not tag.startswith("en:"):
+            continue
+        variants = _allergen_variants(tag)
+        if any(
+            re.search(rf"\b{re.escape(value)}\b", normalized)
+            and not _is_negated_allergen(normalized, value)
+            for value in variants
+        ):
+            matched.append(tag)
+    return matched
+
+
+def excluded_allergen_tags(question: str, available_tags: Sequence[str]) -> list[str]:
+    """Resolve only explicitly negated English allergen mentions."""
+
+    normalized = _normalize_question_text(question)
+    return [
+        tag
+        for tag in sorted(set(available_tags))
+        if tag.startswith("en:")
+        and any(
+            re.search(rf"\b{re.escape(value)}\b", normalized)
+            and _is_negated_allergen(normalized, value)
+            for value in _allergen_variants(tag)
+        )
+    ]
+
+
+def _allergen_variants(tag: str) -> set[str]:
+    label = re.sub(r"[^a-z0-9]+", " ", tag.split(":", 1)[1].casefold())
+    variants = {label}
+    if label.endswith("s") and len(label) > 3:
+        variants.add(label[:-1])
+    variants.update(_ALLERGEN_ALIASES.get(tag, ()))
+    return variants
+
+
+def _normalize_question_text(question: str) -> str:
+    value = question.casefold().replace("’", "'")
+    for contraction, expanded in {
+        "don't": "do not",
+        "doesn't": "does not",
+        "didn't": "did not",
+        "isn't": "is not",
+        "aren't": "are not",
+    }.items():
+        value = value.replace(contraction, expanded)
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+
+def _is_negated_allergen(question: str, allergen: str) -> bool:
+    value = re.escape(allergen)
+    negators = {
+        "avoid",
+        "avoiding",
+        "exclude",
+        "excluding",
+        "never",
+        "no",
+        "not",
+        "without",
+    }
+    for mention in re.finditer(rf"\b{value}\b", question):
+        if set(question[: mention.start()].split()[-6:]).intersection(negators):
+            return True
+    patterns = (
+        rf"\b(?:no|without|excluding|exclude|avoid|avoiding)\s+"
+        rf"(?:(?:products?\s+)?(?:declared|declaring|containing|with|any)\s+)?"
+        rf"{value}\b",
+        rf"\b(?:do|does|did)\s+not\s+(?:declare|contain|have)\s+"
+        rf"(?:any\s+)?{value}\b",
+        rf"\bnot\s+(?:declared\s+with|declaring|containing|with|having)\s+"
+        rf"(?:any\s+)?{value}\b",
+        rf"\b{value}\s+free\b",
+        rf"\bfree\s+(?:of|from)\s+{value}\b",
+    )
+    return any(re.search(pattern, question) for pattern in patterns)
+
+
+def semantic_question_is_in_domain(question: str) -> bool:
+    """Admit only product-retrieval intents that also mention FoodGraph vocabulary."""
+
+    tokens = set(re.findall(r"[a-z]+", question.casefold()))
+    if not tokens:
+        return False
+    singularized = tokens | {
+        token[:-1] for token in tokens if token.endswith("s") and len(token) > 3
+    }
+    return bool(
+        singularized & (_FOODGRAPH_TERMS - {"food"})
+        and singularized & _PRODUCT_QUERY_ACTIONS
+        and not singularized & _UNSUPPORTED_QUERY_TERMS
+    )
 
 
 def build_embedding_text(product: Mapping[str, Any]) -> str:
@@ -365,6 +687,8 @@ def retrieve_grounded_context(
         "query_embedding": vector,
         "candidate_count": candidate_count,
         "breakfast_category_tags": tags,
+        "lexical_query": build_lexical_query(question),
+        "lexical_boost": LEXICAL_BOOST,
     }
     with driver.session(database=database) as session:
         rows = session.execute_read(
@@ -379,8 +703,204 @@ def retrieve_grounded_context(
         "applied_filters": {
             "breakfast_category_tags": tags,
             "palm_oil_semantics": "no declared en:palm-oil marker in this snapshot",
+            "retrieval_mode": "hybrid lexical + semantic + graph",
         },
         "fallback_used": fallback_used,
+    }
+
+
+def retrieve_semantic_context(
+    driver: Any,
+    *,
+    question: str,
+    query_embedding: Sequence[float],
+    database: str,
+    available_allergen_tags: Sequence[str] = (),
+    candidate_count: int = 25,
+) -> dict[str, Any]:
+    """Retrieve arbitrary semantic candidates without pretending fixed filters apply."""
+
+    if database != "foodgraph":
+        raise ValueError("retrieval is restricted to database 'foodgraph'")
+    if not 5 <= candidate_count <= 100:
+        raise ValueError("candidate_count must be between 5 and 100")
+    vector = validate_embedding(query_embedding, field="query_embedding")
+    if not semantic_question_is_in_domain(question):
+        return {
+            "question": question,
+            "candidates": [],
+            "applied_filters": {
+                "semantic_similarity": "not run",
+                "structural_filters": "domain abstention",
+            },
+            "abstained": True,
+            "abstention_reason": "question is outside the FoodGraph domain",
+            "fallback_used": False,
+        }
+    preferred_allergen_tags = explicit_allergen_tags(question, available_allergen_tags)
+    excluded_tags = excluded_allergen_tags(question, available_allergen_tags)
+    allergen_match_mode = (
+        "any"
+        if len(preferred_allergen_tags) > 1
+        and re.search(r"\bor\b", _normalize_question_text(question))
+        else "all"
+    )
+    with driver.session(database=database) as session:
+        rows = session.execute_read(
+            lambda tx: [
+                record.data()
+                for record in tx.run(
+                    SEMANTIC_RETRIEVAL_CYPHER,
+                    query_embedding=vector,
+                    candidate_count=candidate_count,
+                    preferred_allergen_tags=preferred_allergen_tags,
+                    lexical_query=build_lexical_query(question),
+                    lexical_boost=LEXICAL_BOOST,
+                )
+            ]
+        )
+    preferred_set = set(preferred_allergen_tags)
+    rows = [
+        row
+        for row in rows
+        if (
+            not preferred_set
+            or (
+                bool(preferred_set.intersection(row.get("declared_allergens") or []))
+                if allergen_match_mode == "any"
+                else preferred_set.issubset(row.get("declared_allergens") or [])
+            )
+        )
+        and not set(row.get("declared_allergens") or []).intersection(excluded_tags)
+        and (
+            int(row.get("exact_allergen_match") or 0) == 1
+            or float(row.get("score") or 0) >= SEMANTIC_MIN_SCORE
+            or float(row.get("lexical_score") or 0) > 0
+        )
+    ]
+    return {
+        "question": question,
+        "candidates": rows,
+        "applied_filters": {
+            "semantic_similarity": "vector similarity in the captured snapshot",
+            "lexical_similarity": "full-text match over product name and contracted projection",
+            "retrieval_mode": "hybrid lexical + semantic + graph",
+            "exact_allergen_tags": preferred_allergen_tags,
+            "allergen_match_mode": allergen_match_mode,
+            "excluded_allergen_tags": excluded_tags,
+            "structural_filters": (
+                "declared-allergen required"
+                if preferred_allergen_tags
+                else "declared-allergen excluded"
+                if excluded_tags
+                else "none"
+            ),
+        },
+        "fallback_used": False,
+        "abstained": not rows,
+        "abstention_reason": (
+            None
+            if rows
+            else f"no semantic candidate reached score {SEMANTIC_MIN_SCORE:.2f}"
+        ),
+    }
+
+
+def retrieve_lexical_context(
+    driver: Any,
+    *,
+    question: str,
+    database: str,
+    available_allergen_tags: Sequence[str] = (),
+    candidate_count: int = 25,
+) -> dict[str, Any]:
+    """Use the local full-text index when a live query embedding is unavailable."""
+
+    if database != "foodgraph":
+        raise ValueError("retrieval is restricted to database 'foodgraph'")
+    if not 5 <= candidate_count <= 100:
+        raise ValueError("candidate_count must be between 5 and 100")
+    if not semantic_question_is_in_domain(question):
+        return {
+            "question": question,
+            "candidates": [],
+            "applied_filters": {
+                "lexical_similarity": "not run",
+                "structural_filters": "domain abstention",
+                "retrieval_mode": "lexical + graph (offline fallback)",
+            },
+            "abstained": True,
+            "abstention_reason": "question is outside the FoodGraph domain",
+            "fallback_used": True,
+        }
+    lexical_query = build_lexical_query(question)
+    if not lexical_query:
+        return {
+            "question": question,
+            "candidates": [],
+            "applied_filters": {
+                "lexical_similarity": "no indexable food terms",
+                "structural_filters": "domain abstention",
+                "retrieval_mode": "lexical + graph (offline fallback)",
+            },
+            "abstained": True,
+            "abstention_reason": "question has no indexable FoodGraph terms",
+            "fallback_used": True,
+        }
+    preferred_allergen_tags = explicit_allergen_tags(question, available_allergen_tags)
+    excluded_tags = excluded_allergen_tags(question, available_allergen_tags)
+    allergen_match_mode = (
+        "any"
+        if len(preferred_allergen_tags) > 1
+        and re.search(r"\bor\b", _normalize_question_text(question))
+        else "all"
+    )
+    with driver.session(database=database) as session:
+        rows = session.execute_read(
+            lambda tx: [
+                record.data()
+                for record in tx.run(
+                    LEXICAL_RETRIEVAL_CYPHER,
+                    lexical_query=lexical_query,
+                    candidate_count=candidate_count,
+                )
+            ]
+        )
+    preferred_set = set(preferred_allergen_tags)
+    rows = [
+        row
+        for row in rows
+        if (
+            not preferred_set
+            or (
+                bool(preferred_set.intersection(row.get("declared_allergens") or []))
+                if allergen_match_mode == "any"
+                else preferred_set.issubset(row.get("declared_allergens") or [])
+            )
+        )
+        and not set(row.get("declared_allergens") or []).intersection(excluded_tags)
+    ]
+    return {
+        "question": question,
+        "candidates": rows,
+        "applied_filters": {
+            "semantic_similarity": "unavailable offline",
+            "lexical_similarity": "full-text match over product name and contracted projection",
+            "retrieval_mode": "lexical + graph (offline fallback)",
+            "exact_allergen_tags": preferred_allergen_tags,
+            "allergen_match_mode": allergen_match_mode,
+            "excluded_allergen_tags": excluded_tags,
+            "structural_filters": (
+                "declared-allergen required"
+                if preferred_allergen_tags
+                else "declared-allergen excluded"
+                if excluded_tags
+                else "none"
+            ),
+        },
+        "fallback_used": True,
+        "abstained": not rows,
+        "abstention_reason": None if rows else "no lexical candidate matched",
     }
 
 
@@ -389,17 +909,60 @@ def render_grounded_answer(context: Mapping[str, Any]) -> dict[str, Any]:
 
     candidates = context.get("candidates", [])
     if not isinstance(candidates, list) or not candidates:
+        abstained = bool(context.get("abstained"))
         return {
-            "answer": "No matching products were returned by the captured snapshot.",
+            "answer": (
+                "FoodGraph abstained because the question was outside its supported "
+                "food-product domain or no candidate met the semantic relevance gate."
+                if abstained
+                else "No matching products were returned by the captured snapshot."
+            ),
             "cited_product_codes": [],
             "cited_fact_ids": [],
             "source_ids": [],
             "sources": [],
         }
 
+    filters = context.get("applied_filters") or {}
+    constrained = isinstance(filters, Mapping) and "palm_oil_semantics" in filters
+    exact_allergens = (
+        filters.get("exact_allergen_tags", []) if isinstance(filters, Mapping) else []
+    )
+    allergen_match_mode = (
+        filters.get("allergen_match_mode", "all")
+        if isinstance(filters, Mapping)
+        else "all"
+    )
+    excluded_allergens = (
+        filters.get("excluded_allergen_tags", [])
+        if isinstance(filters, Mapping)
+        else []
+    )
     lines = [
-        "Results with no declared palm-oil marker in this captured snapshot "
-        "(this does not prove physical absence):"
+        (
+            "Results with no declared palm-oil marker in this captured snapshot "
+            "(this does not prove physical absence):"
+        )
+        if constrained
+        else (
+            "Filtered semantic matches from the captured snapshot: every returned "
+            f"product declares {'at least one of ' if allergen_match_mode == 'any' else ''}"
+            f"{', '.join(exact_allergens)}. A declaration reports "
+            "label data, not medical suitability:"
+        )
+        if exact_allergens
+        else (
+            "Filtered semantic matches from the captured snapshot: products declaring "
+            f"{', '.join(excluded_allergens)} were excluded. Missing declarations do "
+            "not prove physical absence or medical suitability:"
+        )
+        if excluded_allergens
+        else (
+            "Hybrid matches from the captured snapshot, ranked by lexical and vector "
+            "signals before graph expansion. A missing declaration does not prove physical "
+            "absence, and retrieval ranking "
+            "does not guarantee every phrase in the question is a hard filter:"
+        )
     ]
     product_codes: list[str] = []
     fact_ids: set[str] = set()

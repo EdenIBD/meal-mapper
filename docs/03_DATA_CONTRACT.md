@@ -14,6 +14,44 @@ Two derived, fixture-bound retrieval artifacts may also be committed:
 
 Both are owned by the retrieval workstream, are validated against the fixture hash, and contain no credentials. They are not Open Food Facts source records.
 
+A separate original recipe bundle is committed under `data/recipes/`:
+
+- `recipes.json` contains canonical recipe templates, ingredient slots,
+  explicit product candidates, quantities, ordered steps and tools;
+- `manifest.json` records its schema version, counts, canonical byte length,
+  SHA-256 and the exact product fixture SHA-256 it references.
+
+Recipe validation fails on an unknown product code, duplicate identity,
+non-positive quantity, broken step order, incorrect count/hash or non-canonical
+JSON. It never fetches live data and never changes the product fixture.
+
+The external recipe network under `data/recipe_network/` is a separate source
+contract. It contains 320 Wikibooks Cookbook rows with stable `page_id`, pinned
+`revision_id`, immutable `revision_url`, source categories, raw ingredient
+evidence and normalized ingredient names. Its manifest binds exact bytes and
+count. Diet tags may come only from explicit source categories and retain
+`basis: source-category`; absence is not a suitability conclusion.
+
+An `IngredientConcept` links to an existing FoodGraph `Ingredient` by normalized
+exact identity, a reviewed semantic alias, or a conservative contained-term
+lexical candidate. The relationship records channel, method, score, matcher
+version and review status. Contained-term links are explicitly `reviewed=false`
+and score below exact/alias links; unmatched concepts remain valid and visible.
+
+## Recipe semantics
+
+- Ingredient amounts are grams and scale linearly from `base_servings`.
+- Candidate order is deterministic; an explicit user selection takes priority.
+- An exclusion checks only `allergens_tags[]` declarations in the captured
+  fixture. Missing declarations are not evidence of absence or safety.
+- Each nutrient is calculated independently. If any selected product lacks that
+  nutrient, the corresponding total and per-serving value are `null`, with
+  explicit coverage metadata.
+- Product images and product facts retain their Open Food Facts source URLs and
+  capture time. Recipe authorship and instructions use the original project
+  recipe source, not Open Food Facts.
+- Candidate mappings are reviewed options, not equivalence claims.
+
 ## Source and capture
 
 The acquisition script performs read-only `GET` requests against the current Open Food Facts product endpoint documented at [Get Product Data](https://openfoodfacts.github.io/documentation/docs/Product-Opener/v3/products/get-api-v3-product-code/). It sends an identifying `User-Agent`, requests only the fields below, follows documented rate limits, and records the API version and request recipe in the manifest. Live refresh is optional; the committed fixture is authoritative for the release.
