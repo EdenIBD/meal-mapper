@@ -32,6 +32,18 @@ def export_fixture() -> dict:
                 "page_id": 7,
                 "revision_id": 11,
                 "ingredients": ["Oats", "Milk"],
+                "raw_ingredient_lines": [
+                    "* 1 cup [[Cookbook:Oats|rolled oats]]",
+                    "* 250 ml milk",
+                ],
+                "raw_wikitext": """{{recipesummary
+|Servings = 2
+|Time = 15 minutes
+}}
+== Procedure ==
+# Mix the [[Cookbook:Oats|oats]] and milk.
+# Rest for five minutes.
+""",
                 "diet_tags": [{"tag": "vegetarian", "basis": "source-category"}],
             },
             {
@@ -159,6 +171,37 @@ class RecipeNetworkProjectionTests(unittest.TestCase):
         self.assertFalse(result["recipes"][0]["composable"])
         self.assertEqual(catalog.search(diet="vegetarian")["total"], 1)
 
+    def test_catalog_exposes_clean_details_and_attributed_cached_image(self) -> None:
+        catalog = RecipeNetworkCatalog(
+            export_fixture(),
+            {
+                "artifact": {
+                    "sha256": "a" * 64,
+                    "recipe_count": 2,
+                    "byte_count": 1,
+                }
+            },
+            [],
+            {
+                "images": [
+                    {
+                        "page_id": 7,
+                        "path": "/recipe-images/7.jpg",
+                        "file_name": "Oat bowl.jpg",
+                        "source_url": "https://commons.wikimedia.org/wiki/File:Oat_bowl.jpg",
+                        "author": "Example author",
+                        "license": "CC BY-SA 4.0",
+                    }
+                ]
+            },
+        )
+        recipe = catalog.search(query="Oat bowl")["recipes"][0]
+        self.assertEqual(recipe["ingredient_lines"][0], "1 cup rolled oats")
+        self.assertEqual(recipe["steps"], ["Mix the oats and milk.", "Rest for five minutes."])
+        self.assertEqual(recipe["servings"], "2")
+        self.assertEqual(recipe["time"], "15 minutes")
+        self.assertEqual(recipe["image"]["author"], "Example author")
+
     def test_conservative_contained_term_is_an_auditable_lexical_bridge(self) -> None:
         fixture = export_fixture()
         fixture["recipes"][0]["ingredients"] = ["Black pepper", "Milk"]
@@ -174,6 +217,58 @@ class RecipeNetworkProjectionTests(unittest.TestCase):
         self.assertEqual(bridge["method"], "lexical-contained")
         self.assertEqual(bridge["channel"], "lexical")
         self.assertFalse(bridge["reviewed"])
+
+    def test_taxonomy_extensions_never_create_product_candidates(self) -> None:
+        fixture = export_fixture()
+        fixture["recipes"][0]["ingredients"] = ["Cardamom", "Water"]
+        projection = project_external_recipe_export(
+            fixture,
+            foodgraph_ingredient_tags=["en:oat", "en:apple"],
+            taxonomy_extension_entries=[
+                {
+                    "tag": "en:cardamom",
+                    "name_en": "Cardamom",
+                    "synonyms_en": [],
+                    "selection_reason": "recipe-unmatched-target",
+                },
+                {
+                    "tag": "en:spice",
+                    "name_en": "Spice",
+                    "synonyms_en": [],
+                    "selection_reason": "ancestor",
+                },
+            ],
+            taxonomy_snapshot_sha256="b" * 64,
+        )
+        self.assertEqual(projection["coverage"]["product_linked_occurrences"], 2)
+        self.assertEqual(projection["coverage"]["taxonomy_extension_occurrences"], 1)
+        self.assertNotIn(
+            "en:spice",
+            {row["ingredient_tag"] for row in projection["taxonomy_matches"]},
+        )
+
+        catalog = RecipeNetworkCatalog(
+            fixture,
+            {"artifact": {"sha256": "a" * 64}},
+            [{"code": "12345678", "ingredients_tags": ["en:oat", "en:apple"]}],
+            taxonomy_artifact={
+                "snapshot_sha256": "b" * 64,
+                "entries": [
+                    {
+                        "tag": "en:cardamom",
+                        "name_en": "Cardamom",
+                        "synonyms_en": [],
+                        "selection_reason": "recipe-unmatched-target",
+                    }
+                ],
+            },
+        )
+        extension_recipe = catalog.search(query="cardamom")["recipes"][0]
+        self.assertEqual(extension_recipe["candidate_product_count"], 0)
+        self.assertEqual(extension_recipe["taxonomy_extension_count"], 1)
+        self.assertFalse(
+            extension_recipe["taxonomy_extensions"][0]["product_observed"]
+        )
 
     def test_bundle_rejects_hash_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

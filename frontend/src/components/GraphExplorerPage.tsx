@@ -1,7 +1,7 @@
 import { Box, ChevronRight, Filter, LoaderCircle, Search, Send, SlidersHorizontal, X } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import type { ExplorerEntityType, ExplorerProduct, NeighborhoodNode } from "../types";
+import type { ExplorerEntityType, ExplorerProduct, ExplorerProductsResponse, NeighborhoodNode } from "../types";
 
 const entityTypes: Array<{ value: ExplorerEntityType; label: string }> = [
   { value: "product", label: "Products" },
@@ -39,7 +39,13 @@ export function GraphExplorerPage({
   onHistoryChange,
 }: {
   onUseInAsk: (product: ExplorerProduct) => void;
-  historyRequest?: { id: string; query: string; entityType: ExplorerEntityType };
+  historyRequest?: {
+    id: string;
+    query: string;
+    entityType: ExplorerEntityType;
+    snapshot?: ExplorerProductsResponse;
+    failure?: string;
+  };
   onHistoryChange: () => void;
 }) {
   const [entityType, setEntityType] = useState<ExplorerEntityType>("product");
@@ -133,7 +139,31 @@ export function GraphExplorerPage({
     if (historyRequest) {
       setQuery(historyRequest.query);
       setEntityType(historyRequest.entityType);
-      void loadProducts(historyRequest.query, historyRequest.entityType);
+      if (historyRequest.failure) {
+        loadRequest.current += 1;
+        neighborhoodRequest.current += 1;
+        setResults([]);
+        setResultTotal(0);
+        setSelected(undefined);
+        setNodes([]);
+        setEdges([]);
+        setSelectedNodeId(undefined);
+        setError(historyRequest.failure);
+        setLoading(false);
+      } else if (historyRequest.snapshot) {
+        loadRequest.current += 1;
+        neighborhoodRequest.current += 1;
+        setResults(historyRequest.snapshot.results);
+        setResultTotal(historyRequest.snapshot.total);
+        setError(undefined);
+        setLoading(false);
+        setSelected(historyRequest.snapshot.results[0]);
+        setNodes([]);
+        setEdges([]);
+        setSelectedNodeId(undefined);
+      } else {
+        void loadProducts(historyRequest.query, historyRequest.entityType);
+      }
     } else {
       void loadProducts("", "product");
     }

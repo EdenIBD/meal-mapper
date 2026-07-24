@@ -7,7 +7,6 @@ import os
 import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,6 +23,7 @@ from foodgraph.agent import (
     run_agent_loop,
 )
 from foodgraph.agent_tools import TOOL_SCHEMAS, build_runtime_tools
+from foodgraph.activity_history import activity_snapshot_result, json_safe
 from foodgraph.audit import (
     AUDIT_QUERY,
     EvidenceNotFound,
@@ -67,19 +67,29 @@ from foodgraph.query import (
 )
 from foodgraph.retrieval import (
     CANONICAL_GRAPHRAG_QUESTION,
+    format_embedding_input,
     render_grounded_answer,
     resolve_query_embedding,
     retrieve_grounded_context,
     retrieve_lexical_context,
     retrieve_semantic_context,
+    normalize_direct_product_search,
 )
-from foodgraph.recipes import RecipeService, load_recipe_bundle
+from foodgraph.recipes import (
+    RecipeIngredientUnavailable,
+    RecipeService,
+    load_recipe_bundle,
+)
 from foodgraph.recipe_network import (
     MATCHER_VERSION,
     RecipeNetworkCatalog,
     expected_recipe_network_counts,
     load_recipe_network_bundle,
     recipe_network_graph_counts,
+)
+from foodgraph.ingredient_taxonomy import (
+    ingredient_taxonomy_graph_counts,
+    load_ingredient_taxonomy_bundle,
 )
 from foodgraph.voice import ElevenLabsVoiceProvider, VoiceAnswerFormatter, VoiceProviderError, voice_settings
 
@@ -114,7 +124,7 @@ def _withheld_audit(code: str, allergen_tag: str, reason: str) -> dict[str, Any]
 def _configured_models(
     settings: Settings, environ: Mapping[str, str]
 ) -> tuple[str, str]:
-    query_model = environ.get("FOODGRAPH_QUERY_MODEL") or "gemma3:4b"
+    query_model = environ.get("FOODGRAPH_QUERY_MODEL") or "gemma4:4b"
     agent_model = (
         environ.get("FOODGRAPH_AGENT_MODEL") or settings.llm_model or query_model
     )
@@ -230,20 +240,6 @@ class UserRecipeRequest(BaseModel):
     source: dict[str, Any] = Field(default_factory=dict)
 
 
-def _json_safe(value: Any) -> Any:
-    """Convert Neo4j temporal values and dataclasses without serializing internals."""
-
-    if is_dataclass(value) and not isinstance(value, type):
-        return _json_safe(asdict(value))
-    if isinstance(value, Mapping):
-        return {str(key): _json_safe(child) for key, child in value.items()}
-    if isinstance(value, (list, tuple, set, frozenset)):
-        return [_json_safe(child) for child in value]
-    if isinstance(value, (str, int, float, bool)) or value is None:
-        return value
-    return str(value)
-
-
 def _clean_question(question: str) -> str:
     value = question.strip()
     if not value:
@@ -305,6 +301,24 @@ def load_public_evaluation_report(
             "passed": int(result.get("passed", 0)),
             "pass_rate": float(result.get("pass_rate", 0.0)),
         }
+
+    retrieval_diagnostics: list[dict[str, Any]] = []
+    for case in cases:
+        if not isinstance(case, Mapping) or case.get("kind") != "retrieval":
+            continue
+        retrieval_diagnostics.append(
+            {
+                "id": str(case.get("id", "")),
+                "anchor_code": str(case.get("anchor_code", "")),
+                "anchor_in_vector": case.get("anchor_in_vector"),
+                "anchor_vector_rank": case.get("anchor_vector_rank"),
+                "anchor_vector_score": case.get("anchor_vector_score"),
+                "anchor_hybrid_rank": case.get("anchor_hybrid_rank"),
+                "anchor_semantic_score": case.get("anchor_semantic_score"),
+                "anchor_lexical_score": case.get("anchor_lexical_score"),
+                "anchor_combined_score": case.get("anchor_combined_score"),
+            }
+        )
 
     failed_cases: list[dict[str, Any]] = []
     public_failure_reasons = {
@@ -374,6 +388,7 @@ def load_public_evaluation_report(
                 ),
             },
         },
+        "retrieval_diagnostics": retrieval_diagnostics,
         "failed_cases": failed_cases,
     }
 
@@ -401,10 +416,33 @@ class FoodGraphRuntime:
         recipe_network_export, self.recipe_network_manifest = (
             load_recipe_network_bundle(root / "data/recipe_network")
         )
+        self.taxonomy_artifact, self.taxonomy_manifest = (
+            load_ingredient_taxonomy_bundle(
+                root / "data/ingredient_taxonomy",
+                recipe_snapshot_sha256=str(
+                    self.recipe_network_manifest["artifact"]["sha256"]
+                ),
+                product_fixture_sha256=str(self.manifest["fixture"]["sha256"]),
+            )
+        )
+        catalog_taxonomy = {
+            **self.taxonomy_artifact,
+            "snapshot_sha256": self.taxonomy_manifest["artifact"]["sha256"],
+        }
+        recipe_image_manifest_path = (
+            root / "data/recipe_network/recipe-images.json"
+        )
+        recipe_image_manifest = (
+            json.loads(recipe_image_manifest_path.read_text(encoding="utf-8"))
+            if recipe_image_manifest_path.exists()
+            else {}
+        )
         self.recipe_network_catalog = RecipeNetworkCatalog(
             recipe_network_export,
             self.recipe_network_manifest,
             self.products,
+            recipe_image_manifest,
+            catalog_taxonomy,
         )
         self.driver = open_driver(self.settings)
         self.client = None
@@ -432,6 +470,10 @@ class FoodGraphRuntime:
                 self.driver,
                 self.settings.database,
             )
+            self.taxonomy_counts = ingredient_taxonomy_graph_counts(
+                self.driver,
+                self.settings.database,
+            )
             external_mismatches = count_mismatches(
                 self.external_recipe_counts,
                 expected_recipe_network_counts(
@@ -449,6 +491,28 @@ class FoodGraphRuntime:
                 raise ValueError(
                     "Wikibooks graph does not match the committed fixture: "
                     + "; ".join(external_mismatches)
+                )
+            expected_taxons = len(self.taxonomy_artifact["entries"])
+            expected_parent_edges = sum(
+                len(entry["parents"]) for entry in self.taxonomy_artifact["entries"]
+            )
+            expected_taxonomy_sha = str(
+                self.taxonomy_manifest["artifact"]["sha256"]
+            )
+            if self.taxonomy_counts != {
+                "taxons": expected_taxons,
+                "parent_edges": expected_parent_edges,
+                "snapshot_sha256": expected_taxonomy_sha,
+                "invalid_taxons": 0,
+                "unscoped_extension_taxons": 0,
+                "invalid_extension_links": 0,
+                "product_to_taxon": 0,
+                "contains_taxon": 0,
+                "extension_facts": 0,
+            }:
+                raise ValueError(
+                    "ingredient taxonomy extension graph does not match "
+                    "the committed snapshot"
                 )
             self.offline = os.environ.get("FOODGRAPH_OFFLINE", "0") == "1"
             self.query_model, self.agent_model = _configured_models(
@@ -488,6 +552,13 @@ class FoodGraphRuntime:
                     for tag in product["allergens_tags"]
                 }
             )
+            self.category_tags = sorted(
+                {
+                    str(tag)
+                    for product in self.products
+                    for tag in product["categories_tags"]
+                }
+            )
         except Exception:
             self.close()
             raise
@@ -502,7 +573,9 @@ class FoodGraphRuntime:
             raise ConnectionError("live embedding is unavailable")
         response = self.client.embeddings.create(
             model=self.settings.embedding_model,
-            input=question,
+            input=format_embedding_input(
+                question, model=self.settings.embedding_model, task="query"
+            ),
         )
         return response.data[0].embedding
 
@@ -513,11 +586,15 @@ class FoodGraphRuntime:
             sum(self.counts["nodes"].values())
             + sum(self.recipe_counts["nodes"].values())
             + sum(self.external_recipe_counts["nodes"].values())
+            + self.taxonomy_counts["taxons"]
+            + 1
         )
         graph_relationships = (
             sum(self.counts["relationships"].values())
             + sum(self.recipe_counts["relationships"].values())
             + sum(self.external_recipe_counts["relationships"].values())
+            + self.taxonomy_counts["taxons"]
+            + self.taxonomy_counts["parent_edges"]
         )
         bridge_rows = self.recipe_network_catalog.projection["matches"]
         return {
@@ -553,6 +630,15 @@ class FoodGraphRuntime:
                     for key in ("name", "url", "license", "retrieved_at")
                 },
                 "coverage": dict(self.recipe_network_catalog.projection["coverage"]),
+                "taxonomy_extension": {
+                    "explicit_extension": True,
+                    "product_observed": False,
+                    "sha256": self.taxonomy_manifest["artifact"]["sha256"],
+                    "source": dict(self.taxonomy_artifact["source"]),
+                    "binding": dict(self.taxonomy_artifact["binding"]),
+                    "taxon_count": self.taxonomy_counts["taxons"],
+                    "relationship": "MATCHES_OFF_TAXON",
+                },
                 "bridge": {
                     "mode": "audited lexical + reviewed semantic",
                     "matcher_version": MATCHER_VERSION,
@@ -660,9 +746,10 @@ class FoodGraphRuntime:
 
     def search(self, question: str) -> dict[str, Any]:
         question = _clean_question(question)
+        retrieval_question = normalize_direct_product_search(question)
         try:
             vector, fallback_used = resolve_query_embedding(
-                question,
+                retrieval_question,
                 self._embed_question,
                 fallback_path=self.fallback_path,
                 fixture_sha256=self.fixture_hash,
@@ -674,15 +761,16 @@ class FoodGraphRuntime:
         if vector is None:
             context = retrieve_lexical_context(
                 self.driver,
-                question=question,
+                question=retrieval_question,
                 database=self.settings.database,
                 available_allergen_tags=self.allergen_tags,
+                available_category_tags=self.category_tags,
             )
             mode = "offline-lexical"
-        elif _same_question(question, CANONICAL_GRAPHRAG_QUESTION):
+        elif _same_question(retrieval_question, CANONICAL_GRAPHRAG_QUESTION):
             context = retrieve_grounded_context(
                 self.driver,
-                question=question,
+                question=retrieval_question,
                 query_embedding=vector,
                 breakfast_category_tags=self.breakfast_tags,
                 database=self.settings.database,
@@ -692,10 +780,11 @@ class FoodGraphRuntime:
         else:
             context = retrieve_semantic_context(
                 self.driver,
-                question=question,
+                question=retrieval_question,
                 query_embedding=vector,
                 database=self.settings.database,
                 available_allergen_tags=self.allergen_tags,
+                available_category_tags=self.category_tags,
             )
             mode = "live"
         grounded = render_grounded_answer(context)
@@ -965,8 +1054,9 @@ class FoodGraphRuntime:
             )
         if mode == "replay" and not _same_question(question, DEFAULT_AGENT_QUESTION):
             raise UnsupportedReplayFollowup(
-                "Replay starts from the committed demo question. Restore the "
-                "preset or switch to Live model."
+                "The offline demo starts with the reviewed question shown in the "
+                "composer. Restore that question; arbitrary first questions require "
+                "a configured local model."
             )
         history = compact_history_messages(turns) if mode == "live" else []
         response = self.agent(
@@ -1092,6 +1182,16 @@ def _record_activity(
         prompt=prompt,
         summary=_activity_summary(result),
         context=context,
+        snapshot={
+            "version": 1,
+            "kind": kind,
+            "status": (
+                "failed"
+                if context and context.get("status") == "failed"
+                else "completed"
+            ),
+            "result": activity_snapshot_result(kind, result),
+        },
     )
 
 
@@ -1130,7 +1230,7 @@ def _recorded_call(
 
 def _safe_call(call: Callable[[], Any]) -> Any:
     try:
-        return _json_safe(call())
+        return json_safe(call())
     except HTTPException:
         raise
     except EvidenceNotFound as error:
@@ -1158,6 +1258,8 @@ def _safe_call(call: Callable[[], Any]) -> Any:
         raise HTTPException(status_code=403, detail=str(error)) from error
     except IdentityError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except RecipeIngredientUnavailable as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(
             status_code=400, detail="The request is invalid for this demo."
@@ -1184,6 +1286,8 @@ def create_app(
             if driver is not None and settings is not None
             else None
         )
+        if app.state.identity is not None and os.environ.get("FOODGRAPH_DEMO_LOGIN") == "1":
+            app.state.identity.ensure_local_demo_user()
         app.state.conversations = ConversationSessionStore(
             max_sessions=64,
             max_turns=8,
@@ -1279,6 +1383,24 @@ def create_app(
         )
         return {"items": items[:limit], "has_more": len(items) > limit}
 
+    @api.get("/api/me/activity/{activity_id}")
+    def activity_item(
+        request: Request,
+        response: Response,
+        activity_id: str = APIPath(pattern=r"^act_[a-f0-9]{32}$"),
+    ) -> Any:
+        store = _identity(request)
+        user = _current_user(request, required=True)
+        if store is None or user is None:
+            raise HTTPException(status_code=503, detail="Local identity storage is unavailable.")
+        response.headers["Cache-Control"] = "private, no-store"
+        return _safe_call(
+            lambda: store.activity_item(
+                user_id=str(user["id"]),
+                activity_id=activity_id,
+            )
+        )
+
     @api.get("/api/me/recipes")
     def user_recipes(request: Request) -> Any:
         store = _identity(request)
@@ -1302,7 +1424,13 @@ def create_app(
                 source=body.source,
             )
         )
-        _record_activity(request, kind="recipe", prompt=body.title, result=result, context={"action": "created_draft"})
+        _record_activity(
+            request,
+            kind="recipe",
+            prompt=body.title,
+            result=result,
+            context={"action": "created_draft", "recipe_id": result["id"]},
+        )
         return result
 
     @api.put("/api/me/recipes/{recipe_id}")
@@ -1351,6 +1479,7 @@ def create_app(
         settings = voice_settings(os.environ)
         result["voice"] = {
             "provider": settings.provider,
+            "agent_configured": settings.agent_configured,
             "realtime_stt_configured": settings.realtime_stt_configured,
             "tts_configured": settings.tts_configured,
             "language": settings.language,
@@ -1392,6 +1521,7 @@ def create_app(
     def compose_recipe(
         body: RecipeComposeRequest,
         request: Request,
+        record_history: bool = APIQuery(default=True),
         recipe_id: str = APIPath(
             min_length=3,
             max_length=80,
@@ -1407,16 +1537,27 @@ def create_app(
                 excluded_declared_allergens=body.excluded_declared_allergens,
             )
         )
-        _record_activity(
-            request, kind="recipe", prompt=recipe_id, result=result,
-            context={"action": "composed_fixture_recipe", "recipe_id": recipe_id},
-        )
+        if record_history:
+            _record_activity(
+                request,
+                kind="recipe",
+                prompt=recipe_id,
+                result=result,
+                context={
+                    "action": "composed_fixture_recipe",
+                    "recipe_id": recipe_id,
+                    "servings": body.servings,
+                    "selections": body.selections,
+                    "excluded_declared_allergens": body.excluded_declared_allergens,
+                },
+            )
         return result
 
     @api.post("/api/recipes/generate")
     def generate_recipe(
         body: RecipeGenerateRequest,
         request: Request,
+        record_history: bool = APIQuery(default=True),
         runtime: Any = Depends(_runtime),
     ) -> Any:
         result = _safe_call(
@@ -1427,13 +1568,19 @@ def create_app(
                 excluded_declared_allergens=body.excluded_declared_allergens,
             )
         )
-        _record_activity(
-            request,
-            kind="recipe",
-            prompt=body.prompt,
-            result=result,
-            context={"action": "generated_recipe", "diet": body.diet},
-        )
+        if record_history:
+            _record_activity(
+                request,
+                kind="recipe",
+                prompt=body.prompt,
+                result=result,
+                context={
+                    "action": "generated_recipe",
+                    "diet": body.diet,
+                    "servings": body.servings,
+                    "excluded_declared_allergens": body.excluded_declared_allergens,
+                },
+            )
         return result
 
     @api.post("/api/search")
@@ -1463,9 +1610,11 @@ def create_app(
         record_history: bool = APIQuery(default=False),
         runtime: Any = Depends(_runtime),
     ) -> Any:
-        call = lambda: runtime.explorer_products(
-            q, entity_type=entity_type, limit=limit, offset=offset
-        )
+        def call() -> Any:
+            return runtime.explorer_products(
+                q, entity_type=entity_type, limit=limit, offset=offset
+            )
+
         if record_history:
             return _recorded_call(
                 request,
@@ -1478,9 +1627,17 @@ def create_app(
 
     @api.post("/api/text2cypher")
     def text2cypher(
-        body: QueryRequest, request: Request, runtime: Any = Depends(_runtime)
+        body: QueryRequest,
+        request: Request,
+        record_history: bool = APIQuery(default=True),
+        runtime: Any = Depends(_runtime),
     ) -> Any:
-        call = lambda: runtime.text2cypher(_clean_question(body.question))
+        def call() -> Any:
+            return runtime.text2cypher(_clean_question(body.question))
+
+        if not record_history:
+            _current_user(request, required=True)
+            return _safe_call(call)
         return _recorded_call(
             request, kind="query", prompt=body.question, call=call,
             context={"workspace": "query", "input_mode": "natural_language"},
@@ -1488,12 +1645,21 @@ def create_app(
 
     @api.post("/api/audit")
     def audit(
-        body: AuditRequest, request: Request, runtime: Any = Depends(_runtime)
+        body: AuditRequest,
+        request: Request,
+        record_history: bool = APIQuery(default=True),
+        runtime: Any = Depends(_runtime),
     ) -> Any:
         _current_user(request, required=True)
+
+        def call() -> Any:
+            return runtime.audit(body.code, body.allergen_tag)
+
+        if not record_history:
+            return _safe_call(call)
         return _recorded_call(
             request, kind="audit", prompt=f"{body.code} · {body.allergen_tag}",
-            call=lambda: runtime.audit(body.code, body.allergen_tag),
+            call=call,
             context=lambda result: {
                 "code": body.code,
                 "allergen": body.allergen_tag,
@@ -1588,7 +1754,11 @@ def create_app(
                 kind="agent",
                 prompt=question,
                 result=result.get("latest", result),
-                context={"mode": body.mode, "session_id": result.get("session_id")},
+                context={
+                    "mode": body.mode,
+                    "session_id": result.get("session_id"),
+                    "turn_index": result.get("turn_count"),
+                },
             )
         return result
 
@@ -1661,6 +1831,20 @@ def create_app(
         )
         return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
 
+    @api.get("/api/voice/conversation-url")
+    def voice_conversation_url(request: Request) -> Any:
+        """Mint one short-lived URL for an authenticated ElevenLabs agent call."""
+
+        _current_user(request, required=True)
+        provider = ElevenLabsVoiceProvider(voice_settings(os.environ))
+        result = _safe_call(
+            lambda: {
+                "provider": "elevenlabs",
+                "signed_url": provider.conversation_signed_url(),
+            }
+        )
+        return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
+
     @api.get("/api/voice/speak/{session_id}/{turn_index}")
     def voice_speak(
         request: Request,
@@ -1692,7 +1876,18 @@ def create_app(
         except VoiceProviderError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         if not private_call:
-            _record_activity(request, kind="voice", prompt="voice playback", result={"content": spoken_text}, context={"provider": "elevenlabs", "audio_stored": False})
+            _record_activity(
+                request,
+                kind="voice",
+                prompt="voice playback",
+                result={"content": spoken_text},
+                context={
+                    "provider": "elevenlabs",
+                    "audio_stored": False,
+                    "session_id": session_id,
+                    "turn_index": turn_index,
+                },
+            )
         return StreamingResponse(
             audio,
             media_type="audio/mpeg",

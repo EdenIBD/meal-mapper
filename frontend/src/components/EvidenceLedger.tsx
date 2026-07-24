@@ -115,7 +115,7 @@ export function EvidenceLedger({
       <div className="panel-title-row ledger-title">
         <div>
           <p id="ledger-title">{onClose ? "Product details" : "Structured answer"}</p>
-          <span>{onClose ? "Verified from the reviewed snapshot" : count ? `${countLabel}${certificate ? " · certificate" : ""}` : "Awaiting evidence"}</span>
+          {onClose ? <span>Verified from the reviewed snapshot</span> : null}
         </div>
         {onClose ? (
           <button type="button" className="ledger-close" onClick={onClose} aria-label="Close product details">
@@ -141,12 +141,7 @@ export function EvidenceLedger({
               )}
               <div className="structured-product-copy">
                 <h2>{visibleCandidate?.product || `Product ${audited?.code}`}</h2>
-                <dl>
-                  {visibleCandidate?.brands.length ? <div><dt>Brand</dt><dd>{visibleCandidate.brands.join(", ")}</dd></div> : null}
-                  {visibleCandidate?.nutriscore ? <div><dt>Nutri-Score</dt><dd className="nutri-scale" data-score={visibleCandidate.nutriscore.toLowerCase()}><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></dd></div> : null}
-                  {visibleCandidate?.declared_allergens.length ? <div><dt>Decl. allergens</dt><dd>{visibleCandidate.declared_allergens.map(cleanValue).join(", ")}</dd></div> : null}
-                </dl>
-                {sourceEvidence?.source_url ? <a href={sourceEvidence.source_url} target="_blank" rel="noreferrer">Open product source <ExternalLink aria-hidden /></a> : null}
+                <p className="structured-product-note">Product record in the reviewed snapshot.</p>
               </div>
             </div>
           </section>

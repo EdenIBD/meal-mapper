@@ -12,11 +12,23 @@
     <a class="skip-link" href="#story">Skip to the presentation story</a>
 
     <div class="render-shell" aria-hidden="false">
+      <div id="scene-plates" class="scene-plates" role="img" aria-hidden="true" aria-label="Static scene fallback for the FoodGraph evidence story.">
+        <img class="scene-plate" data-scene-plate="0" src="./scenes/01-opening.png" alt="" width="1536" height="1024" loading="eager" fetchpriority="high">
+        <img class="scene-plate" data-scene-plate="1" src="./scenes/02-trust-gap.png" alt="" width="1536" height="1024" loading="eager">
+        <img class="scene-plate" data-scene-plate="2" src="./scenes/03-evidence-model.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="3" src="./scenes/04-discovery.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="4" src="./scenes/05-text2cypher.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="5" src="./scenes/06-agent.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="6" src="./scenes/07-recipe.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="7" src="./scenes/08-local-first.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="8" src="./scenes/09-voice.png" alt="" width="1536" height="1024" loading="lazy">
+        <img class="scene-plate" data-scene-plate="9" src="./scenes/10-closing.png" alt="" width="1536" height="1024" loading="lazy">
+      </div>
       <canvas
         id="evidence-canvas"
         role="img"
         aria-hidden="false"
-        aria-label="Animated journey through ten FoodGraph evidence spaces. The complete meaning remains available as structured text in every chapter."
+        aria-label="An interactive three-dimensional FoodGraph instrument whose Product, Fact, Source and Time modules transform through ten evidence chapters."
       ></canvas>
       <div id="graph-2d" class="graph-2d" role="img" aria-hidden="true" aria-label="Interactive two-dimensional evidence graph"></div>
       <figure id="static-fallback" class="static-fallback" aria-hidden="true" hidden>
@@ -331,7 +343,7 @@ ORDER BY code LIMIT 10</code></pre>
         <div><dt>Home / End</dt><dd>Opening / closing</dd></div>
         <div><dt>E / Q / T</dt><dd>Evidence / query / trace</dd></div>
         <div><dt>R</dt><dd>Reset current scene</dd></div>
-        <div><dt>2 / 3</dt><dd>2D fallback / 3D mode</dd></div>
+        <div><dt>2 / 3</dt><dd>2D fallback / cinematic scene</dd></div>
         <div><dt>D / M</dt><dd>Demo mode / motion</dd></div>
         <div><dt>V</dt><dd>Replay recorded voice interaction</dd></div>
         <div><dt>N / F</dt><dd>Notes / fullscreen</dd></div>
@@ -349,7 +361,7 @@ ORDER BY code LIMIT 10</code></pre>
       </button>
       <span class="control-divider" aria-hidden="true"></span>
       <button id="evidence-button" type="button">Evidence</button>
-      <button id="view-button" type="button" aria-label="Switch to two-dimensional fallback">3D</button>
+      <button id="view-button" type="button" aria-label="Switch to two-dimensional fallback">SCENE</button>
       <button id="motion-button" type="button" aria-pressed="false">Motion</button>
       <button id="notes-button" type="button" aria-expanded="false" aria-controls="presenter-notes">Notes</button>
       <button id="fullscreen-button" type="button">Fullscreen</button>

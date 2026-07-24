@@ -43,7 +43,7 @@ is the primary presentation surface.
 | Query Lab | Natural-language planning exposes generated candidate, guard, `EXPLAIN`, rows and any rejection/fallback; raw Cypher is never accepted from the browser. |
 | Evidence & Audit | An authenticated local user submits an explicit product code plus `en:*` allergen. The direct, non-agentic flow returns either verified `Product → Allergen → Fact → Source` evidence (including source field, captured time and confidence) or a typed withheld result. |
 | Conversations | Bounded live or replay agent turns, visible trace and deterministic Evidence Record; certified source/allergen/comparison follow-ups resolve from prior evidence, otherwise a new Search → Audit certificate is required. |
-| Recipe Studio | Two fixture-bound templates, explicit product alternatives, 1–12 serving scale, deterministic label-based nutrition, conflict/coverage states, ordered preparation and source-backed graph. |
+| Recipe Studio | Two fixture-bound templates, explicit product alternatives, 1–12 serving scale, deterministic label-based nutrition, conflict/coverage states, ordered preparation and source-backed graph. Revision-pinned Wikibooks recipes remain attributed external references even when saved; they never inherit FoodGraph certification or calculated nutrition. |
 | Workspace history | Every explicit authenticated Ask, Explorer, Query, Audit, Agent, Recipe and retained voice interaction—including a safely summarized failed attempt—is stored under its local user without automatic pruning. Bootstrap previews are excluded. The global history rail searches and filters the complete server-side history, paginates it and can reopen the originating workspace. Deleting a saved conversation also removes its linked replay entries. |
 | Evaluation / Data / System | Show verified runtime/snapshot metadata, safety boundaries, measured score and retained failures without overstating the result. |
 | My workspace / voice | Local-only identity and user-owned drafts/history; publishing is explicit. Voice is an optional authenticated adapter over the same certified text flow and must preserve a text-only fallback. |
@@ -86,8 +86,8 @@ is the primary presentation surface.
 
 The claimed result is a reproducible, local demo: fixture validation, graph
 import, offline notebook, Workbench flows, safety/provenance checks and a
-clean-clone rehearsal. The current benchmark is **30/32**, with two retrieval
-misses retained as limitations. Never describe it as 32/32.
+clean-clone rehearsal. The current evaluator-v4 benchmark is **32/32**, with
+all five hybrid retrieval anchors recorded directly from the live run.
 
 ## Source documents read
 

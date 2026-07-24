@@ -13,6 +13,7 @@ from foodgraph.retrieval import (
     CANONICAL_GRAPHRAG_QUESTION,
     EMBEDDING_DIMENSION,
     build_embedding_artifact,
+    format_embedding_input,
     generate_embeddings,
     validate_embedding,
 )
@@ -78,7 +79,14 @@ def main() -> None:
         model=settings.embedding_model,
     )
     query_response = client.embeddings.create(
-        model=settings.embedding_model, input=[CANONICAL_GRAPHRAG_QUESTION]
+        model=settings.embedding_model,
+        input=[
+            format_embedding_input(
+                CANONICAL_GRAPHRAG_QUESTION,
+                model=settings.embedding_model,
+                task="query",
+            )
+        ],
     )
     query_embedding = validate_embedding(
         query_response.data[0].embedding, field="canonical query embedding"

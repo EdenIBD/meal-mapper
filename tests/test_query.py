@@ -185,6 +185,21 @@ class QueryGuardTests(unittest.TestCase):
                 self.assertTrue(validate_cypher(cypher)["valid"])
                 self.assertIn(marker, cypher)
 
+    def test_explicit_number_word_overrides_an_incorrect_planner_slot(self) -> None:
+        cypher = compile_query_plan(
+            {"intent": "brand_min_products", "minimum": 1},
+            question="Which brands have at least two products?",
+        )
+        self.assertIn("product_count >= 2", cypher)
+
+    def test_unrelated_number_does_not_override_product_minimum(self) -> None:
+        cypher = compile_query_plan(
+            {"intent": "brand_min_products", "minimum": 2},
+            question="In 2025, which brands have at least two products?",
+        )
+        self.assertIn("product_count >= 2", cypher)
+        self.assertNotIn("product_count >= 2025", cypher)
+
     def test_schema_guided_compiler_rejects_unsafe_slots_and_unknown_intents(
         self,
     ) -> None:

@@ -18,6 +18,8 @@ from foodgraph.api import (
 )
 from foodgraph.audit import AuditEvidence, EvidenceNotFound
 from foodgraph.config import Settings
+from foodgraph.identity import OwnershipRequired
+from foodgraph.recipes import RecipeIngredientUnavailable
 
 
 class FakeRuntime:
@@ -155,6 +157,10 @@ class FakeRuntime:
         servings: int,
         excluded_declared_allergens: list[str],
     ) -> dict:
+        if "broccoli" in prompt.lower():
+            raise RecipeIngredientUnavailable(
+                "no reviewed FoodGraph recipe template contains the requested ingredient: broccoli"
+            )
         self.calls.append(
             (
                 "generate_recipe",
@@ -279,7 +285,12 @@ class FakeIdentityStore:
         return {"id": "local-user", "email": "approved@example.test"}
 
     def record_activity(self, **activity: object) -> None:
-        self.activities.append(dict(activity))
+        self.activities.append(
+            {
+                "id": f"act_{len(self.activities) + 1:032x}",
+                **dict(activity),
+            }
+        )
 
     def activity(
         self,
@@ -304,12 +315,32 @@ class FakeIdentityStore:
         recent = matching[offset : offset + limit]
         return [
             {
-                "id": f"activity-{index}",
+                "id": item["id"],
                 "created_at": "2026-07-24T12:00:00Z",
-                **item,
+                "kind": item["kind"],
+                "prompt": item["prompt"],
+                "summary": item["summary"],
+                "context": item.get("context", {}),
+                "has_snapshot": bool(item.get("snapshot")),
+                "snapshot_origin": "captured" if item.get("snapshot") else "",
             }
-            for index, item in enumerate(recent, start=offset)
+            for item in recent
         ]
+
+    def activity_item(self, *, user_id: str, activity_id: str) -> dict:
+        del user_id
+        item = next(
+            (entry for entry in self.activities if entry["id"] == activity_id),
+            None,
+        )
+        if item is None:
+            raise OwnershipRequired("History item was not found.")
+        return {
+            "created_at": "2026-07-24T12:00:00Z",
+            "has_snapshot": bool(item.get("snapshot")),
+            "snapshot_origin": "captured" if item.get("snapshot") else "",
+            **item,
+        }
 
     def save_conversation(self, **conversation: object) -> None:
         self.saved_conversations.append(dict(conversation))
@@ -378,7 +409,7 @@ class FoodGraphAPITests(unittest.TestCase):
         )
         self.assertEqual(
             _configured_models(settings, {}),
-            ("gemma3:4b", "served-model"),
+            ("gemma4:4b", "served-model"),
         )
         self.assertEqual(
             _configured_models(
@@ -496,6 +527,24 @@ class FoodGraphAPITests(unittest.TestCase):
             ],
         )
 
+    def test_recipe_generation_reports_an_unavailable_explicit_ingredient(self) -> None:
+        with TestClient(self.app) as client:
+            response = client.post(
+                "/api/recipes/generate?record_history=false",
+                json={
+                    "prompt": "Create a recipe with broccoli",
+                    "diet": "balanced",
+                    "servings": 1,
+                    "excluded_declared_allergens": [],
+                },
+            )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"],
+            "no reviewed FoodGraph recipe template contains the requested ingredient: broccoli",
+        )
+
     def test_public_evaluation_loader_checks_fixture_and_filters_raw_outputs(
         self,
     ) -> None:
@@ -538,6 +587,12 @@ class FoodGraphAPITests(unittest.TestCase):
                     "graph_source_coverage": 1.0,
                     "anchor_in_vector": True,
                     "anchor_in_graph": False,
+                    "anchor_vector_rank": 14,
+                    "anchor_vector_score": 0.81,
+                    "anchor_hybrid_rank": None,
+                    "anchor_semantic_score": None,
+                    "anchor_lexical_score": None,
+                    "anchor_combined_score": None,
                     "vector_result_count": 10,
                     "graph_result_count": 9,
                     "failure_reasons": ["anchor_missing_graph"],
@@ -569,6 +624,8 @@ class FoodGraphAPITests(unittest.TestCase):
             ["anchor_missing_graph"],
         )
         self.assertFalse(public["failed_cases"][0]["anchor_in_graph"])
+        self.assertEqual(public["retrieval_diagnostics"][0]["anchor_vector_rank"], 14)
+        self.assertIsNone(public["retrieval_diagnostics"][0]["anchor_hybrid_rank"])
         self.assertNotIn("generated_cypher", serialized)
         self.assertNotIn("private_trace", serialized)
 
@@ -636,6 +693,9 @@ class FoodGraphAPITests(unittest.TestCase):
             filtered = client.get(
                 "/api/me/activity?limit=10&q=milk&kind=explorer"
             )
+            detail = client.get(
+                f"/api/me/activity/{second_page.json()['items'][0]['id']}"
+            )
 
         explorer_items = [
             activity for activity in identity.activities
@@ -653,11 +713,49 @@ class FoodGraphAPITests(unittest.TestCase):
         self.assertEqual(first_page.json()["items"][0]["kind"], "ground")
         self.assertFalse(second_page.json()["has_more"])
         self.assertEqual(second_page.json()["items"][0]["kind"], "explorer")
+        self.assertTrue(second_page.json()["items"][0]["has_snapshot"])
+        self.assertNotIn("snapshot", second_page.json()["items"][0])
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.headers["cache-control"], "private, no-store")
+        self.assertEqual(detail.json()["snapshot"]["version"], 1)
+        self.assertEqual(detail.json()["snapshot"]["kind"], "explorer")
+        self.assertEqual(detail.json()["snapshot"]["result"], recorded.json())
         self.assertEqual(
             [item["kind"] for item in filtered.json()["items"]],
             ["explorer"],
         )
         self.assertEqual(len(identity.activities), 2)
+
+    def test_history_replay_runs_without_creating_duplicate_activity(self) -> None:
+        with TestClient(self.app) as client:
+            identity = self.authenticate(client)
+            search = client.post(
+                "/api/search?record_history=false",
+                json={"question": "Find milk products"},
+            )
+            query = client.post(
+                "/api/text2cypher?record_history=false",
+                json={"question": "qualifying brands"},
+            )
+            audit = client.post(
+                "/api/audit?record_history=false",
+                json={"code": "12345678", "allergen_tag": "en:milk"},
+            )
+            recipe = client.post(
+                "/api/recipes/generate?record_history=false",
+                json={
+                    "prompt": "Quick lunch",
+                    "diet": "balanced",
+                    "servings": 2,
+                    "excluded_declared_allergens": ["en:milk"],
+                },
+            )
+
+        self.assertEqual(search.status_code, 200)
+        self.assertEqual(query.status_code, 200)
+        self.assertEqual(audit.status_code, 200)
+        self.assertEqual(recipe.status_code, 200)
+        self.assertEqual(identity.activities, [])
 
     def test_failed_search_attempt_is_recorded_without_private_error_detail(self) -> None:
         with TestClient(self.app) as client:
@@ -851,7 +949,7 @@ class FoodGraphAPITests(unittest.TestCase):
 
     def test_saved_conversation_can_be_reopened_and_continued(self) -> None:
         with TestClient(self.app) as client:
-            self.authenticate(client)
+            identity = self.authenticate(client)
             restored = client.get("/api/conversations/saved-conversation-1")
             continued = client.post(
                 "/api/conversations/turn",
@@ -871,6 +969,20 @@ class FoodGraphAPITests(unittest.TestCase):
             ("conversation_turn", "live", "Continue from there.", 1),
             self.runtime.calls,
         )
+        continued_activity = next(
+            activity for activity in reversed(identity.activities)
+            if activity["kind"] == "agent"
+        )
+        self.assertEqual(
+            continued_activity["context"],
+            {
+                "mode": "live",
+                "session_id": "saved-conversation-1",
+                "turn_index": 2,
+            },
+        )
+        self.assertNotIn("trace", continued_activity["snapshot"]["result"])
+        self.assertIn("certificate", continued_activity["snapshot"]["result"])
 
     def test_voice_uses_short_lived_stt_token_and_server_certified_turn(self) -> None:
         with (
@@ -892,7 +1004,7 @@ class FoodGraphAPITests(unittest.TestCase):
             ),
             TestClient(self.app) as client,
         ):
-            self.authenticate(client)
+            identity = self.authenticate(client)
             turn = client.post(
                 "/api/conversations/turn",
                 json={
@@ -917,8 +1029,46 @@ class FoodGraphAPITests(unittest.TestCase):
         self.assertEqual(audio.status_code, 200)
         self.assertEqual(audio.content, b"audio-stream")
         self.assertEqual(audio.headers["cache-control"], "no-store")
+        voice_activity = next(
+            activity for activity in identity.activities
+            if activity["kind"] == "voice"
+        )
+        self.assertEqual(
+            voice_activity["context"],
+            {
+                "provider": "elevenlabs",
+                "audio_stored": False,
+                "session_id": session_id,
+                "turn_index": 1,
+            },
+        )
         self.assertEqual(fabricated.status_code, 404)
         self.assertEqual(old_agent_session.status_code, 404)
+
+    def test_voice_agent_url_is_short_lived_and_authenticated(self) -> None:
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "ELEVENLABS_API_KEY": "server-only-key",
+                    "ELEVENLABS_AGENT_ID": "agent_foodgraph",
+                },
+                clear=False,
+            ),
+            patch(
+                "foodgraph.api.ElevenLabsVoiceProvider.conversation_signed_url",
+                return_value="wss://api.elevenlabs.io/v1/convai/conversation?signed=1",
+            ),
+            TestClient(self.app) as client,
+        ):
+            unauthenticated = client.get("/api/voice/conversation-url")
+            self.authenticate(client)
+            signed = client.get("/api/voice/conversation-url")
+
+        self.assertEqual(unauthenticated.status_code, 401)
+        self.assertEqual(signed.status_code, 200)
+        self.assertTrue(signed.json()["signed_url"].startswith("wss://"))
+        self.assertEqual(signed.headers["cache-control"], "no-store")
 
     def test_private_call_is_ephemeral_and_voice_only(self) -> None:
         with (

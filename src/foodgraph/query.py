@@ -131,6 +131,9 @@ Follow every schema and output rule below:
 QUERY_PLAN_PROMPT = """Classify one FoodGraph question into exactly one intent
 and extract the relevant slots. Use null for every irrelevant slot.
 product_nutriscore = filter products by a Nutri-Score grade only; grade a-e.
+The phrase "Nutri-Score A" always means product_nutriscore with grade "a";
+it is never a Category tag. Example: "Which products have Nutri-Score A?"
+maps to intent product_nutriscore, grade "a", tag null.
 brand_min_products = count products per brand; minimum is an integer.
 product_allergen = products that declare an allergen such as milk; tag en:milk.
 product_category_nutriscore = products in a category such as breakfast cereals;
@@ -604,9 +607,31 @@ def _normalize_plan_tag(value: Any) -> str:
     return f"en:{tag}"
 
 
-def _question_number(question: str) -> float | None:
-    match = re.search(r"\b([0-9]+(?:\.[0-9]+)?)\b", question)
-    return float(match.group(1)) if match else None
+def _question_minimum(question: str) -> int | None:
+    """Extract only an explicit product-count lower bound from the question."""
+
+    words = {
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
+        "seven": 7,
+        "eight": 8,
+        "nine": 9,
+        "ten": 10,
+    }
+    normalized = question.casefold()
+    value_pattern = "|".join((*words, r"[0-9]+"))
+    match = re.search(
+        rf"\bat\s+least\s+(?P<value>{value_pattern})\s+products?\b",
+        normalized,
+    )
+    if not match:
+        return None
+    value = match.group("value")
+    return words.get(value, int(value) if value.isdigit() else 0)
 
 
 def _format_number(value: float) -> str:
@@ -632,9 +657,11 @@ def compile_query_plan(plan: Mapping[str, Any], *, question: str) -> str:
         )
     elif intent == "brand_min_products":
         raw_minimum = plan.get("minimum")
-        if not isinstance(raw_minimum, int):
-            question_value = _question_number(question)
-            raw_minimum = int(question_value) if question_value is not None else 2
+        question_value = _question_minimum(question)
+        if question_value is not None:
+            raw_minimum = question_value
+        elif not isinstance(raw_minimum, int):
+            raw_minimum = 2
         if not 1 <= raw_minimum <= 50:
             raise ValueError("query plan minimum is outside 1..50")
         cypher = (

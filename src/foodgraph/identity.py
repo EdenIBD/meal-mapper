@@ -74,8 +74,7 @@ def validate_password(password: str) -> str:
     return password
 
 
-def hash_password(password: str) -> str:
-    password = validate_password(password)
+def _password_verifier(password: str) -> str:
     salt = secrets.token_bytes(16)
     derived = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS
@@ -88,6 +87,10 @@ def hash_password(password: str) -> str:
             base64.urlsafe_b64encode(derived).decode("ascii"),
         )
     )
+
+
+def hash_password(password: str) -> str:
+    return _password_verifier(validate_password(password))
 
 
 def verify_password(password: str, stored: str) -> bool:
@@ -132,6 +135,36 @@ class IdentityStore:
     def __init__(self, driver: Any, database: str) -> None:
         self.driver = driver
         self.database = database
+
+    def ensure_local_demo_user(self) -> None:
+        """Idempotently seed the intentionally weak localhost-only demo login."""
+
+        created_at = utc_now()
+        with self.driver.session(database=self.database) as session:
+            session.run(
+                """
+                MERGE (u:FoodGraphUser {email: $email})
+                ON CREATE SET
+                  u.id = $id,
+                  u.display_name = 'Admin',
+                  u.created_at = $created_at,
+                  u.project = 'foodgraph-user-data'
+                SET u.password_verifier = $password_verifier,
+                    u.updated_at = $created_at
+                MERGE (u)-[:HAS_SETTINGS]->(s:FoodGraphUserSettings)
+                ON CREATE SET
+                  s.id = $settings_id,
+                  s.preferences_json = '{}',
+                  s.updated_at = $created_at,
+                  s.project = 'foodgraph-user-data'
+                RETURN u.id AS id
+                """,
+                id="usr_local_demo_admin",
+                email=DEMO_LOGIN_EMAIL,
+                password_verifier=_password_verifier(DEMO_LOGIN_ALIAS),
+                settings_id="settings_local_demo_admin",
+                created_at=created_at,
+            ).consume()
 
     def register(self, *, email: str, password: str, display_name: str) -> tuple[dict[str, Any], str]:
         normalized = normalize_email(email)
@@ -273,6 +306,7 @@ class IdentityStore:
         prompt: str,
         summary: str,
         context: Mapping[str, Any] | None = None,
+        snapshot: Mapping[str, Any] | None = None,
     ) -> None:
         if kind not in {"ground", "explorer", "query", "audit", "agent", "recipe", "voice"}:
             raise ValueError("unsupported activity kind")
@@ -284,6 +318,7 @@ class IdentityStore:
                 CREATE (i:FoodGraphInteraction {
                   id: $id, kind: $kind, prompt: $prompt, summary: $summary,
                   context_json: $context, session_id: $session_id,
+                  snapshot_json: $snapshot, snapshot_origin: $snapshot_origin,
                   created_at: $created_at,
                   project: 'foodgraph-user-data'
                 })
@@ -295,6 +330,8 @@ class IdentityStore:
                 prompt=prompt.strip()[:4_000],
                 summary=summary.strip()[:4_000],
                 context=_json(activity_context),
+                snapshot=_json(snapshot),
+                snapshot_origin="captured" if snapshot is not None else "",
                 session_id=str(activity_context.get("session_id") or ""),
                 created_at=utc_now(),
             ).consume()
@@ -314,9 +351,11 @@ class IdentityStore:
                 """
                 MATCH (:FoodGraphUser {id: $user_id})-[:PERFORMED]->(i:FoodGraphInteraction)
                 WHERE ($kind = '' OR i.kind = $kind)
-                  AND ($query = '' OR toLower(i.prompt) CONTAINS $query
-                    OR toLower(i.summary) CONTAINS $query)
+                  AND ($search_query = '' OR toLower(i.prompt) CONTAINS $search_query
+                    OR toLower(i.summary) CONTAINS $search_query)
                 RETURN i { .id, .kind, .prompt, .summary, .created_at,
+                  has_snapshot: coalesce(i.snapshot_json, '') <> '',
+                  .snapshot_origin,
                   context: i.context_json } AS item
                 ORDER BY i.created_at DESC, i.id DESC
                 SKIP $offset
@@ -325,13 +364,33 @@ class IdentityStore:
                 user_id=user_id,
                 limit=max(1, min(limit, 101)),
                 offset=max(0, offset),
-                query=clean_query,
+                search_query=clean_query,
                 kind=kind,
             )
             items = [dict(record["item"]) for record in rows]
         for item in items:
             item["context"] = _load_json(item.get("context"), {})
         return items
+
+    def activity_item(self, *, user_id: str, activity_id: str) -> dict[str, Any]:
+        with self.driver.session(database=self.database) as session:
+            record = session.run(
+                """
+                MATCH (:FoodGraphUser {id: $user_id})-[:PERFORMED]->(i:FoodGraphInteraction {id: $activity_id})
+                RETURN i { .id, .kind, .prompt, .summary, .created_at,
+                  has_snapshot: coalesce(i.snapshot_json, '') <> '',
+                  .snapshot_origin,
+                  context: i.context_json, snapshot: i.snapshot_json } AS item
+                """,
+                user_id=user_id,
+                activity_id=activity_id,
+            ).single()
+        if record is None:
+            raise OwnershipRequired("History item was not found.")
+        item = dict(record["item"])
+        item["context"] = _load_json(item.get("context"), {})
+        item["snapshot"] = _load_json(item.get("snapshot"), None)
+        return item
 
     def list_recipes(self, *, user_id: str) -> list[dict[str, Any]]:
         with self.driver.session(database=self.database) as session:

@@ -52,6 +52,37 @@ export interface MetaResponse {
       ingredient_occurrences?: number;
       matched_ingredient_occurrences?: number;
       matched_concepts?: number;
+      recipes_with_product_link?: number;
+      product_linked_occurrences?: number;
+      product_linked_concepts?: number;
+      recipes_with_taxonomy_extension?: number;
+      taxonomy_extension_occurrences?: number;
+      taxonomy_extension_concepts?: number;
+      recipes_with_vocabulary_resolution?: number;
+      vocabulary_resolved_occurrences?: number;
+      vocabulary_resolved_concepts?: number;
+      unresolved_occurrences?: number;
+      unresolved_concepts?: number;
+    };
+    taxonomy_extension?: {
+      explicit_extension?: boolean;
+      product_observed?: boolean;
+      sha256?: string;
+      taxon_count?: number;
+      relationship?: string;
+      source?: {
+        provider?: string;
+        source_url?: string;
+        source_commit?: string;
+        license?: string;
+        attribution?: string;
+        retrieved_at?: string;
+      };
+      binding?: {
+        recipe_snapshot_sha256?: string;
+        product_fixture_sha256?: string;
+        matcher_version?: string;
+      };
     };
     bridge?: {
       mode?: string;
@@ -69,6 +100,7 @@ export interface MetaResponse {
   };
   voice?: {
     provider: string;
+    agent_configured: boolean;
     realtime_stt_configured: boolean;
     tts_configured: boolean;
     language: string;
@@ -322,6 +354,17 @@ export interface EvaluationResponse {
       mean_graph_source_coverage: number;
     };
   };
+  retrieval_diagnostics: Array<{
+    id: string;
+    anchor_code: string;
+    anchor_in_vector: boolean | null;
+    anchor_vector_rank: number | null;
+    anchor_vector_score: number | null;
+    anchor_hybrid_rank: number | null;
+    anchor_semantic_score: number | null;
+    anchor_lexical_score: number | null;
+    anchor_combined_score: number | null;
+  }>;
   failed_cases: EvaluationFailure[];
 }
 
@@ -351,6 +394,17 @@ export interface ExternalRecipeItem {
   revision_id: number;
   revision_timestamp: string;
   ingredients: string[];
+  ingredient_lines: string[];
+  steps: string[];
+  servings: string;
+  time: string;
+  image?: {
+    path: string;
+    file_name: string;
+    source_url: string;
+    author: string;
+    license: string;
+  } | null;
   ingredient_count: number;
   matched_ingredient_count: number;
   reviewed_ingredient_count: number;
@@ -443,6 +497,16 @@ export interface ActivityItem {
   summary: string;
   context: Record<string, unknown>;
   created_at: string;
+  has_snapshot?: boolean;
+  snapshot_origin?: "captured" | "legacy_reconstruction" | "";
+  snapshot?: {
+    version: 1;
+    kind: ActivityItem["kind"];
+    status: "completed" | "failed";
+    origin?: "legacy_reconstruction";
+    reconstructed_at?: string;
+    result: unknown;
+  } | null;
 }
 
 export interface RecipeProduct {

@@ -3,12 +3,13 @@
 ## Experience
 
 Inside the Evidence is a scroll-driven journey through a contemporary culinary
-research house. It borrows the spatial clarity, changing scale and sparse
-corner interface of high-end experimental WebGL sites without copying their
-assets or monochrome worlds.
+research house. Ten bespoke, photoreal editorial scenes provide the actual
+world rather than acting as mood-board references. The spatial clarity,
+changing scale and sparse corner interface are informed by high-end
+experimental sites without copying their assets or monochrome worlds.
 
 The presentation is not ten slides and not one kitchen with ten overlays. The
-camera moves through ten materially different spaces:
+visitor moves through ten materially different spaces:
 
 1. kitchen atrium;
 2. claim shell;
@@ -66,8 +67,9 @@ non-colour cues.
 ## Motion
 
 - Chapter sections are long scroll ranges; the renderer stays fixed.
-- Scroll progress drives a precomputed camera curve between adjacent rooms.
-- Copy fades before the camera crosses a threshold and returns near the next
+- Scroll progress crossfades adjacent full-bleed scene plates while applying a
+  restrained opposing pan and push-in, producing depth without fake geometry.
+- Copy fades before the visual threshold and returns near the next
   resting frame.
 - Every chapter has a stable URL-addressable frame.
 - The active mechanism has narrative meaning: broken bridge, opening rings,
@@ -78,13 +80,13 @@ non-colour cues.
 
 ## Responsive contract
 
-- Desktop gives the 3D space the majority of the viewport and positions copy
+- Desktop gives the cinematic space the majority of the viewport and positions copy
   according to each room.
-- Mobile preserves the WebGL scene in the upper half and uses a compact,
+- Mobile preserves the scene in the upper half and uses a compact,
   scrollable editorial surface in the lower half.
 - The ten steps and Evidence control remain reachable on narrow screens.
-- 2D, static and semantic text views keep all evidence available when WebGL is
-  absent or deliberately disabled.
+- 2D, static and semantic text views keep all evidence available when the
+  cinematic layer is deliberately disabled.
 
 ## Quality bar
 
@@ -93,4 +95,5 @@ non-colour cues.
 - One purposeful hero object or architectural mechanism per resting frame.
 - Sparse interface chrome.
 - No external runtime image, font or model dependency.
+- Every generated scene is committed locally in `presentation/public/scenes/`.
 - All claims, queries, safety boundaries and controls remain semantic HTML.

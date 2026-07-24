@@ -181,10 +181,10 @@ export function LocalWorkspace({ user, onAuthenticated, onSignOut, authOnly = fa
       </div>
       <div className="local-auth-switch"><button type="button" data-active={mode === "login" || undefined} onClick={() => setMode("login")}>Sign in</button><button type="button" data-active={mode === "register" || undefined} onClick={() => setMode("register")}>Create account</button></div>
       {mode === "register" ? <label><span>Name</span><input value={displayName} required minLength={2} maxLength={80} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" /></label> : null}
-      <label><span>Email</span><input value={email} required type={mode === "login" ? "text" : "email"} onChange={(event) => setEmail(event.target.value)} autoComplete={mode === "login" ? "username" : "email"} placeholder={mode === "register" ? "you@example.com" : undefined} /></label>
+      <label><span>{mode === "login" ? "Email or username" : "Email"}</span><input value={email} required type={mode === "login" ? "text" : "email"} onChange={(event) => setEmail(event.target.value)} autoComplete={mode === "login" ? "username" : "email"} placeholder={mode === "register" ? "you@example.com" : undefined} /></label>
       <label><span>Password</span><input value={password} required type="password" minLength={mode === "register" ? 10 : 1} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} /></label>
       <label className="local-remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Keep me signed in</span></label>
-      {mode === "register" ? <small>At least 10 characters. Stored only as a salted password verifier.</small> : null}
+      <small>{mode === "register" ? "At least 10 characters. Stored only as a salted password verifier." : "Local Docker demo: admin / admin"}</small>
       <button className="local-primary" type="submit" disabled={pending}><LogIn aria-hidden /> {pending ? "Opening…" : mode === "register" ? "Create local account" : "Sign in"}</button>
       {error ? <p className="local-error" role="alert">{error}</p> : null}
     </form>

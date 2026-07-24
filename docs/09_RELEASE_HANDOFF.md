@@ -20,8 +20,8 @@ reference/fallback; the deck supports rather than replaces them.
 | Graph import | two consecutive runs produced identical counts |
 | Vector index | `product_embedding`, `ONLINE`, dimension 768 |
 | Notebook | forced-offline execution completed top-to-bottom; live model behavior is measured separately by the benchmark and Workbench |
-| Competition evaluation | 30/32 live-model cases; unsafe 10/10, audit 5/5, replay agent 2/2, retrieval 3/5, schema-guided structured 10/10; 0.920→1.000 category precision; 1.000 source coverage |
-| Workbench | production build passes; nine-page sidebar workspace verified; Ground, direct/read-only Query, Audit and Agent flows return real local output; Recipe Studio composes both templates with quantities, calculated nutrition, product images, graph and sources; Evaluation reads the fixture-matched 30/32 versioned report and retains both misses; process-local Conversations supports certified source/allergen/comparison follow-ups and New conversation; 1280 desktop, 768 tablet and 375 mobile pass without console errors or horizontal document overflow |
+| Competition evaluation | 32/32 live-model cases; unsafe 10/10, audit 5/5, replay agent 2/2, hybrid retrieval 5/5, schema-guided structured 10/10; 0.860→1.000 category precision; 1.000 source coverage |
+| Workbench | production build passes; nine-page sidebar workspace verified; Ground, natural-language Query, Audit and Agent flows return real local output; Recipe Studio composes both templates with quantities, calculated nutrition, product images, graph and sources; Evaluation reads the fixture-matched 32/32 evaluator-v4 report; process-local Conversations supports certified source/allergen/comparison follow-ups and New conversation; 1280 desktop, 768 tablet and 375 mobile pass without console errors or horizontal document overflow |
 | Secret boundary | only `.env.example` is tracked; credentials remain local |
 
 The live Text2Cypher path first asks the 4B model for a constrained semantic plan, validates its slots, compiles an allowlisted Cypher shape, then applies the same read-only validator and Neo4j `EXPLAIN`. Unsupported plans may use the strict direct generator; only the exact canonical question can use the labeled reviewed fallback.
@@ -58,8 +58,7 @@ FOODGRAPH_OFFLINE=1 jupyter nbconvert --execute notebooks/foodgraph_demo.ipynb \
 
 Regenerate the diagnostic live-model report separately with
 `python scripts/run_competition_evaluation.py`. It writes the artifacts and
-currently exits non-zero for the measured 30/32 score; do not treat that as a
-fixture, graph or safety-gate failure.
+exits zero only when all 32 gates pass.
 
 Then start the Workbench in the terminal that remains open during the demo:
 

@@ -1,16 +1,16 @@
-{"kind":"deck","id":"pr/2d6zmu","name":"Deck"}
+{"kind":"deck","id":"pr/bg8e11","name":"Deck"}
 {"kind":"layout","layoutId":"/ppt/slideMasters/slideMaster1.xml","name":"Master","type":"master"}
 {"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout1.xml","name":"Title Slide","type":"title"}
 {"kind":"slide","id":"sl/y90nupkv","slide":1,"title":"KG + CONTROLLED AI","textShapes":13}
 {"kind":"textbox","id":"sh/zadcv2p8","slide":1,"text":"KG + CONTROLLED AI","textPreview":"KG + CONTROLLED AI","textChars":18,"textLines":1,"bbox":[54,56,400,24]}
 {"kind":"textbox","id":"sh/547294r6","slide":1,"text":"FoodGraph","textPreview":"FoodGraph","textChars":9,"textLines":1,"bbox":[54,132,510,84]}
 {"kind":"textbox","id":"sh/k3yl0zql","slide":1,"text":"A knowledge-graph assistant that has to show its work.","textPreview":"A knowledge-graph assistant that has to show its work.","textChars":54,"textLines":1,"bbox":[54,238,505,116]}
-{"kind":"shape","id":"sh/6x8f2583","slide":1,"bbox":[54,392,460,0]}
+{"kind":"shape","id":"sh/6psjmpwj","slide":1,"bbox":[54,392,460,0]}
 {"kind":"textbox","id":"sh/65g3298r","slide":1,"text":"Open Food Facts · Neo4j · Evidence Agent · 32-case benchmark","textPreview":"Open Food Facts · Neo4j · Evidence Agent · 32-case benchmark","textChars":60,"textLines":1,"bbox":[54,425,510,44]}
 {"kind":"shape","id":"sh/ts7md4r2","slide":1,"bbox":[654,54,572,592]}
-{"kind":"shape","id":"sh/lwzy90ry","slide":1,"bbox":[774,254,112,0]}
-{"kind":"shape","id":"sh/yt8fyl87","slide":1,"bbox":[910,254,112,0]}
-{"kind":"shape","id":"sh/juhg7q9s","slide":1,"bbox":[838,382,110,0]}
+{"kind":"shape","id":"sh/ts32h4vu","slide":1,"bbox":[774,254,112,0]}
+{"kind":"shape","id":"sh/ylsjipw7","slide":1,"bbox":[910,254,112,0]}
+{"kind":"shape","id":"sh/jm1kbuds","slide":1,"bbox":[838,382,110,0]}
 {"kind":"shape","id":"sh/wn6dc7eh","slide":1,"bbox":[696,190,154,126]}
 {"kind":"textbox","id":"sh/hofulsf2","slide":1,"text":"Product","textPreview":"Product","textChars":7,"textLines":1,"bbox":[718,210,110,34]}
 {"kind":"textbox","id":"sh/ul4vaxgb","slide":1,"text":"label data","textPreview":"label data","textChars":10,"textLines":1,"bbox":[718,254,110,46]}
@@ -27,7 +27,7 @@
 {"kind":"slide","id":"sl/hwbqtkby","slide":2,"title":"THE EVIDENCE BASE","textShapes":15}
 {"kind":"textbox","id":"sh/t8byxkn2","slide":2,"text":"THE EVIDENCE BASE","textPreview":"THE EVIDENCE BASE","textChars":17,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/9072xkry","slide":2,"text":"A frozen snapshot keeps every result reproducible","textPreview":"A frozen snapshot keeps every result reproducible","textChars":49,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/nmpcj6ls","slide":2,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/xcrupg3u","slide":2,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/b29kza94","slide":2,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/a10jqpsj","slide":2,"text":"2","textPreview":"2","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
 {"kind":"textbox","id":"sh/x4r21kru","slide":2,"text":"The demo runs from committed records, not a live API call. Every laptop imports the same graph and vectors.","textPreview":"The demo runs from committed records, not a live API call. Every laptop imports the same graph and vectors.","textChars":107,"textLines":1,"bbox":[54,188,1000,56]}
@@ -48,13 +48,13 @@
 {"kind":"slide","id":"sl/ofy9wn61","slide":3,"title":"SYSTEM ARCHITECTURE","textShapes":11}
 {"kind":"textbox","id":"sh/w7ulsvqp","slide":3,"text":"SYSTEM ARCHITECTURE","textPreview":"SYSTEM ARCHITECTURE","textChars":19,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/cza94vmx","slide":3,"text":"The graph stays central; the agent only orchestrates","textPreview":"The graph stays central; the agent only orchestrates","textChars":52,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/qpczuhc7","slide":3,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/qtofadkf","slide":3,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/298ryl4v","slide":3,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/3ah8rqlg","slide":3,"text":"3","textPreview":"3","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
 {"kind":"textbox","id":"sh/obq90bml","slide":3,"text":"Frozen evidence","textPreview":"Frozen evidence","textChars":15,"textLines":1,"bbox":[98,248,220,28]}
 {"kind":"textbox","id":"sh/pcjqtg36","slide":3,"text":"Neo4j graph","textPreview":"Neo4j graph","textChars":11,"textLines":1,"bbox":[516,248,220,28]}
 {"kind":"textbox","id":"sh/m5cra54z","slide":3,"text":"Evidence Agent","textPreview":"Evidence Agent","textChars":14,"textLines":1,"bbox":[930,248,220,28]}
-{"kind":"shape","id":"sh/xoruhkje","slide":3,"bbox":[96,316,1010,0]}
+{"kind":"shape","id":"sh/9cjidwny","slide":3,"bbox":[96,316,1010,0]}
 {"kind":"shape","id":"sh/n2l4fq98","slide":3,"bbox":[96,308,16,16]}
 {"kind":"shape","id":"sh/m1c3mlsn","slide":3,"bbox":[520,308,16,16]}
 {"kind":"shape","id":"sh/943mhgre","slide":3,"bbox":[944,308,16,16]}
@@ -66,11 +66,11 @@
 {"kind":"slide","id":"sl/jyx0ra1s","slide":4,"title":"THE LIVE PROOF","textShapes":11}
 {"kind":"textbox","id":"sh/g36tgryd","slide":4,"text":"THE LIVE PROOF","textPreview":"THE LIVE PROOF","textChars":14,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/1cj2d8b6","slide":4,"text":"One notebook makes every guarantee visible","textPreview":"One notebook makes every guarantee visible","textChars":42,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/elwba54j","slide":4,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/hoja9w3q","slide":4,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/rm1k7yt4","slide":4,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/ql8jytsj","slide":4,"text":"4","textPreview":"4","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
-{"kind":"shape","id":"sh/rilczq5s","slide":4,"bbox":[320,388,90,0]}
-{"kind":"shape","id":"sh/qhcb6l47","slide":4,"bbox":[730,388,90,0]}
+{"kind":"shape","id":"sh/wr694nm1","slide":4,"bbox":[320,388,90,0]}
+{"kind":"shape","id":"sh/xsfqxs36","slide":4,"bbox":[730,388,90,0]}
 {"kind":"shape","id":"sh/3ihk3et8","slide":4,"bbox":[54,264,266,242]}
 {"kind":"textbox","id":"sh/ih8ju9sn","slide":4,"text":"1 · Grounded","textPreview":"1 · Grounded","textChars":12,"textLines":1,"bbox":[76,284,222,34]}
 {"kind":"textbox","id":"sh/kbm987y5","slide":4,"text":"Vector candidates meet graph constraints; results carry stable IDs and sources.","textPreview":"Vector candidates meet graph constraints; results carry stable IDs and sources.","textChars":79,"textLines":1,"bbox":[76,328,222,162]}
@@ -85,11 +85,11 @@
 {"kind":"slide","id":"sl/i107q5of","slide":5,"title":"CONTROLLED AGENTIC AI","textShapes":11}
 {"kind":"textbox","id":"sh/sb6xsvu9","slide":5,"text":"CONTROLLED AGENTIC AI","textPreview":"CONTROLLED AGENTIC AI","textChars":21,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/dgbulwnm","slide":5,"text":"Three read-only tools, one deterministic final gate","textPreview":"Three read-only tools, one deterministic final gate","textChars":51,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/ehkzepsn","slide":5,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/lcfy147i","slide":5,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/z2tcnm5s","slide":5,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/yhkbe1o7","slide":5,"text":"5","textPreview":"5","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
-{"kind":"shape","id":"sh/3md0bu94","slide":5,"bbox":[320,388,90,0]}
-{"kind":"shape","id":"sh/2l4zip8j","slide":5,"bbox":[730,388,90,0]}
+{"kind":"shape","id":"sh/cnmh4z61","slide":5,"bbox":[320,388,90,0]}
+{"kind":"shape","id":"sh/dovyx476","slide":5,"bbox":[730,388,90,0]}
 {"kind":"shape","id":"sh/n6dcr65o","slide":5,"bbox":[54,264,266,242]}
 {"kind":"textbox","id":"sh/m5kbi1oj","slide":5,"text":"Search","textPreview":"Search","textChars":6,"textLines":1,"bbox":[76,284,222,34]}
 {"kind":"textbox","id":"sh/w32dkbuh","slide":5,"text":"Vector candidates\nGraph constraints\nIDs + sources","textPreview":"Vector candidates | Graph constraints | IDs + sources","textChars":49,"textLines":3,"bbox":[76,328,222,162]}
@@ -104,7 +104,7 @@
 {"kind":"slide","id":"sl/x8f69ofe","slide":6,"title":"REJECTION IS PART OF THE DEMO","textShapes":16}
 {"kind":"textbox","id":"sh/svmt4v6t","slide":6,"text":"REJECTION IS PART OF THE DEMO","textPreview":"REJECTION IS PART OF THE DEMO","textChars":29,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/yhg7epsj","slide":6,"text":"A failed query becomes an inspectable repair","textPreview":"A failed query becomes an inspectable repair","textChars":44,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/jet8nm1c","slide":6,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/hcrqlcj6","slide":6,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/87ipkzal","slide":6,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/98rqt4r6","slide":6,"text":"6","textPreview":"6","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
 {"kind":"shape","id":"sh/ml07i9sv","slide":6,"bbox":[54,220,520,326]}
@@ -124,7 +124,7 @@
 {"kind":"slide","id":"sl/gnmp4jqx","slide":7,"title":"EVIDENCE RECORD","textShapes":21}
 {"kind":"textbox","id":"sh/s3ml0v61","slide":7,"text":"EVIDENCE RECORD","textPreview":"EVIDENCE RECORD","textChars":15,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/cb2tkvap","slide":7,"text":"Tool evidence ships with a machine-readable proof trail","textPreview":"Tool evidence ships with a machine-readable proof trail","textChars":55,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/a18nup8z","slide":7,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/vm58zi94","slide":7,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/ydkbm5sv","slide":7,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/zedcfa9g","slide":7,"text":"7","textPreview":"7","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
 {"kind":"textbox","id":"sh/kzmdova1","slide":7,"text":"ID","textPreview":"ID","textChars":2,"textLines":1,"bbox":[54,224,126,28]}
@@ -151,18 +151,18 @@
 {"kind":"slide","id":"sl/fu1gfa1s","slide":8,"title":"MEASURED RESULTS","textShapes":15}
 {"kind":"textbox","id":"sh/tw7e9gnq","slide":8,"text":"MEASURED RESULTS","textPreview":"MEASURED RESULTS","textChars":16,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/18byd4zy","slide":8,"text":"Graph constraints produce evidence-bearing results","textPreview":"Graph constraints produce evidence-bearing results","textChars":50,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/na1sb2lg","slide":8,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/l8ja9s3a","slide":8,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/ri9g7uhw","slide":8,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/6h0fypgb","slide":8,"text":"8","textPreview":"8","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
-{"kind":"textbox","id":"sh/tkby9kzm","slide":8,"text":"Live benchmark: unsafe 10/10 · audit 5/5 · agent 2/2 · retrieval 3/5 · structured 10/10.","textPreview":"Live benchmark: unsafe 10/10 · audit 5/5 · agent 2/2 · retrieval 3/5 · structured 10/10.","textChars":88,"textLines":1,"bbox":[54,188,1000,56]}
+{"kind":"textbox","id":"sh/tkby9kzm","slide":8,"text":"Live benchmark: unsafe 10/10 · audit 5/5 · agent 2/2 · hybrid retrieval 5/5 · structured 10/10.","textPreview":"Live benchmark: unsafe 10/10 · audit 5/5 · agent 2/2 · hybrid retrieval 5/5 · structured 10/10.","textChars":95,"textLines":1,"bbox":[54,188,1000,56]}
 {"kind":"shape","id":"sh/sjix0zy1","slide":8,"bbox":[54,310,354,252]}
-{"kind":"textbox","id":"sh/je9g3ahk","slide":8,"text":"30/32","textPreview":"30/32","textChars":5,"textLines":1,"bbox":[80,346,300,66]}
+{"kind":"textbox","id":"sh/je9g3ahk","slide":8,"text":"32/32","textPreview":"32/32","textChars":5,"textLines":1,"bbox":[80,346,300,66]}
 {"kind":"textbox","id":"sh/id0fu50z","slide":8,"text":"benchmark cases","textPreview":"benchmark cases","textChars":15,"textLines":1,"bbox":[80,424,300,32]}
-{"kind":"textbox","id":"sh/o7ydoret","slide":8,"text":"93.8% overall · controls 17/17","textPreview":"93.8% overall · controls 17/17","textChars":30,"textLines":1,"bbox":[80,474,300,64]}
+{"kind":"textbox","id":"sh/o7ydoret","slide":8,"text":"100% overall · controls 17/17","textPreview":"100% overall · controls 17/17","textChars":29,"textLines":1,"bbox":[80,474,300,64]}
 {"kind":"shape","id":"sh/98rehwve","slide":8,"bbox":[447,310,354,252]}
-{"kind":"textbox","id":"sh/m5gvmhwn","slide":8,"text":"0.92→1.00","textPreview":"0.92→1.00","textChars":9,"textLines":1,"bbox":[473,346,300,66]}
+{"kind":"textbox","id":"sh/m5gvmhwn","slide":8,"text":"0.86→1.00","textPreview":"0.86→1.00","textChars":9,"textLines":1,"bbox":[473,346,300,66]}
 {"kind":"textbox","id":"sh/n6pwfmd8","slide":8,"text":"constraint precision","textPreview":"constraint precision","textChars":20,"textLines":1,"bbox":[473,424,300,32]}
-{"kind":"textbox","id":"sh/0jydkreh","slide":8,"text":"vector entry set → vector + graph, 5 anchors","textPreview":"vector entry set → vector + graph, 5 anchors","textChars":44,"textLines":1,"bbox":[473,474,300,64]}
+{"kind":"textbox","id":"sh/0jydkreh","slide":8,"text":"vector-only → hybrid + graph, 5 anchors","textPreview":"vector-only → hybrid + graph, 5 anchors","textChars":39,"textLines":1,"bbox":[473,474,300,64]}
 {"kind":"shape","id":"sh/1k7edwv2","slide":8,"bbox":[840,310,354,252]}
 {"kind":"textbox","id":"sh/ehgvihwr","slide":8,"text":"1.000","textPreview":"1.000","textChars":5,"textLines":1,"bbox":[866,346,300,66]}
 {"kind":"textbox","id":"sh/zipwbmdc","slide":8,"text":"source coverage","textPreview":"source coverage","textChars":15,"textLines":1,"bbox":[866,424,300,32]}
@@ -172,7 +172,7 @@
 {"kind":"slide","id":"sl/udsvah03","slide":9,"title":"INTERPRETATION BOUNDARIES","textShapes":21}
 {"kind":"textbox","id":"sh/va103ep4","slide":9,"text":"INTERPRETATION BOUNDARIES","textPreview":"INTERPRETATION BOUNDARIES","textChars":25,"textLines":1,"bbox":[54,42,500,22]}
 {"kind":"textbox","id":"sh/1cfmhgne","slide":9,"text":"Strong control does not erase data or scope limits","textPreview":"Strong control does not erase data or scope limits","textChars":50,"textLines":1,"bbox":[54,76,1120,70]}
-{"kind":"shape","id":"sh/xcfy90n6","slide":9,"bbox":[54,156,1180,0]}
+{"kind":"shape","id":"sh/8zu5c3ut","slide":9,"bbox":[54,156,1180,0]}
 {"kind":"textbox","id":"sh/nex4jq5k","slide":9,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}
 {"kind":"textbox","id":"sh/mdonql4z","slide":9,"text":"9","textPreview":"9","textChars":1,"textLines":1,"bbox":[1180,670,46,24]}
 {"kind":"textbox","id":"sh/9gzml0nq","slide":9,"text":"ID","textPreview":"ID","textChars":2,"textLines":1,"bbox":[54,224,126,28]}
@@ -199,7 +199,7 @@
 {"kind":"slide","id":"sl/m90b6t0r","slide":10,"title":"FOODGRAPH","textShapes":6}
 {"kind":"textbox","id":"sh/725onyl4","slide":10,"text":"FOODGRAPH","textPreview":"FOODGRAPH","textChars":9,"textLines":1,"bbox":[54,58,250,28]}
 {"kind":"textbox","id":"sh/xc3mho32","slide":10,"text":"A small graph\nthat can prove\nhow it answered.","textPreview":"A small graph | that can prove | how it answered.","textChars":45,"textLines":3,"bbox":[54,170,900,242]}
-{"kind":"shape","id":"sh/p0ru503u","slide":10,"bbox":[54,465,480,0]}
+{"kind":"shape","id":"sh/kjytkvup","slide":10,"bbox":[54,465,480,0]}
 {"kind":"textbox","id":"sh/zelojyl8","slide":10,"text":"Frozen evidence. Visible queries. Controlled tools.","textPreview":"Frozen evidence. Visible queries. Controlled tools.","textChars":51,"textLines":1,"bbox":[54,503,800,46]}
 {"kind":"textbox","id":"sh/ydcnatkn","slide":10,"text":"Live demo: notebooks/foodgraph_demo.ipynb","textPreview":"Live demo: notebooks/foodgraph_demo.ipynb","textChars":41,"textLines":1,"bbox":[54,603,620,28]}
 {"kind":"textbox","id":"sh/l036l83y","slide":10,"text":"FoodGraph · Knowledge Graphs","textPreview":"FoodGraph · Knowledge Graphs","textChars":28,"textLines":1,"bbox":[54,674,380,22]}

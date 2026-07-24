@@ -51,8 +51,8 @@ python scripts/run_competition_evaluation.py
 ```
 
 Expected evidence: 130 products, 768 embedding dimensions and 32 executed
-benchmark cases. Preserve the measured live-model failures; the current
-schema-guided result is 30/32, not a reviewed-query score presented as model
+benchmark cases. The current evaluator-v4 report is 32/32, including 5/5
+hybrid retrieval anchors. Report it as a fixture-bound gate, not general model
 accuracy.
 
 ## PR handoff

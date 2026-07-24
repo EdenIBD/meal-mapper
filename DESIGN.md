@@ -138,7 +138,7 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
 
 ### Application Sidebar
 - **Structure:** grouped Workspace, Trust and Data navigation with one active
-  destination, collapse control and mobile drawer.
+  destination, a Workspace History action, collapse control and mobile drawer.
 - **States:** expanded, compact, mobile-open, active, hover, focus and disabled
   while a non-cancellable evidence operation is committing its result.
 - **Accessibility:** semantic navigation, current page through
@@ -190,16 +190,21 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
   thread, explicit delete labels and visible focus.
 
 ### Workspace History
-- **Structure:** a global 360px side rail with search, surface filters and a
-  chronological list of every persisted interaction across Ask FoodGraph,
-  Graph Explorer, Query Lab, Conversations, Audit, Recipe Studio and voice.
+- **Entry point:** History is a first-class action in the Workspace group of
+  the application sidebar. It uses the same 48px navigation geometry and
+  saffron-soft expanded state as the surrounding destinations; it is not
+  duplicated in the global header.
+- **Structure:** a centered, symmetric modal up to 960px wide with a balanced
+  header, full-width search, surface filters and a two-column chronological
+  list of every persisted interaction across Ask FoodGraph, Graph Explorer,
+  Query Lab, Conversations, Audit, Recipe Studio and voice.
 - **Interaction:** opening an item returns to its originating workspace and
   restores the prompt or bounded saved conversation; older entries paginate
   without pruning the persisted local history. Search and surface filters run
   across the complete server-side history, not only the loaded page. Bootstrap
   previews are excluded, while explicit failed attempts remain visible.
-- **Responsive:** desktop enters from the right without replacing application
-  navigation; tablet and mobile use a full-height drawer over a quiet scrim.
+- **Responsive:** desktop and tablet use the centered dialog over a quiet
+  scrim; mobile uses a full-screen dialog with a single-column history list.
 - **Accessibility:** a native modal dialog contains focus, restores focus on
   close, supports Escape and backdrop dismissal, labelled filter state, polite
   loading updates and 44px minimum targets.
@@ -298,6 +303,9 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
   servings, declared-allergen exclusions and one Generate action. The local
   model may choose only products explicitly supplied from the reviewed
   snapshot; calculations and provenance remain deterministic.
+- **Layout:** the heading owns a full row, controls align to a shared 12-column
+  grid and the output surface uses the remaining viewport height. The form
+  keeps generous gaps and never compresses into an uneven cluster.
 - **Styles:** balanced, high protein, high fibre, lower sugar, plant based,
   vegetarian and quick are generation goals, never medical or suitability
   claims.
@@ -308,11 +316,11 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
   claims.
 
 ### Recipe Workspace Navigation
-- **Structure:** a quiet secondary rail containing Create recipe, My recipes
-  and Source library. Each item has one task label and one concise count or
-  description; the active section uses saffron-soft.
-- **Responsive:** the rail stays beside the recipe canvas on desktop, moves
-  above it on tablet and becomes a compact stacked section switcher on mobile.
+- **Structure:** a compact horizontal workspace bar containing Create recipe,
+  My recipes and Source library. Each item has one task label and one concise
+  count or description; the active section uses saffron-soft.
+- **Responsive:** the bar spans the recipe canvas on desktop and tablet; on
+  mobile it becomes a horizontally scrollable three-choice switcher.
 - **Purpose:** creation, private drafts and external reference browsing never
   compete in the same modal.
 
@@ -325,11 +333,26 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
 
 ### Recipe Source Library
 - **Structure:** server-bounded search over the revision-pinned Wikibooks
-  catalog. External rows show attribution, ingredient/link coverage,
-  source-listed diet tags and an explicit external-link action.
+  catalog. Equal-height cards use a 16:9 source-declared photo when available,
+  a deliberate fallback otherwise, a short summary, essential facts and a
+  separate original-source action.
+- **Interaction:** opening a card launches a native detail dialog with the
+  full ingredient list, ordered preparation, servings/time, FoodGraph link
+  coverage and source/image attribution. Save stores the pinned external
+  reference in My recipes; it does not turn that reference into a certified
+  FoodGraph composition.
+- **Images:** cached images retain author, license and source URL in the
+  committed manifest. The application never requires network image fetches.
 - **Boundary:** source recipes are inspiration references and open at their
   attributed source. They are never presented as FoodGraph-generated or
   nutrition-calculable recipes.
+
+### External Recipe Detail
+- **Structure:** image and attribution lead, followed by concise recipe facts,
+  ingredients, ordered preparation and a quieter evidence boundary.
+- **Accessibility:** a native modal dialog contains focus, supports Escape,
+  restores focus on close and exposes labelled 44px close, source and save
+  actions. Missing photos and missing source procedure are explicit states.
 
 ### Recipe Roadmap
 - **Structure:** one ordered preparation path, ingredient quantities and the

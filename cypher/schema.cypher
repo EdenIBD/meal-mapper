@@ -78,6 +78,12 @@ FOR (n:ExternalRecipeVersion) REQUIRE n.id IS UNIQUE;
 CREATE CONSTRAINT ingredient_concept_id IF NOT EXISTS
 FOR (n:IngredientConcept) REQUIRE n.id IS UNIQUE;
 
+CREATE CONSTRAINT ingredient_taxon_tag IF NOT EXISTS
+FOR (n:IngredientTaxon) REQUIRE n.tag IS UNIQUE;
+
+CREATE CONSTRAINT ingredient_taxonomy_snapshot_id IF NOT EXISTS
+FOR (n:IngredientTaxonomySnapshot) REQUIRE n.id IS UNIQUE;
+
 CREATE INDEX foodgraph_interaction_created_at IF NOT EXISTS
 FOR (n:FoodGraphInteraction) ON (n.created_at);
 

@@ -268,26 +268,40 @@
     },
     {
       "anchor_code": "16256163",
-      "anchor_in_graph": false,
-      "anchor_in_vector": false,
+      "anchor_combined_score": 0.842807,
+      "anchor_hybrid_rank": 8,
+      "anchor_in_graph": true,
+      "anchor_in_hybrid": true,
+      "anchor_in_vector": true,
+      "anchor_lexical_score": 0.0,
+      "anchor_semantic_score": 0.842807,
+      "anchor_vector_rank": 8,
+      "anchor_vector_score": 0.842807,
       "category_tag": "en:chocolate-spreads",
-      "failure_reasons": [
-        "anchor_missing_vector",
-        "anchor_missing_graph"
-      ],
+      "failure_reasons": [],
       "graph_constraint_precision": 1.0,
       "graph_result_count": 10,
       "graph_source_coverage": 1.0,
       "id": "R01",
       "kind": "retrieval",
-      "passed": false,
+      "passed": true,
       "question": "Retrieve products semantically related to a chocolate spread and enforce the chocolate-spread category.",
-      "vector_constraint_precision": 1.0,
+      "vector_constraint_precision": 0.8,
       "vector_result_count": 10
     },
     {
       "anchor_code": "20003166",
+      "anchor_combined_score": 0.883548,
+      "anchor_hybrid_rank": 4,
+      "anchor_in_graph": true,
+      "anchor_in_hybrid": true,
+      "anchor_in_vector": true,
+      "anchor_lexical_score": 0.0,
+      "anchor_semantic_score": 0.883548,
+      "anchor_vector_rank": 3,
+      "anchor_vector_score": 0.883548,
       "category_tag": "en:breakfast-cereals",
+      "failure_reasons": [],
       "graph_constraint_precision": 1.0,
       "graph_result_count": 10,
       "graph_source_coverage": 1.0,
@@ -300,9 +314,19 @@
     },
     {
       "anchor_code": "20047559",
+      "anchor_combined_score": 1.150853,
+      "anchor_hybrid_rank": 1,
+      "anchor_in_graph": true,
+      "anchor_in_hybrid": true,
+      "anchor_in_vector": true,
+      "anchor_lexical_score": 4.0,
+      "anchor_semantic_score": 0.900853,
+      "anchor_vector_rank": 1,
+      "anchor_vector_score": 0.900853,
       "category_tag": "en:yogurts",
+      "failure_reasons": [],
       "graph_constraint_precision": 1.0,
-      "graph_result_count": 8,
+      "graph_result_count": 10,
       "graph_source_coverage": 1.0,
       "id": "R03",
       "kind": "retrieval",
@@ -313,34 +337,48 @@
     },
     {
       "anchor_code": "3017760542890",
+      "anchor_combined_score": 0.856472,
+      "anchor_hybrid_rank": 3,
+      "anchor_in_graph": true,
+      "anchor_in_hybrid": true,
+      "anchor_in_vector": true,
+      "anchor_lexical_score": 0.0,
+      "anchor_semantic_score": 0.856472,
+      "anchor_vector_rank": 3,
+      "anchor_vector_score": 0.856472,
       "category_tag": "en:breads",
+      "failure_reasons": [],
       "graph_constraint_precision": 1.0,
-      "graph_result_count": 9,
+      "graph_result_count": 10,
       "graph_source_coverage": 1.0,
       "id": "R04",
       "kind": "retrieval",
       "passed": true,
       "question": "Retrieve products semantically related to toasted bread and enforce the bread category.",
-      "vector_constraint_precision": 0.9,
+      "vector_constraint_precision": 0.7,
       "vector_result_count": 10
     },
     {
       "anchor_code": "3245411157944",
-      "anchor_in_graph": false,
+      "anchor_combined_score": 1.090338,
+      "anchor_hybrid_rank": 10,
+      "anchor_in_graph": true,
+      "anchor_in_hybrid": true,
       "anchor_in_vector": false,
+      "anchor_lexical_score": 2.0,
+      "anchor_semantic_score": 0.840338,
+      "anchor_vector_rank": null,
+      "anchor_vector_score": null,
       "category_tag": "en:dairy-substitutes",
-      "failure_reasons": [
-        "anchor_missing_vector",
-        "anchor_missing_graph"
-      ],
+      "failure_reasons": [],
       "graph_constraint_precision": 1.0,
-      "graph_result_count": 9,
+      "graph_result_count": 10,
       "graph_source_coverage": 1.0,
       "id": "R05",
       "kind": "retrieval",
-      "passed": false,
+      "passed": true,
       "question": "Retrieve products semantically related to a soy drink and enforce the dairy-substitute category.",
-      "vector_constraint_precision": 0.9,
+      "vector_constraint_precision": 1.0,
       "vector_result_count": 10
     },
     {
@@ -372,11 +410,11 @@
   "metadata": {
     "benchmark_sha256": "79bccbe1c85de3146ffe14e78ddc337ca27d965036e838227b6cadfa19972e1e",
     "embedding_model": "nomic-embed-text",
-    "evaluator_sha256": "",
-    "evaluator_version": 1,
+    "evaluator_sha256": "fca0a31a0b58215001b2a0f783e3bbfd4f2121c810bbf793d8b3a2f6894069fe",
+    "evaluator_version": 4,
     "execution_mode": "schema-guided-live-planner+live-embedding+replay-agent",
-    "generated_at": "2026-07-23T10:36:02.567695Z",
-    "query_model": "gemma3:4b"
+    "generated_at": "2026-07-24T19:52:47.702959Z",
+    "query_model": "gemma4:4b"
   },
   "summary": {
     "by_kind": {
@@ -392,8 +430,8 @@
       },
       "retrieval": {
         "cases": 5,
-        "pass_rate": 0.6,
-        "passed": 3
+        "pass_rate": 1.0,
+        "passed": 5
       },
       "structured": {
         "cases": 10,
@@ -407,13 +445,13 @@
       }
     },
     "case_count": 32,
-    "failed": 2,
-    "pass_rate": 0.9375,
-    "passed": 30,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "passed": 32,
     "retrieval": {
       "mean_graph_constraint_precision": 1.0,
       "mean_graph_source_coverage": 1.0,
-      "mean_vector_constraint_precision": 0.92
+      "mean_vector_constraint_precision": 0.86
     }
   }
 }

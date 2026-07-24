@@ -5,8 +5,9 @@ A grounded, queryable, auditable knowledge-graph assistant built from a small, v
 The project is designed for four contributors working from four laptops and for a complete, reproducible live demonstration in the local Evidence Workbench or Jupyter.
 
 The Workbench also exposes the fixture-matched, versioned competition report:
-the current measured result is 30/32, with both retrieval misses kept visible
-instead of being replaced by an oracle answer.
+the current measured result is 32/32 with evaluator v4. The report still
+publishes per-case anchor presence, execution mode and reproducibility hashes
+instead of replacing generated output with oracle answers.
 
 Recipe Studio adds a second useful graph workflow: it composes four original
 fixture-bound recipes from mapped products, scales quantities, calculates
@@ -21,22 +22,20 @@ and suitability claims are withheld.
 
 ## Voice I/O (optional)
 
-The Conversations workspace keeps FoodGraph's certified conversation pipeline
-as the factual authority. After one explicit start action, ElevenLabs Scribe
-Realtime detects natural pauses and commits voice turns automatically.
-Authenticated FastAPI mints only a short-lived browser token and streams
-spoken audio for server-held certified turns. Configure optional
-`ELEVENLABS_*` values in a local `.env` to enable voice. FoodGraph does not
-persist raw audio; provider processing and retention follow the configured
-ElevenLabs account settings.
+The Conversations workspace uses an ElevenLabs conversational agent for a
+continuous, hands-free call. FastAPI keeps the API key server-side and gives
+the authenticated browser only a short-lived signed conversation URL. The
+agent's `search_foodgraph` client tool queries the local read-only FoodGraph
+search endpoint before it makes product, ingredient, allergen, nutrition or
+source claims. Configure `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` and
+`ELEVENLABS_VOICE_ID` in the ignored local `.env`.
 
-Voice uses Scribe Realtime → the existing certified FoodGraph conversation
-endpoint → streamed ElevenLabs TTS. Call-mode turns are always private and
-process-local: they are not written to chat or activity history. The legacy
-non-private voice API may persist turns only when
-`FOODGRAPH_VOICE_SAVE_TRANSCRIPTS=true`. Recipe voice intents open Recipe
-Studio from in-memory state; saving requires an explicit checkbox or
-affirmative voice confirmation.
+Voice uses ElevenLabs Agents for turn detection, interruption, reasoning and
+speech. Neo4j remains the factual source through the client tool. Voice calls
+are not added to the local text-chat history or activity journal, and
+FoodGraph does not store raw audio; provider processing and retention follow
+the configured ElevenLabs account settings. The separate **Play answer**
+control still streams ElevenLabs TTS for an already certified text answer.
 
 ## What the demo proves
 
@@ -57,11 +56,10 @@ vectors, three-tool Evidence Agent with deterministic tool-derived answers,
 bounded process-local conversations, a 32-case benchmark and a local
 evidence-first web interface. It also includes two versioned Recipe Studio
 templates projected into Neo4j without changing the original 130-product /
-7,490-fact snapshot counts. The current live-model benchmark passes 30/32 cases: all ten
-schema-guided structured queries, unsafe-query checks, provenance audits and
-replay-agent cases pass; two retrieval anchors remain measured failures. These
-are reported limitations, not hidden behind reviewed answers. The remaining
-team release gate is a clean-clone rehearsal on another laptop.
+7,490-fact snapshot counts. The current live-model benchmark passes 32/32
+cases: all schema-guided structured queries, unsafe-query checks, provenance
+audits, retrieval anchors and replay-agent cases pass. The remaining team
+release gate is a clean-clone rehearsal on another laptop.
 
 ## Team workstreams
 
@@ -147,10 +145,12 @@ docker compose up --build
 
 Open `http://127.0.0.1:5173`. The initial import can take a short time; wait
 until the `seed` service exits successfully and `web` is healthy. The default
-ports are `5173` (Workbench), `8000` (API), `7476` (Neo4j HTTP) and `7688`
+ports are `5173` (Workbench), `8000` (API), `7476` (Neo4j HTTP) and `7690`
 (Neo4j Bolt), deliberately avoiding the ports used by the other local Neo4j
-project. The local Docker password defaults to `foodgraph-local`; override it
-only for this stack with `FOODGRAPH_NEO4J_PASSWORD`.
+project. The localhost-only Docker demo account is `admin` / `admin`; normal
+accounts still require an email address and a password of at least 10
+characters. The local Docker password defaults to `foodgraph-local`; override
+it only for this stack with `FOODGRAPH_NEO4J_PASSWORD`.
 
 ```bash
 # Check the complete stack without reading container logs for secrets.
@@ -166,7 +166,7 @@ The frontend baseline is pinned in `.nvmrc` (Node 22.22.3) and the lockfile.
 To rehearse a complete model outage without changing the notebook, execute it with
 `FOODGRAPH_OFFLINE=1`; the exact-question vector and reviewed Cypher are loaded
 from fixture-bound committed fallbacks. `FOODGRAPH_QUERY_MODEL` defaults to the
-fast course model `gemma3:4b` for Text2Cypher. The live Evidence Agent uses
+fast course model `gemma4:4b` for Text2Cypher. The live Evidence Agent uses
 `FOODGRAPH_AGENT_MODEL` when set and otherwise the tool-capable `LLM_MODEL`
 configured by the course endpoint. In the current local setup that is
 `gemma4:31b-it-q8_0`; it is slower than the query model because it is larger and
@@ -181,8 +181,8 @@ python scripts/preflight.py --include-notebook
 ```
 
 The competition benchmark can also be regenerated independently with
-`python scripts/run_competition_evaluation.py`. It always writes the report;
-with the current 30/32 live score it intentionally exits non-zero.
+`python scripts/run_competition_evaluation.py`. It always writes the report and
+exits zero only when all 32 gates pass.
 
 ## Project documentation
 

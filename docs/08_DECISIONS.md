@@ -39,7 +39,7 @@
 ## D-007 - Narrow Text2Cypher execution
 
 - **Status:** accepted
-- **Decision:** use `gemma3:4b` to produce a strict JSON intent/slot plan, normalize and validate those slots, compile an allowlisted Cypher shape, print it, require a literal `LIMIT`, run `EXPLAIN`, then execute through a read transaction. Retain the narrow direct generator as a compatibility fallback and the fixture-bound reviewed query only for the exact canonical question.
+- **Decision:** use `gemma4:4b` to produce a strict JSON intent/slot plan, normalize and validate those slots, compile an allowlisted Cypher shape, print it, require a literal `LIMIT`, run `EXPLAIN`, then execute through a read transaction. Retain the narrow direct generator as a compatibility fallback and the fixture-bound reviewed query only for the exact canonical question.
 - **Reason:** schema-guided compilation preserves natural-language interpretation while preventing a small model from inventing properties, relationship directions or SQL clauses. Visible rejection and the labeled reviewed fallback remain available without treating generated code as trusted.
 
 ## D-008 - Initial integration delivery
@@ -93,7 +93,7 @@
 ## D-015 - Fast model defaults and honest evaluation
 
 - **Status:** accepted
-- **Decision:** use `gemma3:4b` by default for fast schema-guided Text2Cypher planning. The live Evidence Agent uses `FOODGRAPH_AGENT_MODEL` when set and otherwise the tool-capable `LLM_MODEL`; the current endpoint rejects `gemma3:4b` tool calls. Keep live evaluation separate from deterministic preflight and publish its failures.
+- **Decision:** use `gemma4:4b` by default for fast schema-guided Text2Cypher planning, matching the reproduced evaluator v4 benchmark. The live Evidence Agent uses `FOODGRAPH_AGENT_MODEL` when set and otherwise the tool-capable `LLM_MODEL`. Keep live evaluation separate from deterministic preflight and publish its failures.
 - **Reason:** a coding-focused MoE model reached the same 10/10 structured score but needed minutes for ten cases; the 4B planner completed them in about 12 seconds. A responsive demo needs a bounded fast default, while academic reporting must not turn reviewed fallbacks or oracle Cypher into fake model accuracy.
 
 ## D-016 - Voice provider isolated behind backend proxies
@@ -151,3 +151,16 @@
 - **Reason:** a separate database would weaken the demonstrable cross-source
   traversal. The small 130-product/320-recipe fixture supports transparent
   ranker/matcher calibration, not defensible embedding-model fine-tuning.
+
+## D-023 - Explicit ingredient-taxonomy extensions
+
+- **Status:** accepted
+- **Decision:** resolve remaining recipe vocabulary through a committed,
+  recipe-scoped subset of the official Open Food Facts ingredient taxonomy.
+  Model it as `IngredientTaxon` and `MATCHES_OFF_TAXON`, visibly marked as an
+  extension and kept separate from product-backed `Ingredient` /
+  `MATCHES_FOODGRAPH_INGREDIENT`. Ancestors are traversal-only. Extensions
+  create no product candidates, `CONTAINS`, facts or product provenance claims.
+- **Reason:** the 130-product fixture cannot contain the full recipe vocabulary.
+  A separate provenance-bound taxonomy raises queryability without falsely
+  presenting upstream vocabulary definitions as observations in local products.

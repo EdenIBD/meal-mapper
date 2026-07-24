@@ -14,11 +14,11 @@ from foodgraph.agent_tools import TOOL_SCHEMAS, FoodGraphTools
 from foodgraph.audit import fetch_allergen_evidence
 from foodgraph.evidence import RunContract
 from foodgraph.query import execute_readonly_cypher, validate_cypher
-from foodgraph.retrieval import LEXICAL_BOOST, build_lexical_query, validate_embedding
+from foodgraph.retrieval import retrieve_hybrid_rows, validate_embedding
 
 
 BENCHMARK_VERSION = 1
-EVALUATOR_VERSION = 2
+EVALUATOR_VERSION = 4
 EXPECTED_CASE_COUNT = 32
 
 
@@ -111,57 +111,50 @@ def _run_retrieval_case(
             "category_tag": case["category_tag"],
             "anchor_in_vector": None,
             "anchor_in_graph": None,
+            "anchor_vector_rank": None,
+            "anchor_vector_score": None,
+            "anchor_hybrid_rank": None,
+            "anchor_semantic_score": None,
+            "anchor_lexical_score": None,
+            "anchor_combined_score": None,
             "vector_result_count": 0,
             "graph_result_count": 0,
             "vector_constraint_precision": 0.0,
             "graph_constraint_precision": 0.0,
             "graph_source_coverage": 0.0,
         }
-    parameters = {
-        "embedding": embedding,
-        "lexical_query": build_lexical_query(str(case["question"])),
-        "lexical_boost": LEXICAL_BOOST,
-        "category_tag": case["category_tag"],
-        "top_k": int(case.get("top_k", 10)),
-        "candidate_depth": min(100, int(case.get("top_k", 10)) * 3),
-    }
-    vector_rows = _records(
+    top_k = int(case.get("top_k", 10))
+    candidate_depth = min(100, max(top_k * 3, top_k))
+    vector_diagnostic_rows = _records(
         driver,
         """
 MATCH (p:Product)
-  SEARCH p IN (VECTOR INDEX product_embedding FOR $embedding LIMIT $top_k) SCORE AS score
+  SEARCH p IN (VECTOR INDEX product_embedding FOR $embedding LIMIT $candidate_depth) SCORE AS score
 RETURN p.code AS code, score,
        EXISTS { MATCH (p)-[:IN_CATEGORY]->(:Category {tag: $category_tag}) }
        AS constraint_match
 ORDER BY score DESC, code
 """.strip(),
         database=database,
-        **parameters,
+        embedding=embedding,
+        candidate_depth=candidate_depth,
+        category_tag=case["category_tag"],
     )
-    graph_rows = _records(
+    vector_rows = vector_diagnostic_rows[:top_k]
+    hybrid_diagnostic_rows = retrieve_hybrid_rows(
         driver,
-        """
-CALL () {
-  MATCH (p:Product)
-    SEARCH p IN (VECTOR INDEX product_embedding FOR $embedding LIMIT $candidate_depth) SCORE AS semantic_score
-  RETURN p, semantic_score, 0.0 AS lexical_score
-  UNION
-  CALL db.index.fulltext.queryNodes('product_lexical', $lexical_query, {limit: $candidate_depth})
-  YIELD node, score
-  RETURN node AS p, 0.0 AS semantic_score, score AS lexical_score
-}
-WITH p, max(semantic_score) AS semantic_score, max(lexical_score) AS lexical_score
-WITH p, semantic_score + $lexical_boost *
-  CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END AS score
-MATCH (p)-[:IN_CATEGORY]->(:Category {tag: $category_tag})
-OPTIONAL MATCH (p)-[:HAS_FACT]->(:Fact)-[:OBSERVED_IN]->(s:Source)
-RETURN p.code AS code, score, count(DISTINCT s) > 0 AS has_source
-ORDER BY score DESC, code
-LIMIT $top_k
-""".strip(),
+        question=str(case["question"]),
+        query_embedding=embedding,
         database=database,
-        **parameters,
+        preferred_category_tags=[str(case["category_tag"])],
+        candidate_count=candidate_depth,
+        # Keep one result slot available for graph/lexical discovery instead of
+        # allowing the vector entry set to monopolize the complete hybrid top-k.
+        vector_limit=max(1, top_k - 1),
+        result_limit=candidate_depth,
+        prefer_vector_entry=True,
     )
+    graph_rows = hybrid_diagnostic_rows[:top_k]
     vector_precision = (
         sum(bool(row["constraint_match"]) for row in vector_rows) / len(vector_rows)
         if vector_rows
@@ -175,6 +168,22 @@ LIMIT $top_k
     )
     anchor_in_vector = case["anchor_code"] in {row["code"] for row in vector_rows}
     anchor_in_graph = case["anchor_code"] in {row["code"] for row in graph_rows}
+    vector_anchor = next(
+        (
+            (rank, row)
+            for rank, row in enumerate(vector_diagnostic_rows, start=1)
+            if row["code"] == case["anchor_code"]
+        ),
+        None,
+    )
+    hybrid_anchor = next(
+        (
+            (rank, row)
+            for rank, row in enumerate(hybrid_diagnostic_rows, start=1)
+            if row["code"] == case["anchor_code"]
+        ),
+        None,
+    )
     failure_reasons = []
     if not graph_rows:
         failure_reasons.append("no_graph_results")
@@ -192,6 +201,24 @@ LIMIT $top_k
         "anchor_in_vector": anchor_in_vector,
         "anchor_in_hybrid": anchor_in_graph,
         "anchor_in_graph": anchor_in_graph,
+        "anchor_vector_rank": vector_anchor[0] if vector_anchor else None,
+        "anchor_vector_score": (
+            round(float(vector_anchor[1]["score"]), 6) if vector_anchor else None
+        ),
+        "anchor_hybrid_rank": hybrid_anchor[0] if hybrid_anchor else None,
+        "anchor_semantic_score": (
+            round(float(hybrid_anchor[1]["semantic_score"]), 6)
+            if hybrid_anchor
+            else None
+        ),
+        "anchor_lexical_score": (
+            round(float(hybrid_anchor[1]["lexical_score"]), 6)
+            if hybrid_anchor
+            else None
+        ),
+        "anchor_combined_score": (
+            round(float(hybrid_anchor[1]["score"]), 6) if hybrid_anchor else None
+        ),
         "vector_result_count": len(vector_rows),
         "graph_result_count": len(graph_rows),
         "vector_constraint_precision": round(vector_precision, 4),
@@ -461,8 +488,9 @@ def render_markdown_report(
         "The comparison measures declared-category constraint satisfaction and "
         "source coverage, not general retrieval superiority. The entry set fuses "
         "question-vector and product full-text candidates; the reviewed anchor is "
-        "used only to measure recall. Graph constraints are applied before "
-        "source-backed facts are attached."
+        "used only to measure recall. The requested category participates in "
+        "candidate generation and final filtering before source-backed facts "
+        "are attached."
         if hybrid_evaluator
         else "The comparison measures declared-category constraint satisfaction "
         "and source coverage, not general semantic superiority. Each vector is "
@@ -481,6 +509,35 @@ def render_markdown_report(
             f"| Mean source coverage | not retrieved | {retrieval['mean_graph_source_coverage']:.3f} |",
             "",
             comparison_note,
+            "",
+            "### Retrieval anchor diagnostics",
+            "",
+            "| ID | Vector rank | Vector score | Hybrid rank | Semantic | Lexical | Combined |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for case in result["cases"]:
+        if case["kind"] != "retrieval":
+            continue
+        values = [
+            case.get("anchor_vector_rank"),
+            case.get("anchor_vector_score"),
+            case.get("anchor_hybrid_rank"),
+            case.get("anchor_semantic_score"),
+            case.get("anchor_lexical_score"),
+            case.get("anchor_combined_score"),
+        ]
+        rendered = [
+            "not in diagnostic depth"
+            if value is None and index in {0, 2}
+            else "n/a"
+            if value is None
+            else str(value)
+            for index, value in enumerate(values)
+        ]
+        lines.append(f"| {case['id']} | " + " | ".join(rendered) + " |")
+    lines.extend(
+        [
             "",
             "## Case results",
             "",

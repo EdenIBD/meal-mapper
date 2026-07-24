@@ -257,6 +257,9 @@ def build_runtime_tools(
     allergen_tags = sorted(
         {str(tag) for product in products for tag in product["allergens_tags"]}
     )
+    category_tags = sorted(
+        {str(tag) for product in products for tag in product["categories_tags"]}
+    )
 
     def offline_embedding(_question: str) -> Sequence[float]:
         raise ConnectionError("replay mode uses the committed query embedding")
@@ -286,6 +289,7 @@ def build_runtime_tools(
             query_embedding=vector,
             database=database,
             available_allergen_tags=allergen_tags,
+            available_category_tags=category_tags,
         )
 
     def query(cypher: str) -> Mapping[str, Any]:

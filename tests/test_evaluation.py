@@ -85,11 +85,14 @@ class CompetitionEvaluationTests(unittest.TestCase):
         )
 
     def test_retrieval_uses_the_natural_language_question_embedding(self) -> None:
-        question = "Retrieve products semantically related to oat flakes."
+        question = (
+            "Retrieve products semantically related to a soy drink and enforce "
+            "the dairy-substitute category."
+        )
         case = {
             "question": question,
-            "anchor_code": "20003166",
-            "category_tag": "en:breakfast-cereals",
+            "anchor_code": "3245411157944",
+            "category_tag": "en:dairy-substitutes",
             "top_k": 10,
         }
         embedded = []
@@ -98,19 +101,30 @@ class CompetitionEvaluationTests(unittest.TestCase):
             embedded.append(value)
             return [0.33] * 768
 
-        with patch(
-            "foodgraph.evaluation._records",
-            side_effect=[
-                [
+        with (
+            patch(
+                "foodgraph.evaluation._records",
+                return_value=[
                     {
-                        "code": "20003166",
+                        "code": "3245411157944",
                         "score": 0.9,
                         "constraint_match": True,
                     }
                 ],
-                [{"code": "20003166", "score": 0.9, "has_source": True}],
-            ],
-        ) as records:
+            ) as records,
+            patch(
+                "foodgraph.evaluation.retrieve_hybrid_rows",
+                return_value=[
+                    {
+                        "code": "3245411157944",
+                        "score": 0.95,
+                        "semantic_score": 0.9,
+                        "lexical_score": 0.2,
+                        "has_source": True,
+                    }
+                ],
+            ) as hybrid,
+        ):
             result = _run_retrieval_case(
                 object(),
                 case,
@@ -122,10 +136,20 @@ class CompetitionEvaluationTests(unittest.TestCase):
         self.assertEqual(result["failure_reasons"], [])
         self.assertTrue(result["anchor_in_vector"])
         self.assertTrue(result["anchor_in_graph"])
+        self.assertEqual(result["anchor_vector_rank"], 1)
+        self.assertEqual(result["anchor_hybrid_rank"], 1)
+        self.assertEqual(result["anchor_semantic_score"], 0.9)
+        self.assertEqual(result["anchor_lexical_score"], 0.2)
+        self.assertEqual(result["anchor_combined_score"], 0.95)
         self.assertEqual(embedded, [question])
-        self.assertEqual(records.call_count, 2)
-        self.assertEqual(records.call_args_list[0].kwargs["embedding"][0], 0.33)
-        self.assertNotIn("code", records.call_args_list[0].kwargs)
+        self.assertEqual(records.call_count, 1)
+        self.assertEqual(records.call_args.kwargs["embedding"][0], 0.33)
+        self.assertEqual(hybrid.call_count, 1)
+        self.assertEqual(
+            hybrid.call_args.kwargs["preferred_category_tags"],
+            ["en:dairy-substitutes"],
+        )
+        self.assertTrue(hybrid.call_args.kwargs["prefer_vector_entry"])
 
     def test_retrieval_fails_when_anchor_does_not_survive_graph_constraints(
         self,
@@ -136,18 +160,29 @@ class CompetitionEvaluationTests(unittest.TestCase):
             "category_tag": "en:breakfast-cereals",
             "top_k": 10,
         }
-        with patch(
-            "foodgraph.evaluation._records",
-            side_effect=[
-                [
+        with (
+            patch(
+                "foodgraph.evaluation._records",
+                return_value=[
                     {
                         "code": "20003166",
                         "score": 0.9,
                         "constraint_match": False,
                     }
                 ],
-                [{"code": "other", "score": 0.8, "has_source": True}],
-            ],
+            ),
+            patch(
+                "foodgraph.evaluation.retrieve_hybrid_rows",
+                return_value=[
+                    {
+                        "code": "other",
+                        "score": 0.8,
+                        "semantic_score": 0.8,
+                        "lexical_score": 0.0,
+                        "has_source": True,
+                    }
+                ],
+            ),
         ):
             result = _run_retrieval_case(
                 object(),

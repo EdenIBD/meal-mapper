@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -14,7 +15,7 @@ const products = await readJson(path.join(repoDir, "data/fixtures/products.json"
 const index = await readFile(path.join(presentationDir, "src/index.html"), "utf8");
 const styles = await readFile(path.join(presentationDir, "src/styles.css"), "utf8");
 const controller = await readFile(path.join(presentationDir, "src/presentation-controller.js"), "utf8");
-const sceneWorld = await readFile(path.join(presentationDir, "src/scene-world.js"), "utf8");
+const scenePlateController = await readFile(path.join(presentationDir, "src/scene-plate-controller.js"), "utf8");
 const graph2d = await readFile(path.join(presentationDir, "src/graph-2d.js"), "utf8");
 
 assert.equal(snapshot.snapshot.id, manifest.snapshot_id, "Presentation snapshot ID must match the committed manifest");
@@ -65,6 +66,13 @@ assert(index.includes("prefers-reduced-motion") || styles.includes("prefers-redu
 assert(index.includes("voice-replay-button") && index.includes("voice-text-input"), "Voice chapter needs recorded and text fallback controls");
 assert(index.includes("Runtime mode: validated snapshot"), "The compact runtime control must keep an accessible name");
 assert(index.includes('id="chapter-query"'), "The visible chapter query must remain scenario-addressable");
+assert.equal(
+  (index.match(/data-scene-plate="\d"/g) ?? []).length,
+  10,
+  "The cinematic journey must expose ten scene plates",
+);
+assert(scenePlateController.includes('addEventListener("error"'), "Scene assets must fall back safely when an image cannot load");
+const sceneDigests = new Set();
 for (let chapter = 0; chapter < 10; chapter += 1) {
   assert(
     new RegExp(`^\\s{2}${chapter}: \\{`, "m").test(controller),
@@ -87,22 +95,40 @@ for (let chapter = 0; chapter < 10; chapter += 1) {
     publicFallback,
     `${fallbackName} must be copied byte-for-byte into dist`,
   );
+
+  const sceneNames = [
+    "01-opening.png",
+    "02-trust-gap.png",
+    "03-evidence-model.png",
+    "04-discovery.png",
+    "05-text2cypher.png",
+    "06-agent.png",
+    "07-recipe.png",
+    "08-local-first.png",
+    "09-voice.png",
+    "10-closing.png",
+  ];
+  const sceneName = sceneNames[chapter];
+  assert(index.includes(`./scenes/${sceneName}`), `${sceneName} must be wired to chapter ${chapter + 1}`);
+  const publicScene = await readFile(path.join(presentationDir, "public/scenes", sceneName));
+  assert.deepEqual(
+    [...publicScene.subarray(0, 8)],
+    [137, 80, 78, 71, 13, 10, 26, 10],
+    `${sceneName} must contain real PNG bytes`,
+  );
+  assert(publicScene.length > 500_000, `${sceneName} must contain a production scene image`);
+  sceneDigests.add(createHash("sha256").update(publicScene).digest("hex"));
+  assert.deepEqual(
+    await readFile(path.join(presentationDir, "dist/scenes", sceneName)),
+    publicScene,
+    `${sceneName} must be copied byte-for-byte into dist`,
+  );
 }
+assert.equal(sceneDigests.size, 10, "Every chapter must use a distinct cinematic scene");
 assert(
   /const chapterStates = \[[\s\S]+const state = chapterStates\[chapter\]/.test(graph2d),
   "The 2D fallback must define and select chapter-specific states",
 );
-const roomCenters = sceneWorld.match(/export const ROOM_CENTERS = Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]
-  .split(",")
-  .map((value) => value.trim())
-  .filter(Boolean);
-const cameraStops = sceneWorld.match(/export const CAMERA_STOPS = Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]
-  .match(/\{ camera:/g);
-const roomBuilders = sceneWorld.match(/const rooms = \[([\s\S]*?)\];/)?.[1]
-  .match(/build[A-Z]\w+\(materials\)/g);
-assert.equal(roomCenters?.length, 10, "The immersive world must expose ten room centers");
-assert.equal(cameraStops?.length, 10, "The immersive journey must expose ten camera stops");
-assert.equal(roomBuilders?.length, 10, "The immersive world must build ten distinct room groups");
 assert(controller.includes('fetch("/api/meta"'), "Local live mode must probe the repository's metadata endpoint");
 assert(controller.includes('payload.database !== "foodgraph"'), "Local live mode must require the foodgraph database");
 assert(controller.includes("payload.fixture?.snapshot_id !== this.data.snapshot.id"), "Local live mode must require the active reviewed snapshot");
@@ -130,5 +156,5 @@ console.log(`- snapshot: ${snapshot.snapshot.id}`);
 console.log(`- product: ${snapshot.product.name} (${snapshot.product.code})`);
 console.log(`- scenarios: ${snapshot.questions.length}`);
 console.log("- chapters: 10");
-console.log("- immersive spaces: 10");
+console.log("- cinematic scenes: 10 distinct local PNGs");
 console.log("- fallbacks: 10 chapter-specific rendered rooms + 2D + text");

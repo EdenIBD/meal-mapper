@@ -51,8 +51,8 @@ and executes the notebook offline. It does not reset/import the database or run
 the non-deterministic live-model benchmark unless
 `--include-live-evaluation` is supplied.
 
-Run the measured benchmark separately when its non-zero `30/32` exit is
-acceptable and the report needs regeneration:
+Run the measured benchmark separately when the report needs regeneration; it
+exits zero only when all 32 gates pass:
 
 ```bash
 python scripts/run_competition_evaluation.py

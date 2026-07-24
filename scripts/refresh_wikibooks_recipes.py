@@ -24,7 +24,7 @@ from typing import Any
 API_URL = "https://en.wikibooks.org/w/api.php"
 SOURCE_URL = "https://en.wikibooks.org/wiki/Cookbook"
 LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
-EXTRACTOR_VERSION = 3
+EXTRACTOR_VERSION = 4
 DEFAULT_USER_AGENT = (
     "FoodGraphCourseDemo/0.1 "
     "(educational local snapshot; "
@@ -45,22 +45,44 @@ QUANTITY_PREFIX = re.compile(
 )
 NON_INGREDIENT_LINKS = {
     "baking",
+    "beat",
     "boiling",
+    "centimetre (cm)",
+    "chiffonade",
+    "chop",
     "chopping",
     "cookbook",
+    "cube",
     "cup",
+    "deep fat frying",
+    "dice",
     "each",
     "frying",
+    "g",
+    "garnish",
     "gram",
+    "grater",
     "grating",
+    "inch",
+    "julienne",
     "kilogram",
+    "knife skills",
     "liter",
     "milliliter",
+    "mince",
+    "mincing",
     "mixing",
+    "ml",
     "ounce",
+    "pinch",
     "pound",
+    "puréeing",
+    "roasting",
+    "sifting",
     "slicing",
+    "soaking beans",
     "tablespoon",
+    "tbsp",
     "teaspoon",
 }
 DIET_RULES = {
@@ -265,6 +287,41 @@ def extract_recipe(page: dict[str, Any]) -> tuple[dict[str, Any] | None, str | N
     }, None
 
 
+def reparse_existing_snapshot(output_directory: Path) -> dict[str, Any]:
+    """Rebuild normalized ingredient names from the committed raw source lines."""
+
+    export_path = output_directory / "wikibooks-recipes.json"
+    manifest_path = output_directory / "manifest.json"
+    export = json.loads(export_path.read_text(encoding="utf-8"))
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for recipe in export["recipes"]:
+        ingredients: list[str] = []
+        seen: set[str] = set()
+        for line in recipe["raw_ingredient_lines"]:
+            name = ingredient_name(line)
+            if name and name not in seen:
+                seen.add(name)
+                ingredients.append(name)
+        if len(ingredients) < 2:
+            raise RuntimeError(
+                f"recipe {recipe.get('page_id')} has fewer than two ingredients after reparsing"
+            )
+        recipe["ingredients"] = ingredients
+    export["source"]["extractor_version"] = EXTRACTOR_VERSION
+    export_bytes = canonical_bytes(export)
+    manifest["artifact"].update(
+        {
+            "byte_count": len(export_bytes),
+            "recipe_count": len(export["recipes"]),
+            "sha256": hashlib.sha256(export_bytes).hexdigest(),
+        }
+    )
+    manifest["extractor_version"] = EXTRACTOR_VERSION
+    export_path.write_bytes(export_bytes)
+    manifest_path.write_bytes(canonical_bytes(manifest))
+    return manifest
+
+
 def fetch_pages(
     members: list[dict[str, Any]], *, user_agent: str
 ) -> list[dict[str, Any]]:
@@ -313,11 +370,24 @@ def main() -> int:
         default=Path("data/recipe_network"),
     )
     parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT)
+    parser.add_argument(
+        "--reparse-existing",
+        action="store_true",
+        help="rebuild normalized names from the committed raw lines without network access",
+    )
     args = parser.parse_args()
     if not 200 <= args.count <= 1_000:
         parser.error("--count must be between 200 and 1000")
     if args.candidates < args.count:
         parser.error("--candidates must be at least --count")
+    if args.reparse_existing:
+        manifest = reparse_existing_snapshot(args.output_directory)
+        print(
+            "Wikibooks snapshot reparsed offline: "
+            f"recipes={manifest['artifact']['recipe_count']} "
+            f"sha256={manifest['artifact']['sha256']}"
+        )
+        return 0
 
     retrieved_at = utc_now()
     members = category_members(user_agent=args.user_agent)

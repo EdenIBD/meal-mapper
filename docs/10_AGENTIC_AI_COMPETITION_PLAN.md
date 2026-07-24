@@ -73,12 +73,13 @@ The fixture-bound benchmark has 32 reviewed cases:
 | Retrieval comparison | 5 | vector entry set versus graph-constrained evidence set |
 | Agent replay | 2 | tool order, repair and deterministic Evidence Record |
 
-The current honest live-model run is 30/32. Unsafe queries, exact provenance
-audits and committed agent replays pass 17/17; retrieval passes 3/5; the
-schema-guided 4B Text2Cypher planner passes 10/10 exact semantic cases. On five reviewed category
-anchors, mean declared-category precision changes from 0.920 in the vector-only
-entry set to 1.000 after graph constraints; source coverage is 1.000. This is
-not a claim of general semantic superiority: the fixture is curated and small.
+The current honest live-model run is 32/32. Unsafe queries, exact provenance
+audits and committed agent replays pass 17/17; hybrid retrieval passes 5/5; the
+schema-guided 4B Text2Cypher planner passes 10/10 exact semantic cases. On five
+reviewed category anchors, mean declared-category precision changes from 0.860
+in the vector-only entry set to 1.000 after hybrid candidate fusion and graph
+constraints; source coverage is 1.000. This is not a claim of general semantic
+superiority: the fixture is curated and small.
 
 ## Explicit boundaries
 

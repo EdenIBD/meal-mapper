@@ -2,7 +2,6 @@ import {
   ArrowRight,
   Braces,
   Database,
-  History,
   LoaderCircle,
   Menu,
   RotateCcw,
@@ -28,6 +27,7 @@ import {
   useVoiceSession,
   VoiceSessionBar,
 } from "./components/VoiceConversation";
+import type { VoiceChatMessage } from "./components/VoiceConversation";
 import {
   ConversationWorkspace,
   DataSourcesPage,
@@ -47,6 +47,15 @@ import {
 } from "./conversationMode";
 import { queryGeneratorUnavailable } from "./queryState";
 import { parseVoiceCommand } from "./voiceCommands";
+import {
+  isRecipeRequest,
+  searchFoodGraphRecipes,
+  toRecipeSuggestionResult,
+} from "./recipeAssistant";
+import type {
+  RecipeSuggestion,
+  RecipeSuggestionResult,
+} from "./recipeAssistant";
 import type {
   ActivityItem,
   AgentResponse,
@@ -56,6 +65,7 @@ import type {
   EvaluationResponse,
   EvidenceItem,
   ExplorerEntityType,
+  ExplorerProductsResponse,
   MetaResponse,
   NeighborhoodResponse,
   PageId,
@@ -65,6 +75,7 @@ import type {
   SearchResponse,
   UiError,
   LocalUser,
+  ExternalRecipeItem,
 } from "./types";
 
 const fallbackQuestions: QuestionSet = {
@@ -77,6 +88,33 @@ const fallbackQuestions: QuestionSet = {
   audit_code: "16256163",
   audit_allergen: "en:milk",
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isSearchSnapshot(value: unknown): value is SearchResponse {
+  return isRecord(value) && typeof value.answer === "string" && Array.isArray(value.candidates);
+}
+
+function isExplorerSnapshot(value: unknown): value is ExplorerProductsResponse {
+  return isRecord(value) && Array.isArray(value.results) &&
+    typeof value.total === "number" &&
+    ["product", "brand", "ingredient", "allergen"].includes(String(value.entity_type));
+}
+
+function isQuerySnapshot(value: unknown): value is QueryResponse {
+  return isRecord(value) && isRecord(value.validation) && Array.isArray(value.rows);
+}
+
+function isAuditSnapshot(value: unknown): value is AuditResponse {
+  return isRecord(value) && (value.status === "verified" || value.status === "withheld") &&
+    isRecord(value.target);
+}
+
+function isAgentSnapshot(value: unknown): value is AgentResponse {
+  return isRecord(value) && typeof value.content === "string";
+}
 
 const interactivePages: PageId[] = ["ask", "query", "audit"];
 
@@ -290,7 +328,6 @@ export function App() {
   const questionRevision = useRef(0);
   const sceneRef = useRef<Scene>(initialScene);
   const conversationEvidenceTriggerRef = useRef<HTMLElement | null>(null);
-  const historyTriggerRef = useRef<HTMLButtonElement>(null);
   const [meta, setMeta] = useState<MetaResponse>();
   const [localUser, setLocalUser] = useState<LocalUser | null>();
   const [questions, setQuestions] = useState<QuestionSet>(fallbackQuestions);
@@ -306,13 +343,22 @@ export function App() {
     id: string;
     query: string;
     entityType: ExplorerEntityType;
+    snapshot?: ExplorerProductsResponse;
+    failure?: string;
   }>();
+  const [recipeHistoryItem, setRecipeHistoryItem] = useState<ActivityItem>();
   const [search, setSearch] = useState<SearchResponse>();
   const [query, setQuery] = useState<QueryResponse>();
   const [audit, setAudit] = useState<AuditResponse>();
   const [agent, setAgent] = useState<AgentResponse>();
   const [conversation, setConversation] = useState<ConversationResponse>();
+  const [conversationHistoryFocus, setConversationHistoryFocus] = useState<number>();
+  const [voiceMessages, setVoiceMessages] = useState<VoiceChatMessage[]>([]);
   const [voiceRecipeIntent, setVoiceRecipeIntent] = useState("");
+  const [recipeSuggestions, setRecipeSuggestions] =
+    useState<RecipeSuggestionResult>();
+  const [recipeStudioSelection, setRecipeStudioSelection] =
+    useState<ExternalRecipeItem>();
   const [evaluation, setEvaluation] = useState<EvaluationResponse>();
   const [evaluationState, setEvaluationState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [neighborhood, setNeighborhood] = useState<NeighborhoodResponse>();
@@ -364,11 +410,19 @@ export function App() {
     (scene !== "agent" || conversation?.can_continue !== false);
   const showComposer = interactivePages.includes(page);
   const voice = useVoiceSession({
-    configured: Boolean(meta?.voice?.realtime_stt_configured),
+    configured: Boolean(meta?.voice?.agent_configured),
     ttsConfigured: Boolean(meta?.voice?.tts_configured),
     disabled: !localUser,
     onSubmit: runPrivateVoiceTurn,
     onCommand: handleVoiceCommand,
+    onMessage: (message) => {
+      if (message.role === "user") setRecipeSuggestions(undefined);
+      setVoiceMessages((current) => {
+        if (current.some((item) => item.id === message.id)) return current;
+        return [...current, message];
+      });
+    },
+    onRecipeResults: setRecipeSuggestions,
   });
 
   useEffect(() => {
@@ -523,61 +577,200 @@ export function App() {
     }
   }
 
-  function closeHistory() {
-    setHistoryOpen(false);
-    window.requestAnimationFrame(() => historyTriggerRef.current?.focus());
+  function openHistory() {
+    setMobileNavigationOpen(false);
+    setHistoryOpen(true);
   }
 
-  function useHistoryItem(item: ActivityItem) {
+  function closeHistory() {
+    setHistoryOpen(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById("workspace-history-trigger")?.focus();
+    });
+  }
+
+  async function useHistoryItem(item: ActivityItem) {
     if (pendingRef.current) return;
     closeHistory();
-    if (item.kind === "explorer") {
-      const entityType = item.context.entity_type;
+    let restoredItem = item;
+    if (item.has_snapshot) {
+      const requestId = ++activeRequest.current;
+      pendingRef.current = true;
+      setPending(true);
+      try {
+        restoredItem = await api.activityItem(item.id);
+        if (requestId !== activeRequest.current) return;
+      } catch (cause) {
+        if (requestId !== activeRequest.current) return;
+        setError({
+          title: "History item unavailable",
+          message: cause instanceof Error
+            ? cause.message
+            : "FoodGraph could not load this saved result.",
+        });
+        return;
+      } finally {
+        if (requestId === activeRequest.current) {
+          pendingRef.current = false;
+          setPending(false);
+        }
+      }
+    }
+    const snapshot = restoredItem.snapshot?.version === 1 &&
+      restoredItem.snapshot.kind === restoredItem.kind
+      ? restoredItem.snapshot
+      : undefined;
+    const invalidSnapshot = Boolean(restoredItem.has_snapshot && !snapshot);
+    const snapshotResult = snapshot?.status === "completed" &&
+      snapshot.result &&
+      typeof snapshot.result === "object"
+      ? snapshot.result
+      : undefined;
+    const legacyFailure = !restoredItem.has_snapshot &&
+      restoredItem.context.status === "failed"
+      ? restoredItem.summary
+      : undefined;
+    const snapshotError = snapshot?.status === "failed"
+      ? String(
+          isRecord(snapshot.result) && snapshot.result.error
+            ? snapshot.result.error
+            : restoredItem.summary,
+        )
+      : invalidSnapshot
+        ? "This saved result has an unsupported or invalid format."
+        : legacyFailure;
+    if (restoredItem.kind === "explorer") {
+      const entityType = restoredItem.context.entity_type;
+      const explorerSnapshot = isExplorerSnapshot(snapshotResult)
+        ? snapshotResult
+        : undefined;
       setExplorerHistoryRequest({
-        id: item.id,
-        query: item.prompt.startsWith("Browse ") ? "" : item.prompt,
+        id: restoredItem.id,
+        query: restoredItem.prompt.startsWith("Browse ") ? "" : restoredItem.prompt,
         entityType:
           entityType === "brand" ||
           entityType === "ingredient" ||
           entityType === "allergen"
             ? entityType
             : "product",
+        snapshot: explorerSnapshot,
+        failure:
+          snapshotError ||
+          (!restoredItem.has_snapshot
+            ? `Exact result unavailable for this legacy item. ${restoredItem.summary}`
+            : undefined) ||
+          (restoredItem.has_snapshot && !explorerSnapshot
+            ? "This saved Explorer result could not be read."
+            : undefined),
       });
       navigateToPage("graph");
       return;
     }
-    if (item.kind === "query") {
-      navigateToPage("query");
-      setQuery(undefined);
-      setQuestion(item.prompt);
-      setError(undefined);
-      return;
-    }
-    if (item.kind === "audit") {
-      navigateToPage("audit");
-      setAuditCode(String(item.context.code || item.prompt.split(" · ")[0] || ""));
-      setAuditAllergen(String(item.context.allergen || item.prompt.split(" · ")[1] || ""));
-      setAudit(undefined);
-      setError(undefined);
-      return;
-    }
-    if (item.kind === "agent" || item.kind === "voice") {
+    if (restoredItem.kind === "agent" || restoredItem.kind === "voice") {
       navigateToPage("conversations");
-      const sessionId = item.context.session_id;
-      if (typeof sessionId === "string" && sessionId) void loadConversation(sessionId);
-      else setQuestion(item.prompt === "voice playback" ? "" : item.prompt);
+      const sessionId = restoredItem.context.session_id;
+      const turnIndex = Number(restoredItem.context.turn_index);
+      setConversationHistoryFocus(
+        Number.isInteger(turnIndex) && turnIndex > 0 ? turnIndex : undefined,
+      );
+      if (!snapshotError && typeof sessionId === "string" && sessionId) {
+        const opened = await loadConversation(sessionId, {
+          question: restoredItem.prompt,
+          turnIndex:
+            Number.isInteger(turnIndex) && turnIndex > 0 ? turnIndex : undefined,
+        });
+        if (opened) return;
+      }
+      const savedContent = restoredItem.kind === "agent" && isAgentSnapshot(snapshotResult)
+        ? snapshotResult.content
+        : isRecord(snapshotResult) && typeof snapshotResult.content === "string"
+          ? snapshotResult.content
+          : "";
+      if (restoredItem.kind === "voice") {
+        setConversation(undefined);
+        setAgent(undefined);
+        setAudit(undefined);
+        setSelectedEvidence(undefined);
+        setQuestion("");
+        setError(undefined);
+        setVoiceMessages([{
+          id: `history-${restoredItem.id}`,
+          role: "agent",
+          message: snapshotError || savedContent || restoredItem.summary,
+          channel: "voice",
+        }]);
+      } else {
+        setConversation(undefined);
+        setAgent(undefined);
+        setAudit(undefined);
+        setQuestion("");
+        setError(undefined);
+        setVoiceMessages([
+          {
+            id: `history-user-${restoredItem.id}`,
+            role: "user",
+            message: restoredItem.prompt,
+            channel: "text",
+          },
+          {
+            id: `history-agent-${restoredItem.id}`,
+            role: "agent",
+            message: snapshotError || savedContent || restoredItem.summary,
+            channel: "text",
+          },
+        ]);
+      }
       return;
     }
-    if (item.kind === "recipe") {
+    if (restoredItem.kind === "recipe") {
+      setRecipeHistoryItem(restoredItem);
       navigateToPage("recipes");
       return;
     }
-    navigateToPage("ask");
-    setSearch(undefined);
-    setSelectedCode(undefined);
-    setSelectedEvidence(undefined);
-    setQuestion(item.prompt);
+    const auditCode = String(restoredItem.context.code || restoredItem.prompt.split(" · ")[0] || "");
+    const auditAllergen = String(restoredItem.context.allergen || restoredItem.prompt.split(" · ")[1] || "");
+    navigateToPage(restoredItem.kind === "query" ? "query" : restoredItem.kind === "audit" ? "audit" : "ask");
+    setQuestion(restoredItem.prompt);
     setError(undefined);
+    if (snapshotError) {
+      setError({
+        title: "Saved request failed",
+        message: snapshotError,
+      });
+      return;
+    }
+    if (!restoredItem.has_snapshot) {
+      setError({
+        title: "Legacy history item",
+        message: `Its exact result predates immutable snapshots and cannot be reconstructed safely. ${restoredItem.summary}`,
+      });
+      return;
+    }
+    if (snapshotResult) {
+      if (restoredItem.kind === "query" && isQuerySnapshot(snapshotResult)) {
+        setQuery(snapshotResult);
+      } else if (restoredItem.kind === "audit" && isAuditSnapshot(snapshotResult)) {
+        const restored = snapshotResult;
+        setAuditCode(auditCode);
+        setAuditAllergen(auditAllergen);
+        setAudit(restored);
+        if (restored.status === "verified") {
+          setSelectedCode(restored.target.code);
+          setSelectedEvidence(primaryEvidence(restored.candidate));
+        }
+      } else if (restoredItem.kind === "ground" && isSearchSnapshot(snapshotResult)) {
+        const restored = snapshotResult;
+        setSearch(restored);
+        setSelectedCode(restored.candidates[0]?.code);
+        setSelectedEvidence(primaryEvidence(restored.candidates[0]));
+      } else {
+        setError({
+          title: "History item unavailable",
+          message: "This saved result could not be read safely.",
+        });
+      }
+      return;
+    }
   }
 
   function resetScene() {
@@ -656,6 +849,9 @@ export function App() {
   function clearConversation() {
     if (pendingRef.current) return;
     setConversation(undefined);
+    setConversationHistoryFocus(undefined);
+    setVoiceMessages([]);
+    setRecipeSuggestions(undefined);
     setAgent(undefined);
     setAudit(undefined);
     setSelectedEvidence(undefined);
@@ -664,14 +860,27 @@ export function App() {
     setError(undefined);
   }
 
-  async function loadConversation(sessionId: string) {
-    if (pendingRef.current) return;
+  async function loadConversation(
+    sessionId: string,
+    historyTarget?: { question: string; turnIndex?: number },
+  ): Promise<boolean> {
+    if (pendingRef.current) return false;
+    if (!historyTarget) setConversationHistoryFocus(undefined);
     pendingRef.current = true;
     setPending(true);
     setError(undefined);
     let conversationOpened = false;
     try {
       const restored = await api.conversation(sessionId);
+      if (historyTarget) {
+        const matchedTurn = [...restored.turns]
+          .reverse()
+          .find((turn) => turn.question === historyTarget.question);
+        setConversationHistoryFocus(
+          historyTarget.turnIndex || matchedTurn?.index,
+        );
+      }
+      setVoiceMessages([]);
       setConversation(restored);
       setAgent(restored.latest);
       const restoredMode = effectiveAgentMode(
@@ -698,7 +907,7 @@ export function App() {
           "This older conversation could not be matched to the reviewed snapshot. Ask the question again to verify the product.",
         );
       }
-      const nextAudit = await api.audit(target.code, target.allergenTag);
+      const nextAudit = await api.audit(target.code, target.allergenTag, false);
       if (!auditMatchesCertifiedTarget(nextAudit, target)) {
         throw new Error(
           nextAudit.status === "withheld"
@@ -725,11 +934,60 @@ export function App() {
       pendingRef.current = false;
       setPending(false);
     }
+    return conversationOpened;
   }
 
   async function deleteConversation(sessionId: string) {
     await api.clearConversation(sessionId);
     if (conversation?.session_id === sessionId) clearConversation();
+  }
+
+  async function runConversationText(value: string) {
+    setRecipeSuggestions(undefined);
+    if (!isRecipeRequest(value)) return runCurrentScene(value, "text");
+    const requestId = Date.now();
+    setPending(true);
+    setError(undefined);
+    try {
+      const result = await searchFoodGraphRecipes({ query: value });
+      const suggestions = toRecipeSuggestionResult(result, value);
+      setVoiceMessages((current) => [
+        ...current,
+        {
+          id: `typed-recipe-user-${requestId}`,
+          role: "user",
+          message: value,
+          channel: "text",
+        },
+        {
+          id: `typed-recipe-agent-${requestId}`,
+          role: "agent",
+          message: suggestions.suggestions.length
+            ? `Am găsit ${suggestions.suggestions.length} opțiuni. Alege rețeta care îți place și o deschid complet în Recipe Studio.`
+            : "Nu am găsit încă o rețetă potrivită. Încearcă un ingredient mai scurt sau un alt stil.",
+          channel: "text",
+        },
+      ]);
+      setRecipeSuggestions(suggestions);
+      setQuestion("");
+    } catch (cause) {
+      setError({
+        title: "Recipe search unavailable",
+        message:
+          cause instanceof Error
+            ? cause.message
+            : "FoodGraph could not search the reviewed recipe catalog.",
+      });
+    } finally {
+      setPending(false);
+    }
+    return undefined;
+  }
+
+  function openRecipeSuggestion(suggestion: RecipeSuggestion) {
+    setVoiceRecipeIntent(suggestion.studioIntent || suggestion.title);
+    setRecipeStudioSelection(suggestion.externalRecipe);
+    navigateToPage("recipes");
   }
 
   async function runCurrentScene(
@@ -981,20 +1239,6 @@ export function App() {
           </button>
           <BrandMark />
         </div>
-        <div className="topbar-actions">
-          <button
-            ref={historyTriggerRef}
-            className="history-trigger"
-            type="button"
-            aria-label="Open workspace history"
-            aria-expanded={historyOpen}
-            disabled={pending}
-            onClick={() => setHistoryOpen(true)}
-          >
-            <History aria-hidden />
-            <span>History</span>
-          </button>
-        </div>
       </header>
 
       <div className="product-layout">
@@ -1008,6 +1252,8 @@ export function App() {
           onCloseMobile={() => setMobileNavigationOpen(false)}
           user={localUser}
           onOpenWorkspace={() => navigateToPage("library")}
+          historyOpen={historyOpen}
+          onOpenHistory={openHistory}
         />
 
         <main className="app-main" id="main-content" tabIndex={-1}>
@@ -1179,7 +1425,13 @@ export function App() {
           {page === "recipes" ? (
             <RecipeStudioPage
               voiceIntent={voiceRecipeIntent}
-              onVoiceIntentConsumed={() => setVoiceRecipeIntent("")}
+              initialExternalRecipe={recipeStudioSelection}
+              historyItem={recipeHistoryItem}
+              onHistoryItemConsumed={() => setRecipeHistoryItem(undefined)}
+              onVoiceIntentConsumed={() => {
+                setVoiceRecipeIntent("");
+                setRecipeStudioSelection(undefined);
+              }}
             />
           ) : null}
           {page === "library" ? (
@@ -1202,7 +1454,7 @@ export function App() {
                   turns={conversation?.turns || []}
                   pending={pending}
                   liveConfigured={Boolean(meta?.live_model_configured)}
-                  voiceConfigured={Boolean(meta?.voice?.realtime_stt_configured)}
+                  voiceConfigured={Boolean(meta?.voice?.agent_configured)}
                   ttsConfigured={Boolean(meta?.voice?.tts_configured)}
                   mode={agentMode}
                   canContinue={conversation?.can_continue ?? true}
@@ -1211,9 +1463,13 @@ export function App() {
                   error={error?.message}
                   evidenceReady={conversationEvidenceReady}
                   voice={voice}
+                  voiceMessages={voiceMessages}
+                  historyFocusTurn={conversationHistoryFocus}
+                  recipeSuggestions={recipeSuggestions}
+                  onSelectRecipe={openRecipeSuggestion}
                   onReset={clearConversation}
                   onQuestionChange={updateQuestion}
-                  onTextSubmit={(value) => runCurrentScene(value, "text")}
+                  onTextSubmit={runConversationText}
                   onShowEvidence={openConversationEvidence}
                   onLoadConversation={loadConversation}
                   onDeleteConversation={deleteConversation}
@@ -1319,7 +1575,7 @@ export function App() {
             <div className="global-call-dock">
               <VoiceSessionBar
                 voice={voice}
-                configured={Boolean(meta?.voice?.realtime_stt_configured)}
+                configured={Boolean(meta?.voice?.agent_configured)}
                 disabled={false}
                 onTypeInstead={() => navigateToPage("conversations")}
               />
