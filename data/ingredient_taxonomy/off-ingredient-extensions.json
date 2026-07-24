@@ -1,0 +1,2756 @@
+{
+  "binding": {
+    "matcher_version": "foodgraph-ingredient-matcher-v3",
+    "product_fixture_sha256": "e383affaf5f5f33343d1d5cf46a8434bb310fc0d95478857fdbff39a96e9cf8a",
+    "recipe_snapshot_sha256": "2de07a066276418f5cb747bc987b9240c67534ac586806a1ef4dbbbe9e58e7c0",
+    "selection_policy": "unique English taxonomy name/synonym or reviewed alias; target entries plus ancestor closure",
+    "taxonomy_resolved_concepts": 232,
+    "unmatched_concepts_considered": 430
+  },
+  "entries": [
+    {
+      "extension": true,
+      "name_en": "algae",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 76651,
+      "synonyms_en": [],
+      "tag": "en:algae"
+    },
+    {
+      "extension": true,
+      "name_en": "allspice",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60437,
+      "synonyms_en": [
+        "all spice",
+        "jamaica pepper",
+        "myrtle pepper"
+      ],
+      "tag": "en:allspice"
+    },
+    {
+      "extension": true,
+      "name_en": "anchovy",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 79664,
+      "synonyms_en": [
+        "anchovies"
+      ],
+      "tag": "en:anchovy"
+    },
+    {
+      "extension": true,
+      "name_en": "animal",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 9687,
+      "synonyms_en": [],
+      "tag": "en:animal"
+    },
+    {
+      "extension": true,
+      "name_en": "animal fat",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 14806,
+      "synonyms_en": [],
+      "tag": "en:animal-fat"
+    },
+    {
+      "extension": true,
+      "name_en": "aniseed",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 66588,
+      "synonyms_en": [
+        "anise"
+      ],
+      "tag": "en:aniseed"
+    },
+    {
+      "extension": true,
+      "name_en": "artichoke",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 54252,
+      "synonyms_en": [],
+      "tag": "en:artichoke"
+    },
+    {
+      "extension": true,
+      "name_en": "Artichoke heart",
+      "parents": [
+        "en:artichoke"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 54337,
+      "synonyms_en": [
+        "artichoke bottom"
+      ],
+      "tag": "en:artichoke-heart"
+    },
+    {
+      "extension": true,
+      "name_en": "asafoetida",
+      "parents": [
+        "en:tree-gum"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68680,
+      "synonyms_en": [
+        "hing"
+      ],
+      "tag": "en:asafoetida"
+    },
+    {
+      "extension": true,
+      "name_en": "asparagus",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 54367,
+      "synonyms_en": [
+        "asparagus spears"
+      ],
+      "tag": "en:asparagus"
+    },
+    {
+      "extension": true,
+      "name_en": "aubergine",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 58803,
+      "synonyms_en": [
+        "eggplant"
+      ],
+      "tag": "en:aubergine"
+    },
+    {
+      "extension": true,
+      "name_en": "avocado",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 58458,
+      "synonyms_en": [],
+      "tag": "en:avocado"
+    },
+    {
+      "extension": true,
+      "name_en": "bacon",
+      "parents": [
+        "en:pork-meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 12264,
+      "synonyms_en": [],
+      "tag": "en:bacon"
+    },
+    {
+      "extension": true,
+      "name_en": "baguette",
+      "parents": [
+        "en:bread"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 94054,
+      "synonyms_en": [],
+      "tag": "en:baguette"
+    },
+    {
+      "extension": true,
+      "name_en": "baking powder",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 37589,
+      "synonyms_en": [],
+      "tag": "en:baking-powder"
+    },
+    {
+      "extension": true,
+      "name_en": "barbecue sauce",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 96914,
+      "synonyms_en": [],
+      "tag": "en:barbecue-sauce"
+    },
+    {
+      "extension": true,
+      "name_en": "bay leaf",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 72948,
+      "synonyms_en": [
+        "bay",
+        "bay leaves",
+        "laurel"
+      ],
+      "tag": "en:bay-leaf"
+    },
+    {
+      "extension": true,
+      "name_en": "bean sprouts",
+      "parents": [
+        "en:beans"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 62176,
+      "synonyms_en": [
+        "beansprouts"
+      ],
+      "tag": "en:bean-sprouts"
+    },
+    {
+      "extension": true,
+      "name_en": "beans",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 62069,
+      "synonyms_en": [
+        "Rajma",
+        "Rajmah",
+        "bean",
+        "common bean"
+      ],
+      "tag": "en:beans"
+    },
+    {
+      "extension": true,
+      "name_en": "beef",
+      "parents": [
+        "en:animal"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 9950,
+      "synonyms_en": [
+        "steers"
+      ],
+      "tag": "en:beef"
+    },
+    {
+      "extension": true,
+      "name_en": "beef meat",
+      "parents": [
+        "en:beef",
+        "en:meat"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 10045,
+      "synonyms_en": [
+        "pure beef meat"
+      ],
+      "tag": "en:beef-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "beer",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 21048,
+      "synonyms_en": [],
+      "tag": "en:beer"
+    },
+    {
+      "extension": true,
+      "name_en": "bell pepper",
+      "parents": [
+        "en:capsicum-annuum"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59808,
+      "synonyms_en": [
+        "sweet pepper"
+      ],
+      "tag": "en:bell-pepper"
+    },
+    {
+      "extension": true,
+      "name_en": "black-eyed pea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 62973,
+      "synonyms_en": [
+        "black eye beans",
+        "black eyed beans",
+        "blackeye peas"
+      ],
+      "tag": "en:black-eyed-pea"
+    },
+    {
+      "extension": true,
+      "name_en": "blackberry",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 44198,
+      "synonyms_en": [
+        "blackberries"
+      ],
+      "tag": "en:blackberry"
+    },
+    {
+      "extension": true,
+      "name_en": "blue cheese",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 8636,
+      "synonyms_en": [],
+      "tag": "en:blue-cheese"
+    },
+    {
+      "extension": true,
+      "name_en": "boiled egg",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 90674,
+      "synonyms_en": [],
+      "tag": "en:boiled-egg"
+    },
+    {
+      "extension": true,
+      "name_en": "brandy",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20655,
+      "synonyms_en": [],
+      "tag": "en:brandy"
+    },
+    {
+      "extension": true,
+      "name_en": "brassica",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 52738,
+      "synonyms_en": [],
+      "tag": "en:brassica"
+    },
+    {
+      "extension": true,
+      "name_en": "bread",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 93588,
+      "synonyms_en": [],
+      "tag": "en:bread"
+    },
+    {
+      "extension": true,
+      "name_en": "bread roll",
+      "parents": [
+        "en:special-bread"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 93889,
+      "synonyms_en": [],
+      "tag": "en:bread-roll"
+    },
+    {
+      "extension": true,
+      "name_en": "broth",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 95714,
+      "synonyms_en": [
+        "Stocks",
+        "bouillon",
+        "broths",
+        "stock"
+      ],
+      "tag": "en:broth"
+    },
+    {
+      "extension": true,
+      "name_en": "buttermilk",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 5308,
+      "synonyms_en": [
+        "sweet cream buttermilk"
+      ],
+      "tag": "en:buttermilk"
+    },
+    {
+      "extension": true,
+      "name_en": "button mushroom",
+      "parents": [
+        "en:champignon"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 78008,
+      "synonyms_en": [
+        "white mushroom",
+        "white mushrooms"
+      ],
+      "tag": "en:button-mushroom"
+    },
+    {
+      "extension": true,
+      "name_en": "cabbage",
+      "parents": [
+        "en:brassica"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 52978,
+      "synonyms_en": [],
+      "tag": "en:cabbage"
+    },
+    {
+      "extension": true,
+      "name_en": "caffeine",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 87682,
+      "synonyms_en": [],
+      "tag": "en:caffeine"
+    },
+    {
+      "extension": true,
+      "name_en": "calamansi",
+      "parents": [
+        "en:orange"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 43623,
+      "synonyms_en": [],
+      "tag": "en:calamansi"
+    },
+    {
+      "extension": true,
+      "name_en": "Canola",
+      "parents": [
+        "en:rapeseed"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 62029,
+      "synonyms_en": [],
+      "tag": "en:canola"
+    },
+    {
+      "extension": true,
+      "name_en": "capers",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 73239,
+      "synonyms_en": [],
+      "tag": "en:capers"
+    },
+    {
+      "extension": true,
+      "name_en": "capsicum annuum",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 59802,
+      "synonyms_en": [],
+      "tag": "en:capsicum-annuum"
+    },
+    {
+      "extension": true,
+      "name_en": "caraway",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 68745,
+      "synonyms_en": [],
+      "tag": "en:caraway"
+    },
+    {
+      "extension": true,
+      "name_en": "caraway seed",
+      "parents": [
+        "en:caraway"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68834,
+      "synonyms_en": [],
+      "tag": "en:caraway-seed"
+    },
+    {
+      "extension": true,
+      "name_en": "cardamom",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69394,
+      "synonyms_en": [
+        "Elaichi",
+        "cardamon"
+      ],
+      "tag": "en:cardamom"
+    },
+    {
+      "extension": true,
+      "name_en": "cassava",
+      "parents": [
+        "en:tuber"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 57721,
+      "synonyms_en": [
+        "cassava root",
+        "manioc",
+        "manioc root",
+        "yuca",
+        "yuca root"
+      ],
+      "tag": "en:cassava"
+    },
+    {
+      "extension": true,
+      "name_en": "cayenne pepper",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68861,
+      "synonyms_en": [
+        "cayenne"
+      ],
+      "tag": "en:cayenne-pepper"
+    },
+    {
+      "extension": true,
+      "name_en": "celeriac",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 57494,
+      "synonyms_en": [],
+      "tag": "en:celeriac"
+    },
+    {
+      "extension": true,
+      "name_en": "celery",
+      "parents": [
+        "en:stalk-vegetable"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 53676,
+      "synonyms_en": [],
+      "tag": "en:celery"
+    },
+    {
+      "extension": true,
+      "name_en": "champignon",
+      "parents": [
+        "en:cultivated-mushroom"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 77934,
+      "synonyms_en": [
+        "cultivated mushrooms",
+        "cup mushroom"
+      ],
+      "tag": "en:champignon"
+    },
+    {
+      "extension": true,
+      "name_en": "cheddar",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 6493,
+      "synonyms_en": [
+        "Cheddar cheese from cow's milk",
+        "cheddar cheese"
+      ],
+      "tag": "en:cheddar"
+    },
+    {
+      "extension": true,
+      "name_en": "cheese",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 5435,
+      "synonyms_en": [],
+      "tag": "en:cheese"
+    },
+    {
+      "extension": true,
+      "name_en": "chicken",
+      "parents": [
+        "en:poultry"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 89076,
+      "synonyms_en": [
+        "chickens"
+      ],
+      "tag": "en:chicken"
+    },
+    {
+      "extension": true,
+      "name_en": "chicken breast",
+      "parents": [
+        "en:chicken-meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 89645,
+      "synonyms_en": [
+        "chicken breast meat"
+      ],
+      "tag": "en:chicken-breast"
+    },
+    {
+      "extension": true,
+      "name_en": "chicken broth",
+      "parents": [
+        "en:poultry-broth"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 95912,
+      "synonyms_en": [
+        "chicken stock"
+      ],
+      "tag": "en:chicken-broth"
+    },
+    {
+      "extension": true,
+      "name_en": "chicken meat",
+      "parents": [
+        "en:chicken"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 89403,
+      "synonyms_en": [],
+      "tag": "en:chicken-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "chickpea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 63660,
+      "synonyms_en": [
+        "Chana dal",
+        "Split Bengal gram",
+        "chick pea",
+        "chick peas",
+        "chickpeas",
+        "garbanzo",
+        "garbanzo beans"
+      ],
+      "tag": "en:chickpea"
+    },
+    {
+      "extension": true,
+      "name_en": "chili powder",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68925,
+      "synonyms_en": [],
+      "tag": "en:chili-powder"
+    },
+    {
+      "extension": true,
+      "name_en": "chives",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 56696,
+      "synonyms_en": [
+        "chive"
+      ],
+      "tag": "en:chives"
+    },
+    {
+      "extension": true,
+      "name_en": "cider",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20858,
+      "synonyms_en": [
+        "apple cider"
+      ],
+      "tag": "en:cider"
+    },
+    {
+      "extension": true,
+      "name_en": "clam",
+      "parents": [
+        "en:mollusc"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 85526,
+      "synonyms_en": [
+        "clams"
+      ],
+      "tag": "en:clam"
+    },
+    {
+      "extension": true,
+      "name_en": "clarified butter",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 15016,
+      "synonyms_en": [],
+      "tag": "en:clarified-butter"
+    },
+    {
+      "extension": true,
+      "name_en": "clove",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69754,
+      "synonyms_en": [],
+      "tag": "en:clove"
+    },
+    {
+      "extension": true,
+      "name_en": "coffee",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 87954,
+      "synonyms_en": [],
+      "tag": "en:coffee"
+    },
+    {
+      "extension": true,
+      "name_en": "collard greens",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 53440,
+      "synonyms_en": [
+        "collard"
+      ],
+      "tag": "en:collard-greens"
+    },
+    {
+      "extension": true,
+      "name_en": "coriander",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 73305,
+      "synonyms_en": [],
+      "tag": "en:coriander"
+    },
+    {
+      "extension": true,
+      "name_en": "coriander leaf",
+      "parents": [
+        "en:coriander"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70766,
+      "synonyms_en": [
+        "cilantro",
+        "coriander leaves"
+      ],
+      "tag": "en:coriander-leaf"
+    },
+    {
+      "extension": true,
+      "name_en": "cottage cheese",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 7063,
+      "synonyms_en": [],
+      "tag": "en:cottage-cheese"
+    },
+    {
+      "extension": true,
+      "name_en": "Couscous",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 24973,
+      "synonyms_en": [
+        "cous cous"
+      ],
+      "tag": "en:couscous"
+    },
+    {
+      "extension": true,
+      "name_en": "cow",
+      "parents": [
+        "en:animal"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 10356,
+      "synonyms_en": [],
+      "tag": "en:cow"
+    },
+    {
+      "extension": true,
+      "name_en": "cream cheese",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 6939,
+      "synonyms_en": [],
+      "tag": "en:cream-cheese"
+    },
+    {
+      "extension": true,
+      "name_en": "Crème fraîche",
+      "parents": [
+        "en:sour-cream"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 5197,
+      "synonyms_en": [],
+      "tag": "en:creme-fraiche"
+    },
+    {
+      "extension": true,
+      "name_en": "cress",
+      "parents": [
+        "en:leaf-vegetable"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 52119,
+      "synonyms_en": [],
+      "tag": "en:cress"
+    },
+    {
+      "extension": true,
+      "name_en": "crouton",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 95034,
+      "synonyms_en": [
+        "croutons"
+      ],
+      "tag": "en:crouton"
+    },
+    {
+      "extension": true,
+      "name_en": "crustacean",
+      "parents": [
+        "en:shellfish"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 85613,
+      "synonyms_en": [
+        "crustaceans"
+      ],
+      "tag": "en:crustacean"
+    },
+    {
+      "extension": true,
+      "name_en": "cucumber",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 88710,
+      "synonyms_en": [
+        "cucumbers"
+      ],
+      "tag": "en:cucumber"
+    },
+    {
+      "extension": true,
+      "name_en": "cultivated mushroom",
+      "parents": [
+        "en:mushroom"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 77925,
+      "synonyms_en": [],
+      "tag": "en:cultivated-mushroom"
+    },
+    {
+      "extension": true,
+      "name_en": "cumin",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 66833,
+      "synonyms_en": [],
+      "tag": "en:cumin"
+    },
+    {
+      "extension": true,
+      "name_en": "curry",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68938,
+      "synonyms_en": [],
+      "tag": "en:curry"
+    },
+    {
+      "extension": true,
+      "name_en": "curry paste",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69028,
+      "synonyms_en": [],
+      "tag": "en:curry-paste"
+    },
+    {
+      "extension": true,
+      "name_en": "curry powder",
+      "parents": [
+        "en:curry"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68987,
+      "synonyms_en": [],
+      "tag": "en:curry-powder"
+    },
+    {
+      "extension": true,
+      "name_en": "dehydrated broth",
+      "parents": [
+        "en:broth"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 95827,
+      "synonyms_en": [
+        "dehydrated stock"
+      ],
+      "tag": "en:dehydrated-broth"
+    },
+    {
+      "extension": true,
+      "name_en": "dill",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70833,
+      "synonyms_en": [],
+      "tag": "en:dill"
+    },
+    {
+      "extension": true,
+      "name_en": "dried thyme",
+      "parents": [
+        "en:thyme"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71863,
+      "synonyms_en": [],
+      "tag": "en:dried-thyme"
+    },
+    {
+      "extension": true,
+      "name_en": "dried tomatoes",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 60915,
+      "synonyms_en": [
+        "Dried tomato"
+      ],
+      "tag": "en:dried-tomatoes"
+    },
+    {
+      "extension": true,
+      "name_en": "duck",
+      "parents": [
+        "en:poultry"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 89770,
+      "synonyms_en": [],
+      "tag": "en:duck"
+    },
+    {
+      "extension": true,
+      "name_en": "duck meat",
+      "parents": [
+        "en:duck",
+        "en:poultry-meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 89789,
+      "synonyms_en": [],
+      "tag": "en:duck-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "evaporated milk",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 3464,
+      "synonyms_en": [],
+      "tag": "en:evaporated-milk"
+    },
+    {
+      "extension": true,
+      "name_en": "fennel",
+      "parents": [
+        "en:stalk-vegetable"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 53896,
+      "synonyms_en": [],
+      "tag": "en:fennel"
+    },
+    {
+      "extension": true,
+      "name_en": "fenugreek",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69874,
+      "synonyms_en": [],
+      "tag": "en:fenugreek"
+    },
+    {
+      "extension": true,
+      "name_en": "feta",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 7090,
+      "synonyms_en": [
+        "feta cheese"
+      ],
+      "tag": "en:feta"
+    },
+    {
+      "extension": true,
+      "name_en": "fresh chives",
+      "parents": [
+        "en:chives"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 56789,
+      "synonyms_en": [],
+      "tag": "en:fresh-chives"
+    },
+    {
+      "extension": true,
+      "name_en": "fresh parsley",
+      "parents": [
+        "en:parsley"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 52693,
+      "synonyms_en": [],
+      "tag": "en:fresh-parsley"
+    },
+    {
+      "extension": true,
+      "name_en": "fresh rosemary",
+      "parents": [
+        "en:rosemary"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71101,
+      "synonyms_en": [],
+      "tag": "en:fresh-rosemary"
+    },
+    {
+      "extension": true,
+      "name_en": "fresh thyme",
+      "parents": [
+        "en:thyme"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71845,
+      "synonyms_en": [],
+      "tag": "en:fresh-thyme"
+    },
+    {
+      "extension": true,
+      "name_en": "fresh tomatoes",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60815,
+      "synonyms_en": [],
+      "tag": "en:fresh-tomatoes"
+    },
+    {
+      "extension": true,
+      "name_en": "game animal",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 11308,
+      "synonyms_en": [],
+      "tag": "en:game-animal"
+    },
+    {
+      "extension": true,
+      "name_en": "garam masala",
+      "parents": [
+        "en:mixed-spices"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68586,
+      "synonyms_en": [],
+      "tag": "en:garam-masala"
+    },
+    {
+      "extension": true,
+      "name_en": "gelatin",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 645,
+      "synonyms_en": [],
+      "tag": "en:gelatin"
+    },
+    {
+      "extension": true,
+      "name_en": "ghee",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 15055,
+      "synonyms_en": [],
+      "tag": "en:ghee"
+    },
+    {
+      "extension": true,
+      "name_en": "ginger",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70093,
+      "synonyms_en": [
+        "ginger root",
+        "stem ginger"
+      ],
+      "tag": "en:ginger"
+    },
+    {
+      "extension": true,
+      "name_en": "ginger powder",
+      "parents": [
+        "en:ginger"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70253,
+      "synonyms_en": [
+        "ground ginger"
+      ],
+      "tag": "en:ginger-powder"
+    },
+    {
+      "extension": true,
+      "name_en": "golden syrup",
+      "parents": [
+        "en:invert-sugar-syrup"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 33312,
+      "synonyms_en": [
+        "partially inverted refiners syrup",
+        "treacle"
+      ],
+      "tag": "en:golden-syrup"
+    },
+    {
+      "extension": true,
+      "name_en": "green chili pepper",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60274,
+      "synonyms_en": [
+        "green chile",
+        "green chile pepper",
+        "green chili",
+        "green chilli",
+        "green chilli pepper",
+        "green chillies"
+      ],
+      "tag": "en:green-chili-pepper"
+    },
+    {
+      "extension": true,
+      "name_en": "green pepper",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 68052,
+      "synonyms_en": [
+        "green peppercorns"
+      ],
+      "tag": "en:green-pepper"
+    },
+    {
+      "extension": true,
+      "name_en": "ground allspice",
+      "parents": [
+        "en:allspice"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60459,
+      "synonyms_en": [],
+      "tag": "en:ground-allspice"
+    },
+    {
+      "extension": true,
+      "name_en": "gruyère",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 7360,
+      "synonyms_en": [
+        "Gruyere cheese",
+        "Gruyere cheese from cow's milk"
+      ],
+      "tag": "en:gruyere"
+    },
+    {
+      "extension": true,
+      "name_en": "habanero chili",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60467,
+      "synonyms_en": [
+        "habanero",
+        "habanero chile",
+        "habanero chile pepper",
+        "habanero chili pepper",
+        "habanero chilli",
+        "habanero chilli pepper",
+        "habanero chillies",
+        "habanero pepper"
+      ],
+      "tag": "en:habanero-chili"
+    },
+    {
+      "extension": true,
+      "name_en": "ham",
+      "parents": [
+        "en:pork-meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 12675,
+      "synonyms_en": [
+        "pork ham"
+      ],
+      "tag": "en:ham"
+    },
+    {
+      "extension": true,
+      "name_en": "hard-boiled egg",
+      "parents": [
+        "en:boiled-egg"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 90730,
+      "synonyms_en": [],
+      "tag": "en:hard-boiled-egg"
+    },
+    {
+      "extension": true,
+      "name_en": "horseradish",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59094,
+      "synonyms_en": [],
+      "tag": "en:horseradish"
+    },
+    {
+      "extension": true,
+      "name_en": "hot sauce",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 98039,
+      "synonyms_en": [
+        "chili sauce"
+      ],
+      "tag": "en:hot-sauce"
+    },
+    {
+      "extension": true,
+      "name_en": "ice cream",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 96360,
+      "synonyms_en": [
+        "ice creams"
+      ],
+      "tag": "en:ice-cream"
+    },
+    {
+      "extension": true,
+      "name_en": "invert sugar",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 31577,
+      "synonyms_en": [
+        "inverted sugar"
+      ],
+      "tag": "en:invert-sugar"
+    },
+    {
+      "extension": true,
+      "name_en": "invert sugar syrup",
+      "parents": [
+        "en:invert-sugar"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 33288,
+      "synonyms_en": [
+        "invert syrup",
+        "inverted syrup",
+        "liquid invert syrup"
+      ],
+      "tag": "en:invert-sugar-syrup"
+    },
+    {
+      "extension": true,
+      "name_en": "jam",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 96643,
+      "synonyms_en": [
+        "confiture"
+      ],
+      "tag": "en:jam"
+    },
+    {
+      "extension": true,
+      "name_en": "kale",
+      "parents": [
+        "en:cabbage"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 53348,
+      "synonyms_en": [
+        "curly cale",
+        "curly kale"
+      ],
+      "tag": "en:kale"
+    },
+    {
+      "extension": true,
+      "name_en": "ketchup",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97062,
+      "synonyms_en": [],
+      "tag": "en:ketchup"
+    },
+    {
+      "extension": true,
+      "name_en": "lamb",
+      "parents": [
+        "en:sheep"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 10438,
+      "synonyms_en": [],
+      "tag": "en:lamb"
+    },
+    {
+      "extension": true,
+      "name_en": "lard",
+      "parents": [
+        "en:pork-fat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 13250,
+      "synonyms_en": [
+        "pork lard"
+      ],
+      "tag": "en:lard"
+    },
+    {
+      "extension": true,
+      "name_en": "large eggs",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 90619,
+      "synonyms_en": [],
+      "tag": "en:large-eggs"
+    },
+    {
+      "extension": true,
+      "name_en": "leaf vegetable",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 51276,
+      "synonyms_en": [
+        "leafy vegetable"
+      ],
+      "tag": "en:leaf-vegetable"
+    },
+    {
+      "extension": true,
+      "name_en": "leek",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 56151,
+      "synonyms_en": [],
+      "tag": "en:leek"
+    },
+    {
+      "extension": true,
+      "name_en": "lettuce",
+      "parents": [
+        "en:leaf-vegetable",
+        "en:salad"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 51464,
+      "synonyms_en": [
+        "Lettuces"
+      ],
+      "tag": "en:lettuce"
+    },
+    {
+      "extension": true,
+      "name_en": "lima bean",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 62558,
+      "synonyms_en": [
+        "butter bean",
+        "lima beans"
+      ],
+      "tag": "en:lima-bean"
+    },
+    {
+      "extension": true,
+      "name_en": "lime",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 42983,
+      "synonyms_en": [],
+      "tag": "en:lime"
+    },
+    {
+      "extension": true,
+      "name_en": "liqueur",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 19227,
+      "synonyms_en": [],
+      "tag": "en:liqueur"
+    },
+    {
+      "extension": true,
+      "name_en": "liqueur wine",
+      "parents": [
+        "en:wine"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 20343,
+      "synonyms_en": [
+        "fortified wine"
+      ],
+      "tag": "en:liqueur-wine"
+    },
+    {
+      "extension": true,
+      "name_en": "lobster",
+      "parents": [
+        "en:crustacean"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 85985,
+      "synonyms_en": [],
+      "tag": "en:lobster"
+    },
+    {
+      "extension": true,
+      "name_en": "mace",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69069,
+      "synonyms_en": [],
+      "tag": "en:mace"
+    },
+    {
+      "extension": true,
+      "name_en": "mackerel",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 82881,
+      "synonyms_en": [],
+      "tag": "en:mackerel"
+    },
+    {
+      "extension": true,
+      "name_en": "Madeira",
+      "parents": [
+        "en:liqueur-wine"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20393,
+      "synonyms_en": [
+        "Madeira wine"
+      ],
+      "tag": "en:madeira"
+    },
+    {
+      "extension": true,
+      "name_en": "mango",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 39587,
+      "synonyms_en": [
+        "mangoes"
+      ],
+      "tag": "en:mango"
+    },
+    {
+      "extension": true,
+      "name_en": "Margarine",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 98199,
+      "synonyms_en": [],
+      "tag": "en:margarine"
+    },
+    {
+      "extension": true,
+      "name_en": "marjoram",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 72741,
+      "synonyms_en": [],
+      "tag": "en:marjoram"
+    },
+    {
+      "extension": true,
+      "name_en": "Marsala wine",
+      "parents": [
+        "en:liqueur-wine"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20445,
+      "synonyms_en": [],
+      "tag": "en:marsala-wine"
+    },
+    {
+      "extension": true,
+      "name_en": "marshmallow",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 74271,
+      "synonyms_en": [
+        "mini marshmallow"
+      ],
+      "tag": "en:marshmallow"
+    },
+    {
+      "extension": true,
+      "name_en": "mashed potato",
+      "parents": [
+        "en:potato"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 58216,
+      "synonyms_en": [
+        "mashed potatoes"
+      ],
+      "tag": "en:mashed-potato"
+    },
+    {
+      "extension": true,
+      "name_en": "matoki",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 39086,
+      "synonyms_en": [
+        "green banana",
+        "matoke",
+        "matoke banana",
+        "matokee"
+      ],
+      "tag": "en:matoki"
+    },
+    {
+      "extension": true,
+      "name_en": "mayonnaise",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97185,
+      "synonyms_en": [],
+      "tag": "en:mayonnaise"
+    },
+    {
+      "extension": true,
+      "name_en": "meat",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 9707,
+      "synonyms_en": [],
+      "tag": "en:meat"
+    },
+    {
+      "extension": true,
+      "name_en": "melon",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 46969,
+      "synonyms_en": [],
+      "tag": "en:melon"
+    },
+    {
+      "extension": true,
+      "name_en": "mild cheddar",
+      "parents": [
+        "en:cheddar"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 6568,
+      "synonyms_en": [
+        "mild cheddar cheese"
+      ],
+      "tag": "en:mild-cheddar"
+    },
+    {
+      "extension": true,
+      "name_en": "minced beef",
+      "parents": [
+        "en:beef-meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 10133,
+      "synonyms_en": [
+        "ground beef"
+      ],
+      "tag": "en:minced-beef"
+    },
+    {
+      "extension": true,
+      "name_en": "mint",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71228,
+      "synonyms_en": [
+        "Pudina"
+      ],
+      "tag": "en:mint"
+    },
+    {
+      "extension": true,
+      "name_en": "mirin",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97348,
+      "synonyms_en": [
+        "mirin sauce",
+        "mirin wine"
+      ],
+      "tag": "en:mirin"
+    },
+    {
+      "extension": true,
+      "name_en": "mixed spices",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 68563,
+      "synonyms_en": [],
+      "tag": "en:mixed-spices"
+    },
+    {
+      "extension": true,
+      "name_en": "mollusc",
+      "parents": [
+        "en:shellfish"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 84119,
+      "synonyms_en": [
+        "molluscs",
+        "mollusk",
+        "mollusks"
+      ],
+      "tag": "en:mollusc"
+    },
+    {
+      "extension": true,
+      "name_en": "mozzarella",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 7789,
+      "synonyms_en": [
+        "mozzarella cheese",
+        "mozzarella soft cheese"
+      ],
+      "tag": "en:mozzarella"
+    },
+    {
+      "extension": true,
+      "name_en": "mushroom",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 77474,
+      "synonyms_en": [
+        "edible fungi"
+      ],
+      "tag": "en:mushroom"
+    },
+    {
+      "extension": true,
+      "name_en": "muskrat",
+      "parents": [
+        "en:game-animal"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 11952,
+      "synonyms_en": [],
+      "tag": "en:muskrat"
+    },
+    {
+      "extension": true,
+      "name_en": "muskrat meat",
+      "parents": [
+        "en:muskrat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 11955,
+      "synonyms_en": [],
+      "tag": "en:muskrat-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "mutton",
+      "parents": [
+        "en:meat",
+        "en:sheep"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 11243,
+      "synonyms_en": [
+        "sheeps meat"
+      ],
+      "tag": "en:mutton"
+    },
+    {
+      "extension": true,
+      "name_en": "nutmeg",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 69265,
+      "synonyms_en": [],
+      "tag": "en:nutmeg"
+    },
+    {
+      "extension": true,
+      "name_en": "oil",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 14507,
+      "synonyms_en": [
+        "cooking oil"
+      ],
+      "tag": "en:oil"
+    },
+    {
+      "extension": true,
+      "name_en": "okra",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59591,
+      "synonyms_en": [],
+      "tag": "en:okra"
+    },
+    {
+      "extension": true,
+      "name_en": "olive",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 74457,
+      "synonyms_en": [
+        "olives"
+      ],
+      "tag": "en:olive"
+    },
+    {
+      "extension": true,
+      "name_en": "orange",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 43340,
+      "synonyms_en": [],
+      "tag": "en:orange"
+    },
+    {
+      "extension": true,
+      "name_en": "oregano",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 72868,
+      "synonyms_en": [],
+      "tag": "en:oregano"
+    },
+    {
+      "extension": true,
+      "name_en": "paneer",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 6171,
+      "synonyms_en": [],
+      "tag": "en:paneer"
+    },
+    {
+      "extension": true,
+      "name_en": "papaya",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 47541,
+      "synonyms_en": [
+        "papaw",
+        "pawpaw"
+      ],
+      "tag": "en:papaya"
+    },
+    {
+      "extension": true,
+      "name_en": "parmigiano reggiano",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 8035,
+      "synonyms_en": [
+        "Parmesan cheese",
+        "Parmesan cheese from cow's milk",
+        "parmesan",
+        "parmigiano reggiano cheese"
+      ],
+      "tag": "en:parmigiano-reggiano"
+    },
+    {
+      "extension": true,
+      "name_en": "parsley",
+      "parents": [
+        "en:leaf-vegetable"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 52584,
+      "synonyms_en": [],
+      "tag": "en:parsley"
+    },
+    {
+      "extension": true,
+      "name_en": "parsnip",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59285,
+      "synonyms_en": [],
+      "tag": "en:parsnip"
+    },
+    {
+      "extension": true,
+      "name_en": "pasta",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 92725,
+      "synonyms_en": [
+        "pastas"
+      ],
+      "tag": "en:pasta"
+    },
+    {
+      "extension": true,
+      "name_en": "pea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 63484,
+      "synonyms_en": [
+        "peas"
+      ],
+      "tag": "en:pea"
+    },
+    {
+      "extension": true,
+      "name_en": "peach",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 39833,
+      "synonyms_en": [
+        "peaches"
+      ],
+      "tag": "en:peach"
+    },
+    {
+      "extension": true,
+      "name_en": "peanut",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 65778,
+      "synonyms_en": [
+        "peanuts"
+      ],
+      "tag": "en:peanut"
+    },
+    {
+      "extension": true,
+      "name_en": "peanut butter",
+      "parents": [
+        "en:peanut"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 66004,
+      "synonyms_en": [],
+      "tag": "en:peanut-butter"
+    },
+    {
+      "extension": true,
+      "name_en": "pear",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 40086,
+      "synonyms_en": [
+        "pears"
+      ],
+      "tag": "en:pear"
+    },
+    {
+      "extension": true,
+      "name_en": "pigeon pea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 63640,
+      "synonyms_en": [
+        "pigeon peas",
+        "red gram"
+      ],
+      "tag": "en:pigeon-pea"
+    },
+    {
+      "extension": true,
+      "name_en": "pineapple",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 47856,
+      "synonyms_en": [
+        "ananas"
+      ],
+      "tag": "en:pineapple"
+    },
+    {
+      "extension": true,
+      "name_en": "pistachio nuts",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 66153,
+      "synonyms_en": [
+        "American Pistachios",
+        "pistachio"
+      ],
+      "tag": "en:pistachio-nuts"
+    },
+    {
+      "extension": true,
+      "name_en": "plantain",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 39133,
+      "synonyms_en": [],
+      "tag": "en:plantain"
+    },
+    {
+      "extension": true,
+      "name_en": "pomegranate",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 48105,
+      "synonyms_en": [],
+      "tag": "en:pomegranate"
+    },
+    {
+      "extension": true,
+      "name_en": "pork",
+      "parents": [
+        "en:animal"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 11965,
+      "synonyms_en": [
+        "swine"
+      ],
+      "tag": "en:pork"
+    },
+    {
+      "extension": true,
+      "name_en": "pork fat",
+      "parents": [
+        "en:animal-fat"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 13217,
+      "synonyms_en": [],
+      "tag": "en:pork-fat"
+    },
+    {
+      "extension": true,
+      "name_en": "pork meat",
+      "parents": [
+        "en:meat",
+        "en:pork"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 12000,
+      "synonyms_en": [],
+      "tag": "en:pork-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "potato",
+      "parents": [
+        "en:tuber"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 58016,
+      "synonyms_en": [
+        "potatoes"
+      ],
+      "tag": "en:potato"
+    },
+    {
+      "extension": true,
+      "name_en": "poultry",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 88905,
+      "synonyms_en": [],
+      "tag": "en:poultry"
+    },
+    {
+      "extension": true,
+      "name_en": "poultry broth",
+      "parents": [
+        "en:broth",
+        "en:poultry"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 95841,
+      "synonyms_en": [],
+      "tag": "en:poultry-broth"
+    },
+    {
+      "extension": true,
+      "name_en": "poultry meat",
+      "parents": [
+        "en:poultry"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 88998,
+      "synonyms_en": [],
+      "tag": "en:poultry-meat"
+    },
+    {
+      "extension": true,
+      "name_en": "preparation",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 92335,
+      "synonyms_en": [],
+      "tag": "en:preparation"
+    },
+    {
+      "extension": true,
+      "name_en": "purée",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 91805,
+      "synonyms_en": [],
+      "tag": "en:puree"
+    },
+    {
+      "extension": true,
+      "name_en": "radish",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59380,
+      "synonyms_en": [
+        "Radishes"
+      ],
+      "tag": "en:radish"
+    },
+    {
+      "extension": true,
+      "name_en": "Rapeseed",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 62002,
+      "synonyms_en": [
+        "oilseed rape",
+        "rape",
+        "rape seed"
+      ],
+      "tag": "en:rapeseed"
+    },
+    {
+      "extension": true,
+      "name_en": "red chili pepper",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60236,
+      "synonyms_en": [
+        "red chile",
+        "red chile pepper",
+        "red chili",
+        "red chilli",
+        "red chilli pepper",
+        "red chillies"
+      ],
+      "tag": "en:red-chili-pepper"
+    },
+    {
+      "extension": true,
+      "name_en": "red wine",
+      "parents": [
+        "en:wine"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20142,
+      "synonyms_en": [],
+      "tag": "en:red-wine"
+    },
+    {
+      "extension": true,
+      "name_en": "ricotta",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 8329,
+      "synonyms_en": [
+        "ricotta cheese"
+      ],
+      "tag": "en:ricotta"
+    },
+    {
+      "extension": true,
+      "name_en": "rosemary",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71006,
+      "synonyms_en": [],
+      "tag": "en:rosemary"
+    },
+    {
+      "extension": true,
+      "name_en": "rum",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20989,
+      "synonyms_en": [],
+      "tag": "en:rum"
+    },
+    {
+      "extension": true,
+      "name_en": "sage",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 72347,
+      "synonyms_en": [],
+      "tag": "en:sage"
+    },
+    {
+      "extension": true,
+      "name_en": "salad",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 59615,
+      "synonyms_en": [
+        "leafy greens",
+        "salad greens"
+      ],
+      "tag": "en:salad"
+    },
+    {
+      "extension": true,
+      "name_en": "salmon",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 81598,
+      "synonyms_en": [],
+      "tag": "en:salmon"
+    },
+    {
+      "extension": true,
+      "name_en": "sauce",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 96758,
+      "synonyms_en": [],
+      "tag": "en:sauce"
+    },
+    {
+      "extension": true,
+      "name_en": "sauerkraut",
+      "parents": [
+        "en:white-cabbage"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 53559,
+      "synonyms_en": [],
+      "tag": "en:sauerkraut"
+    },
+    {
+      "extension": true,
+      "name_en": "sausage",
+      "parents": [
+        "en:meat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 13575,
+      "synonyms_en": [
+        "sausages"
+      ],
+      "tag": "en:sausage"
+    },
+    {
+      "extension": true,
+      "name_en": "seaweed",
+      "parents": [
+        "en:algae"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 76889,
+      "synonyms_en": [],
+      "tag": "en:seaweed"
+    },
+    {
+      "extension": true,
+      "name_en": "sesame paste",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 67698,
+      "synonyms_en": [
+        "sesame seed paste"
+      ],
+      "tag": "en:sesame-paste"
+    },
+    {
+      "extension": true,
+      "name_en": "sheep",
+      "parents": [
+        "en:animal"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 11050,
+      "synonyms_en": [],
+      "tag": "en:sheep"
+    },
+    {
+      "extension": true,
+      "name_en": "shellfish",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 84054,
+      "synonyms_en": [],
+      "tag": "en:shellfish"
+    },
+    {
+      "extension": true,
+      "name_en": "sherry",
+      "parents": [
+        "en:liqueur-wine"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20590,
+      "synonyms_en": [
+        "sherry wine"
+      ],
+      "tag": "en:sherry"
+    },
+    {
+      "extension": true,
+      "name_en": "shortening",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 14793,
+      "synonyms_en": [],
+      "tag": "en:shortening"
+    },
+    {
+      "extension": true,
+      "name_en": "shrimp",
+      "parents": [
+        "en:crustacean"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 86274,
+      "synonyms_en": [
+        "prawn"
+      ],
+      "tag": "en:shrimp"
+    },
+    {
+      "extension": true,
+      "name_en": "shrimp paste",
+      "parents": [
+        "en:shrimp"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 86363,
+      "synonyms_en": [],
+      "tag": "en:shrimp-paste"
+    },
+    {
+      "extension": true,
+      "name_en": "soft-boiled egg",
+      "parents": [
+        "en:boiled-egg"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 90718,
+      "synonyms_en": [],
+      "tag": "en:soft-boiled-egg"
+    },
+    {
+      "extension": true,
+      "name_en": "sour cream",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 5091,
+      "synonyms_en": [
+        "cultured cream",
+        "grade a cultured cream",
+        "soured cream"
+      ],
+      "tag": "en:sour-cream"
+    },
+    {
+      "extension": true,
+      "name_en": "soy milk",
+      "parents": [
+        "en:soy-preparation"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 96082,
+      "synonyms_en": [
+        "soy drink"
+      ],
+      "tag": "en:soy-milk"
+    },
+    {
+      "extension": true,
+      "name_en": "soy preparation",
+      "parents": [
+        "en:preparation"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 96067,
+      "synonyms_en": [],
+      "tag": "en:soy-preparation"
+    },
+    {
+      "extension": true,
+      "name_en": "soy sauce",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97464,
+      "synonyms_en": [
+        "Soy sauces",
+        "soya sauce"
+      ],
+      "tag": "en:soy-sauce"
+    },
+    {
+      "extension": true,
+      "name_en": "soya oil",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 17384,
+      "synonyms_en": [
+        "Soybean oil",
+        "soy oil",
+        "soyabean oil"
+      ],
+      "tag": "en:soya-oil"
+    },
+    {
+      "extension": true,
+      "name_en": "special bread",
+      "parents": [
+        "en:bread"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 93854,
+      "synonyms_en": [],
+      "tag": "en:special-bread"
+    },
+    {
+      "extension": true,
+      "name_en": "spinach",
+      "parents": [
+        "en:leaf-vegetable"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 51867,
+      "synonyms_en": [],
+      "tag": "en:spinach"
+    },
+    {
+      "extension": true,
+      "name_en": "split pea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 64037,
+      "synonyms_en": [
+        "split peas"
+      ],
+      "tag": "en:split-pea"
+    },
+    {
+      "extension": true,
+      "name_en": "spring onion",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 55675,
+      "synonyms_en": [
+        "green onion",
+        "green onions",
+        "scallions",
+        "spring onions"
+      ],
+      "tag": "en:spring-onion"
+    },
+    {
+      "extension": true,
+      "name_en": "stalk vegetable",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 53668,
+      "synonyms_en": [],
+      "tag": "en:stalk-vegetable"
+    },
+    {
+      "extension": true,
+      "name_en": "star anise",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70684,
+      "synonyms_en": [],
+      "tag": "en:star-anise"
+    },
+    {
+      "extension": true,
+      "name_en": "suet",
+      "parents": [
+        "en:animal-fat"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 14850,
+      "synonyms_en": [],
+      "tag": "en:suet"
+    },
+    {
+      "extension": true,
+      "name_en": "summer savory",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 70749,
+      "synonyms_en": [
+        "savory"
+      ],
+      "tag": "en:summer-savory"
+    },
+    {
+      "extension": true,
+      "name_en": "sundried tomatoes",
+      "parents": [
+        "en:dried-tomatoes"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 60937,
+      "synonyms_en": [
+        "sun-dried tomato"
+      ],
+      "tag": "en:sundried-tomatoes"
+    },
+    {
+      "extension": true,
+      "name_en": "sweet potato",
+      "parents": [
+        "en:tuber"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 57568,
+      "synonyms_en": [],
+      "tag": "en:sweet-potato"
+    },
+    {
+      "extension": true,
+      "name_en": "sweetened condensed milk",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 3509,
+      "synonyms_en": [
+        "condensed milk with sugar"
+      ],
+      "tag": "en:sweetened-condensed-milk"
+    },
+    {
+      "extension": true,
+      "name_en": "Swiss cheese",
+      "parents": [
+        "en:cheese"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 6158,
+      "synonyms_en": [],
+      "tag": "en:swiss-cheese"
+    },
+    {
+      "extension": true,
+      "name_en": "tahini",
+      "parents": [
+        "en:sesame-paste"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 67717,
+      "synonyms_en": [
+        "sesame tahini",
+        "tahini paste"
+      ],
+      "tag": "en:tahini"
+    },
+    {
+      "extension": true,
+      "name_en": "tamari",
+      "parents": [
+        "en:soy-sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97595,
+      "synonyms_en": [
+        "tamari sauce",
+        "tamari soy sauce"
+      ],
+      "tag": "en:tamari"
+    },
+    {
+      "extension": true,
+      "name_en": "tamarind",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 50985,
+      "synonyms_en": [],
+      "tag": "en:tamarind"
+    },
+    {
+      "extension": true,
+      "name_en": "tarragon",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71671,
+      "synonyms_en": [],
+      "tag": "en:tarragon"
+    },
+    {
+      "extension": true,
+      "name_en": "tea",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 75444,
+      "synonyms_en": [],
+      "tag": "en:tea"
+    },
+    {
+      "extension": true,
+      "name_en": "tea leaf",
+      "parents": [
+        "en:tea"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 75642,
+      "synonyms_en": [
+        "tea leaves"
+      ],
+      "tag": "en:tea-leaf"
+    },
+    {
+      "extension": true,
+      "name_en": "tequila",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 19665,
+      "synonyms_en": [],
+      "tag": "en:tequila"
+    },
+    {
+      "extension": true,
+      "name_en": "thyme",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 71790,
+      "synonyms_en": [],
+      "tag": "en:thyme"
+    },
+    {
+      "extension": true,
+      "name_en": "tofu",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 95148,
+      "synonyms_en": [
+        "Tofus",
+        "bean curds"
+      ],
+      "tag": "en:tofu"
+    },
+    {
+      "extension": true,
+      "name_en": "tree gum",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 87828,
+      "synonyms_en": [
+        "plant gum",
+        "vegetable gum"
+      ],
+      "tag": "en:tree-gum"
+    },
+    {
+      "extension": true,
+      "name_en": "tuber",
+      "parents": [],
+      "selection_reason": "ancestor",
+      "source_line": 56807,
+      "synonyms_en": [
+        "tuber vegetable",
+        "tubers"
+      ],
+      "tag": "en:tuber"
+    },
+    {
+      "extension": true,
+      "name_en": "turkey",
+      "parents": [
+        "en:poultry"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 89989,
+      "synonyms_en": [],
+      "tag": "en:turkey"
+    },
+    {
+      "extension": true,
+      "name_en": "turnip",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 61392,
+      "synonyms_en": [
+        "turnips"
+      ],
+      "tag": "en:turnip"
+    },
+    {
+      "extension": true,
+      "name_en": "veal",
+      "parents": [
+        "en:beef"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 13324,
+      "synonyms_en": [],
+      "tag": "en:veal"
+    },
+    {
+      "extension": true,
+      "name_en": "vodka",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 21147,
+      "synonyms_en": [],
+      "tag": "en:vodka"
+    },
+    {
+      "extension": true,
+      "name_en": "walnut",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 66269,
+      "synonyms_en": [
+        "walnuts"
+      ],
+      "tag": "en:walnut"
+    },
+    {
+      "extension": true,
+      "name_en": "watercress",
+      "parents": [
+        "en:cress"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 52138,
+      "synonyms_en": [],
+      "tag": "en:watercress"
+    },
+    {
+      "extension": true,
+      "name_en": "watermelon",
+      "parents": [
+        "en:melon"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 47129,
+      "synonyms_en": [],
+      "tag": "en:watermelon"
+    },
+    {
+      "extension": true,
+      "name_en": "white cabbage",
+      "parents": [
+        "en:cabbage"
+      ],
+      "selection_reason": "ancestor",
+      "source_line": 53020,
+      "synonyms_en": [],
+      "tag": "en:white-cabbage"
+    },
+    {
+      "extension": true,
+      "name_en": "white wine",
+      "parents": [
+        "en:wine"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 20017,
+      "synonyms_en": [],
+      "tag": "en:white-wine"
+    },
+    {
+      "extension": true,
+      "name_en": "wine",
+      "parents": [],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 19757,
+      "synonyms_en": [
+        "fruit wine"
+      ],
+      "tag": "en:wine"
+    },
+    {
+      "extension": true,
+      "name_en": "worcestershire sauce",
+      "parents": [
+        "en:sauce"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 97775,
+      "synonyms_en": [
+        "worcester sauce"
+      ],
+      "tag": "en:worcestershire-sauce"
+    },
+    {
+      "extension": true,
+      "name_en": "yam",
+      "parents": [
+        "en:tuber"
+      ],
+      "selection_reason": "recipe-unmatched-target",
+      "source_line": 57972,
+      "synonyms_en": [],
+      "tag": "en:yam"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "explicit-recipe-vocabulary-extension",
+  "source": {
+    "attribution": "Open Food Facts contributors",
+    "license": "ODbL-1.0",
+    "provider": "Open Food Facts",
+    "retrieved_at": "2026-07-24T20:38:47Z",
+    "source_commit": "05316c78bb7bb97a469cc2db486adf21a8119ce6",
+    "source_commit_url": "https://github.com/openfoodfacts/openfoodfacts-server/commit/05316c78bb7bb97a469cc2db486adf21a8119ce6",
+    "source_sha256": "221a9de5b19eb7cb9595739a61584270008e014ec388b826c63c40b80068841a",
+    "source_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server/05316c78bb7bb97a469cc2db486adf21a8119ce6/taxonomies/food/ingredients.txt"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "byte_count": 63463,
+    "entry_count": 244,
+    "path": "data/ingredient_taxonomy/off-ingredient-extensions.json",
+    "sha256": "130cdebdbb5a237b6b023d86ea619e7606bd8bfdcd97080ec2d1d1cf482d180e",
+    "target_count": 204
+  },
+  "source_file": {
+    "byte_count": 2738293,
+    "entry_count": 4712,
+    "sha256": "221a9de5b19eb7cb9595739a61584270008e014ec388b826c63c40b80068841a"
+  }
+}

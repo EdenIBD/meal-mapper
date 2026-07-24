@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -14,6 +15,10 @@ from typing import Any
 
 class RecipeValidationError(ValueError):
     """Raised when the committed recipe bundle violates its local contract."""
+
+
+class RecipeIngredientUnavailable(RecipeValidationError):
+    """Raised when an explicit ingredient has no reviewed recipe template."""
 
 
 _ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -47,6 +52,66 @@ _DIET_TEMPLATE = {
     "vegetarian": "tomato-couscous-bowl",
     "quick": "quick-cocoa-oat-cup",
 }
+_PROMPT_TEMPLATE_RULES = (
+    (
+        re.compile(r"\b(?:oat|oats|oatmeal|ovaz|avena)\b"),
+        "chocolate-apple-oat-bowl",
+    ),
+    (
+        re.compile(r"\b(?:apple|apples|mar|mere)\b"),
+        "chocolate-apple-oat-bowl",
+    ),
+    (
+        re.compile(r"\b(?:couscous|cuscus)\b"),
+        "tomato-couscous-bowl",
+    ),
+    (
+        re.compile(r"\b(?:tomato|tomatoes|rosie|rosii)\b"),
+        "tomato-couscous-bowl",
+    ),
+)
+_EXPLICIT_INGREDIENT_RE = re.compile(r"\b(?:cu|with|using)\b(?P<value>.+)")
+_NON_INGREDIENT_WORDS = {
+    "a",
+    "an",
+    "and",
+    "balanced",
+    "create",
+    "de",
+    "din",
+    "everyday",
+    "faci",
+    "fac",
+    "fie",
+    "foodgraph",
+    "from",
+    "high",
+    "imi",
+    "in",
+    "ingredient",
+    "ingredients",
+    "lots",
+    "lunch",
+    "meal",
+    "my",
+    "mult",
+    "multa",
+    "of",
+    "plenty",
+    "practical",
+    "products",
+    "protein",
+    "proteina",
+    "proteine",
+    "recipe",
+    "reteta",
+    "sa",
+    "snapshot",
+    "style",
+    "the",
+    "vreau",
+    "your",
+}
 _RECIPE_KEYS = {
     "base_servings",
     "description",
@@ -71,6 +136,38 @@ _TOOL_KEYS = {"id", "name"}
 
 def _fail(message: str) -> None:
     raise RecipeValidationError(message)
+
+
+def _normalize_recipe_prompt(value: str) -> str:
+    return re.sub(
+        r"[^a-z0-9]+",
+        " ",
+        unicodedata.normalize("NFD", value)
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        .lower(),
+    ).strip()
+
+
+def _template_for_prompt(prompt: str, diet: str) -> str:
+    normalized = _normalize_recipe_prompt(prompt)
+    for pattern, template_id in _PROMPT_TEMPLATE_RULES:
+        if pattern.search(normalized):
+            return template_id
+
+    explicit = _EXPLICIT_INGREDIENT_RE.search(normalized)
+    if explicit:
+        requested_words = [
+            word
+            for word in explicit.group("value").split()
+            if word not in _NON_INGREDIENT_WORDS and len(word) > 2
+        ]
+        if requested_words:
+            raise RecipeIngredientUnavailable(
+                "no reviewed FoodGraph recipe template contains the requested "
+                f"ingredient: {' '.join(requested_words[:4])}"
+            )
+    return _DIET_TEMPLATE[diet]
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -417,7 +514,7 @@ class RecipeService:
             raise RecipeValidationError("recipe brief must contain 3–500 characters")
         if diet not in RECIPE_DIETS:
             raise RecipeValidationError("unsupported recipe style")
-        recipe_id = _DIET_TEMPLATE[diet]
+        recipe_id = _template_for_prompt(clean_prompt, diet)
         recipe = self.recipes[recipe_id]
         exclusions = {
             str(value).strip().lower() for value in excluded_declared_allergens

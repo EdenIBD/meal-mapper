@@ -4,6 +4,7 @@ import {
   CookingPot,
   Database,
   FileCheck2,
+  History,
   MessagesSquare,
   Network,
   PanelLeftClose,
@@ -56,6 +57,8 @@ export function AppSidebar({
   onCloseMobile,
   user,
   onOpenWorkspace,
+  historyOpen,
+  onOpenHistory,
 }: {
   page: PageId;
   compact: boolean;
@@ -66,6 +69,8 @@ export function AppSidebar({
   onCloseMobile: () => void;
   user: LocalUser;
   onOpenWorkspace: () => void;
+  historyOpen: boolean;
+  onOpenHistory: () => void;
 }) {
   return (
     <>
@@ -123,6 +128,22 @@ export function AppSidebar({
                     </li>
                   );
                 })}
+                {group.label === "Workspace" ? (
+                  <li>
+                    <button
+                      id="workspace-history-trigger"
+                      type="button"
+                      aria-expanded={historyOpen}
+                      aria-label={compact ? "History" : undefined}
+                      title="History"
+                      disabled={disabled}
+                      onClick={onOpenHistory}
+                    >
+                      <History aria-hidden />
+                      <span><strong>History</strong></span>
+                    </button>
+                  </li>
+                ) : null}
               </ul>
             </section>
           ))}

@@ -86,10 +86,11 @@ Open `http://127.0.0.1:5173`. For a deterministic rehearsal use `python scripts/
    Show Search → Audit, the deterministic answer and Evidence Record. Explain
    that sessions are process-local and limited to eight turns. Keep **Live
    model** for broader contextual continuations and Replay as the emergency path.
-5. Open **Evaluation** and read the measured 30/32 result, the 3/5 retrieval
-   family and both retained misses. Explain that graph-filtered precision and
-   source coverage remain 100%, but do not claim 32/32. Use **Data & Sources**
-   and **System** for evaluator questions; end on the boundary notice.
+5. Open **Evaluation** and read the measured 32/32 evaluator-v4 result and the
+   5/5 hybrid retrieval family. Explain that vector-only category precision is
+   86%, while graph-constrained precision and source coverage are 100%. Use
+   **Data & Sources** and **System** for evaluator questions; end on the
+   boundary notice.
 
 ## Verification
 

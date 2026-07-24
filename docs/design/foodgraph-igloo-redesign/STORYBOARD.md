@@ -2,7 +2,7 @@
 
 ## Ten-chapter visual storyboard
 
-Status: immersive journey direction for implementation
+Status: implemented as a ten-scene cinematic 2.5D journey
 Visual reference: Igloo Inc.'s spatial continuity, changing scale and scroll
 choreography, reinterpreted as an original FoodGraph experience
 Setting: a warm, contemporary culinary research house
@@ -14,8 +14,9 @@ Persistent connective tissue: the saffron evidence thread
 not the presentation structure.
 
 The presentation has ten narrative chapters. It is not the same kitchen image
-with ten overlays. The camera travels through ten materially different spaces
-inside one continuous culinary architecture. Scale, dominant object,
+with ten overlays. Ten bespoke photoreal scene plates show materially different
+spaces inside one continuous culinary architecture. Crossfade, opposing pan
+and scale create controlled travel between them; scale, dominant object,
 composition and depth change at every chapter.
 
 Continuity comes from the same daylight, materials, UI, semantic palette and one
@@ -42,8 +43,8 @@ saffron evidence thread that physically leads the visitor forward.
 - **UI:** code-native IBM Plex Mono / neutral grotesk typography in the four
   corners. The 10-step progress is always visible as a thin vertical rail or
   compact index, never as a large sidebar.
-- **Camera:** one continuous journey with forward travel, threshold crossings,
-  macro-to-room-scale transitions and occasional orbit. No slideshow cuts,
+- **Journey:** one continuous route built from adjacent-scene blending,
+  restrained 2.5D pan and architectural continuity. No hard slideshow cuts,
   unrelated stages or separate dashboard screens.
 
 ## Palette
@@ -227,11 +228,11 @@ paths. They do not flood the background or create a rainbow dashboard.
 
 - Scroll progress is continuous, but each chapter has a stable architectural
   resting place.
-- Every transition crosses a visible threshold or follows a transformed object;
-  there are no fades to unrelated scenes.
-- Camera motion alternates deliberately: wide approach, macro dive, portal
-  traversal, aisle pan, forward tunnel, station orbit, table sweep, archive
-  dolly, acoustic push and final pullback.
+- Every transition blends adjacent authored rooms and moves them in opposing
+  directions; there are no fades to unrelated stock images.
+- Visual rhythm alternates deliberately: wide approach, material close-up,
+  pantry aisle, gate passage, tool bench, recipe counter, archive, acoustic
+  alcove and final proof table.
 - Mechanical movement is damped and purposeful, never floaty.
 - The evidence line is the dominant animated signal.
 - `prefers-reduced-motion` removes travel and morphing while preserving every

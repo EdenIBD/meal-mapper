@@ -23,6 +23,11 @@ from foodgraph.graph import (
     wait_for_vector_index,
 )
 from foodgraph.recipes import RecipeValidationError, load_recipe_bundle
+from foodgraph.ingredient_taxonomy import (
+    IngredientTaxonomyError,
+    import_ingredient_taxonomy_extensions,
+    load_ingredient_taxonomy_bundle,
+)
 from foodgraph.recipe_network import (
     RecipeNetworkValidationError,
     import_external_recipe_network,
@@ -46,6 +51,11 @@ def main() -> int:
         external_export, external_manifest = load_recipe_network_bundle(
             ROOT / "data/recipe_network"
         )
+        taxonomy_artifact, taxonomy_manifest = load_ingredient_taxonomy_bundle(
+            ROOT / "data/ingredient_taxonomy",
+            recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
+            product_fixture_sha256=str(manifest["fixture"]["sha256"]),
+        )
         external_projection = project_external_recipe_export(
             external_export,
             foodgraph_ingredient_tags=sorted(
@@ -56,6 +66,8 @@ def main() -> int:
                 }
             ),
             snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
+            taxonomy_extension_entries=taxonomy_artifact["entries"],
+            taxonomy_snapshot_sha256=str(taxonomy_manifest["artifact"]["sha256"]),
         )
         with open_driver(settings) as driver:
             runtime = verify_runtime(driver, settings.database)
@@ -70,6 +82,11 @@ def main() -> int:
                 settings.database,
                 recipes,
                 recipe_manifest,
+            )
+            import_ingredient_taxonomy_extensions(
+                driver,
+                database=settings.database,
+                artifact=taxonomy_artifact,
             )
             external_counts = import_external_recipe_network(
                 driver,
@@ -107,6 +124,7 @@ def main() -> int:
         DataValidationError,
         RecipeValidationError,
         RecipeNetworkValidationError,
+        IngredientTaxonomyError,
         GraphError,
     ) as error:
         print(f"FoodGraph import failed: {error}", file=sys.stderr)

@@ -12,17 +12,39 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from foodgraph.ingredient_taxonomy import (
+    TAXONOMY_MATCHER_VERSION,
+    match_ingredient_taxon,
+)
+
 
 class RecipeNetworkValidationError(ValueError):
     """Raised when the committed external recipe corpus is not auditable."""
 
 
-MATCHER_VERSION = "foodgraph-ingredient-matcher-v2"
+MATCHER_VERSION = TAXONOMY_MATCHER_VERSION
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
+_TEMPLATE_RE = re.compile(r"\{\{[^{}]*\}\}")
+_HTML_RE = re.compile(r"<[^>]+>")
+_PROCEDURE_RE = re.compile(
+    r"(?ims)^==+\s*(?:procedure|method|directions?|preparation|instructions?)\s*==+\s*"
+    r"(.*?)(?=^==+[^=]|\Z)"
+)
+_RECIPE_META_RE = re.compile(
+    r"(?is)\{\{\s*Recipesummary\b(.*?)\}\}"
+)
 _ALIASES = {
     "apples": "en:apple",
+    "black peppercorns": "en:pepper",
+    "bread crumbs": "en:breadcrumbs",
     "cocoa": "en:cocoa",
     "cocoa powder": "en:cocoa-powder",
+    "canola oil": "en:colza-oil",
+    "chile": "en:chili-pepper",
+    "chile peppers": "en:chili-pepper",
+    "chiles": "en:chili-pepper",
+    "cornstarch": "en:corn-starch",
     "eggs": "en:egg",
     "garlic cloves": "en:garlic",
     "lemons": "en:lemon",
@@ -32,9 +54,11 @@ _ALIASES = {
     "olive oil": "en:olive-oil",
     "onions": "en:onion",
     "peanuts": "en:peanut",
+    "peppercorns": "en:pepper",
     "soybean oil": "en:soya-bean-oil",
-    "soybeans": "en:soya-beans",
+    "soybeans": "en:soya-bean",
     "tomatoes": "en:tomato",
+    "yoghurt": "en:yogurt",
 }
 _LEXICAL_MODIFIERS = {
     "all",
@@ -51,6 +75,24 @@ _LEXICAL_MODIFIERS = {
     "white",
 }
 _AMBIGUOUS_CONTAINED_TARGETS = {"butter", "cream", "milk", "oil"}
+_AMBIGUOUS_VARIANTS = {
+    "double cream": ("en:cream",),
+    "fat free milk": ("en:milk",),
+    "heavy cream": ("en:cream",),
+    "light cream": ("en:cream",),
+    "low fat milk": ("en:milk",),
+    "melted butter": ("en:butter",),
+    "pasteurized milk": ("en:milk",),
+    "pasteurized semi skimmed milk": ("en:semi-skimmed-milk", "en:milk"),
+    "pasteurized skimmed milk": ("en:skimmed-milk", "en:milk"),
+    "salted butter": ("en:butter",),
+    "semi skimmed milk": ("en:semi-skimmed-milk", "en:milk"),
+    "skimmed milk": ("en:skimmed-milk", "en:milk"),
+    "unsalted butter": ("en:butter",),
+    "whipping cream": ("en:cream",),
+    "whole milk": ("en:milk",),
+}
+_SAFE_SPECIFIC_VARIANT_MODIFIERS = {"melted", "pasteurized", "salted", "unsalted"}
 
 
 def _now() -> str:
@@ -71,6 +113,52 @@ def _canonical_bytes(value: object) -> bytes:
     return json.dumps(
         value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
+
+
+def _clean_recipe_markup(value: str) -> str:
+    value = _WIKILINK_RE.sub(
+        lambda match: match.group(2) or match.group(1).split(":", 1)[-1],
+        value,
+    )
+    while _TEMPLATE_RE.search(value):
+        value = _TEMPLATE_RE.sub(" ", value)
+    value = _HTML_RE.sub(" ", value)
+    value = re.sub(r"'{2,}", "", value)
+    return re.sub(r"\s+", " ", value).strip(" \t\r\n*#;:,")
+
+
+def _recipe_details(raw: Mapping[str, Any]) -> dict[str, Any]:
+    ingredient_lines = [
+        cleaned
+        for line in raw.get("raw_ingredient_lines", [])
+        if isinstance(line, str) and (cleaned := _clean_recipe_markup(line))
+    ]
+    wikitext = str(raw.get("raw_wikitext") or "")
+    procedure = _PROCEDURE_RE.search(wikitext)
+    steps = []
+    if procedure:
+        steps = [
+            cleaned
+            for line in procedure.group(1).splitlines()
+            if line.lstrip().startswith(("#", "*"))
+            and (cleaned := _clean_recipe_markup(line))
+        ]
+    metadata = _RECIPE_META_RE.search(wikitext)
+    metadata_text = metadata.group(1) if metadata else ""
+
+    def field(name: str) -> str:
+        match = re.search(
+            rf"(?im)^\s*\|\s*{re.escape(name)}\s*=\s*(.+?)\s*$",
+            metadata_text,
+        )
+        return _clean_recipe_markup(match.group(1))[:120] if match else ""
+
+    return {
+        "ingredient_lines": ingredient_lines,
+        "steps": steps,
+        "servings": field("Servings"),
+        "time": field("Time"),
+    }
 
 
 def load_reviewed_export(path: str | Path) -> dict[str, Any]:
@@ -204,9 +292,21 @@ def _match_ingredient(name: str, available_tags: set[str]) -> dict[str, Any] | N
             "matcher_version": MATCHER_VERSION,
             "reviewed": True,
         }
+    variant = re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+    for ingredient_tag in _AMBIGUOUS_VARIANTS.get(variant, ()):
+        if ingredient_tag in available_tags:
+            return {
+                "ingredient_tag": ingredient_tag,
+                "method": "ambiguous-variant-fallback",
+                "channel": "lexical",
+                "score": 0.85,
+                "matcher_version": MATCHER_VERSION,
+                "reviewed": False,
+            }
+    all_source_tokens = set(re.findall(r"[a-z0-9]+", normalized))
     source_tokens = {
         token
-        for token in re.findall(r"[a-z0-9]+", normalized)
+        for token in all_source_tokens
         if token not in _LEXICAL_MODIFIERS
     }
     contained = [
@@ -217,8 +317,12 @@ def _match_ingredient(name: str, available_tags: set[str]) -> dict[str, Any] | N
         and target_tokens.issubset(source_tokens)
         and len(target_tokens) <= 2
         and not (
-            len(target_tokens) == 1
-            and next(iter(target_tokens)) in _AMBIGUOUS_CONTAINED_TARGETS
+            target_tokens & _AMBIGUOUS_CONTAINED_TARGETS
+            and (
+                len(target_tokens) == 1
+                or not all_source_tokens - target_tokens
+                <= _SAFE_SPECIFIC_VARIANT_MODIFIERS
+            )
         )
     ]
     if contained:
@@ -239,6 +343,8 @@ def project_external_recipe_export(
     *,
     foodgraph_ingredient_tags: Sequence[str] = (),
     snapshot_sha256: str | None = None,
+    taxonomy_extension_entries: Sequence[Mapping[str, Any]] = (),
+    taxonomy_snapshot_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Return stable, idempotent rows plus transparent semantic links."""
 
@@ -255,6 +361,12 @@ def project_external_recipe_export(
     rows: list[dict[str, Any]] = []
     ingredients: dict[str, dict[str, Any]] = {}
     matches: dict[str, dict[str, Any]] = {}
+    taxonomy_matches: dict[str, dict[str, Any]] = {}
+    matchable_taxons = [
+        entry
+        for entry in taxonomy_extension_entries
+        if entry.get("selection_reason") == "recipe-unmatched-target"
+    ]
 
     for raw in recipes:
         recipe_id = f"external:{source_id}:{raw['page_id']}"
@@ -278,6 +390,16 @@ def project_external_recipe_export(
             match = _match_ingredient(name, available_tags)
             if match:
                 matches[concept_id] = {"concept_id": concept_id, **match}
+            elif taxonomy_match := match_ingredient_taxon(
+                name,
+                matchable_taxons,
+                reviewed_aliases=_ALIASES,
+            ):
+                taxonomy_matches[concept_id] = {
+                    "concept_id": concept_id,
+                    "taxonomy_snapshot_sha256": taxonomy_snapshot_sha256,
+                    **taxonomy_match,
+                }
 
         diet_tags = [
             str(tag["tag"])
@@ -300,6 +422,7 @@ def project_external_recipe_export(
                 "categories": [str(value) for value in raw.get("categories", [])],
                 "diet_tags": sorted(set(diet_tags)),
                 "ingredients": ingredient_rows,
+                **_recipe_details(raw),
                 "project": "foodgraph-recipe-network",
             }
         )
@@ -315,6 +438,29 @@ def project_external_recipe_export(
         any(ingredient["concept_id"] in matches for ingredient in recipe["ingredients"])
         for recipe in rows
     )
+    taxonomy_occurrences = sum(
+        1
+        for recipe in rows
+        for ingredient in recipe["ingredients"]
+        if ingredient["concept_id"] in taxonomy_matches
+    )
+    taxonomy_recipes = sum(
+        any(
+            ingredient["concept_id"] in taxonomy_matches
+            for ingredient in recipe["ingredients"]
+        )
+        for recipe in rows
+    )
+    vocabulary_recipes = sum(
+        any(
+            ingredient["concept_id"] in matches
+            or ingredient["concept_id"] in taxonomy_matches
+            for ingredient in recipe["ingredients"]
+        )
+        for recipe in rows
+    )
+    resolved_occurrences = matched_occurrences + taxonomy_occurrences
+    resolved_concepts = len(matches) + len(taxonomy_matches)
     return {
         "source": {
             **source,
@@ -325,12 +471,26 @@ def project_external_recipe_export(
         "recipes": rows,
         "ingredients": sorted(ingredients.values(), key=lambda item: item["id"]),
         "matches": sorted(matches.values(), key=lambda item: item["concept_id"]),
+        "taxonomy_matches": sorted(
+            taxonomy_matches.values(), key=lambda item: item["concept_id"]
+        ),
         "coverage": {
             "recipes": len(rows),
             "recipes_with_match": matched_recipes,
             "ingredient_occurrences": occurrences,
             "matched_ingredient_occurrences": matched_occurrences,
             "matched_concepts": len(matches),
+            "recipes_with_product_link": matched_recipes,
+            "product_linked_occurrences": matched_occurrences,
+            "product_linked_concepts": len(matches),
+            "recipes_with_taxonomy_extension": taxonomy_recipes,
+            "taxonomy_extension_occurrences": taxonomy_occurrences,
+            "taxonomy_extension_concepts": len(taxonomy_matches),
+            "recipes_with_vocabulary_resolution": vocabulary_recipes,
+            "vocabulary_resolved_occurrences": resolved_occurrences,
+            "vocabulary_resolved_concepts": resolved_concepts,
+            "unresolved_occurrences": occurrences - resolved_occurrences,
+            "unresolved_concepts": len(ingredients) - resolved_concepts,
         },
     }
 
@@ -384,6 +544,8 @@ class RecipeNetworkCatalog:
         export: Mapping[str, Any],
         manifest: Mapping[str, Any],
         products: Sequence[Mapping[str, Any]],
+        image_manifest: Mapping[str, Any] | None = None,
+        taxonomy_artifact: Mapping[str, Any] | None = None,
     ) -> None:
         tags = sorted(
             {
@@ -396,8 +558,17 @@ class RecipeNetworkCatalog:
             export,
             foodgraph_ingredient_tags=tags,
             snapshot_sha256=str(manifest["artifact"]["sha256"]),
+            taxonomy_extension_entries=(taxonomy_artifact or {}).get("entries", []),
+            taxonomy_snapshot_sha256=(
+                str((taxonomy_artifact or {}).get("snapshot_sha256") or "") or None
+            ),
         )
         self.manifest = dict(manifest)
+        images = {
+            str(row.get("page_id")): dict(row)
+            for row in (image_manifest or {}).get("images", [])
+            if isinstance(row, Mapping) and row.get("page_id")
+        }
         products_by_code = {str(product["code"]): product for product in products}
         products_by_tag: dict[str, set[str]] = defaultdict(set)
         for product in products:
@@ -405,6 +576,13 @@ class RecipeNetworkCatalog:
                 products_by_tag[str(tag)].add(str(product["code"]))
         matches = {
             row["concept_id"]: row for row in self.projection["matches"]
+        }
+        taxonomy_matches = {
+            row["concept_id"]: row
+            for row in self.projection["taxonomy_matches"]
+        }
+        concepts_by_id = {
+            row["id"]: row["name"] for row in self.projection["ingredients"]
         }
         self.rows: list[dict[str, Any]] = []
         for recipe in self.projection["recipes"]:
@@ -416,17 +594,18 @@ class RecipeNetworkCatalog:
             reviewed_recipe_matches = [
                 match for match in recipe_matches if bool(match["reviewed"])
             ]
+            recipe_taxonomy_matches = [
+                taxonomy_matches[item["concept_id"]]
+                for item in recipe["ingredients"]
+                if item["concept_id"] in taxonomy_matches
+            ]
             product_match_tags: dict[str, set[str]] = defaultdict(set)
             for match in reviewed_recipe_matches:
                 for code in products_by_tag[match["ingredient_tag"]]:
                     product_match_tags[code].add(match["ingredient_tag"])
             candidate_codes = set(product_match_tags)
             ingredient_names = [
-                next(
-                    concept["name"]
-                    for concept in self.projection["ingredients"]
-                    if concept["id"] == item["concept_id"]
-                )
+                concepts_by_id[item["concept_id"]]
                 for item in recipe["ingredients"]
             ]
             self.rows.append(
@@ -438,6 +617,11 @@ class RecipeNetworkCatalog:
                     "revision_url": recipe["revision_url"],
                     "revision_id": recipe["revision_id"],
                     "revision_timestamp": recipe["revision_timestamp"],
+                    "ingredient_lines": list(recipe.get("ingredient_lines") or []),
+                    "steps": list(recipe.get("steps") or []),
+                    "servings": str(recipe.get("servings") or ""),
+                    "time": str(recipe.get("time") or ""),
+                    "image": images.get(str(recipe["page_id"])),
                     "ingredients": ingredient_names,
                     "ingredient_count": len(ingredient_names),
                     "matched_ingredient_count": len(recipe_matches),
@@ -446,13 +630,22 @@ class RecipeNetworkCatalog:
                         len(recipe_matches) - len(reviewed_recipe_matches)
                     ),
                     "candidate_product_count": len(candidate_codes),
+                    "taxonomy_extension_count": len(recipe_taxonomy_matches),
+                    "taxonomy_extensions": [
+                        {
+                            "ingredient": concepts_by_id[match["concept_id"]],
+                            "ingredient_tag": match["ingredient_tag"],
+                            "method": match["method"],
+                            "channel": "extension",
+                            "score": match["score"],
+                            "extension": True,
+                            "product_observed": False,
+                        }
+                        for match in recipe_taxonomy_matches
+                    ],
                     "matched_concepts": [
                         {
-                            "ingredient": next(
-                                concept["name"]
-                                for concept in self.projection["ingredients"]
-                                if concept["id"] == match["concept_id"]
-                            ),
+                            "ingredient": concepts_by_id[match["concept_id"]],
                             "ingredient_tag": match["ingredient_tag"],
                             "method": match["method"],
                             "channel": match["channel"],
@@ -599,6 +792,7 @@ def import_external_recipe_network(
     recipes = list(projection["recipes"])
     ingredients = list(projection["ingredients"])
     matches = list(projection["matches"])
+    taxonomy_matches = list(projection.get("taxonomy_matches", []))
     uses = [
         ingredient
         for recipe in recipes
@@ -646,6 +840,19 @@ def import_external_recipe_network(
         tx.run(
             """
             UNWIND $rows AS row
+            MATCH (c:IngredientConcept {id: row.concept_id})
+            MATCH (t:IngredientTaxon {tag: row.ingredient_tag, extension: true})
+            MERGE (c)-[m:MATCHES_OFF_TAXON]->(t)
+            SET m.method = row.method, m.score = row.score,
+                m.channel = 'extension', m.reviewed = row.reviewed,
+                m.taxonomy_snapshot_sha256 = row.taxonomy_snapshot_sha256,
+                m.extension = true, m.product_observed = false
+            """,
+            rows=taxonomy_matches,
+        ).consume()
+        tx.run(
+            """
+            UNWIND $rows AS row
             MERGE (r:ExternalRecipe {id: row.id})
             SET r.title = row.title, r.url = row.url, r.language = row.language,
                 r.page_id = row.page_id, r.current_version_id = row.version_id,
@@ -684,6 +891,7 @@ def import_external_recipe_network(
         "versions": len(recipes),
         "ingredients": len(ingredients),
         "semantic_links": len(matches),
+        "taxonomy_extension_links": len(taxonomy_matches),
     }
 
 
@@ -702,6 +910,7 @@ def expected_recipe_network_counts(
             "SOURCED_FROM": len(projection["recipes"]),
             "USES": sum(len(row["ingredients"]) for row in projection["recipes"]),
             "MATCHES_FOODGRAPH_INGREDIENT": len(projection["matches"]),
+            "MATCHES_OFF_TAXON": len(projection.get("taxonomy_matches", [])),
         },
     }
 
@@ -718,6 +927,7 @@ def recipe_network_graph_counts(driver: Any, database: str) -> dict[str, Any]:
         "SOURCED_FROM",
         "USES",
         "MATCHES_FOODGRAPH_INGREDIENT",
+        "MATCHES_OFF_TAXON",
     )
     project = "foodgraph-recipe-network"
     with driver.session(database=database) as session:

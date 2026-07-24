@@ -38,6 +38,23 @@ lexical candidate. The relationship records channel, method, score, matcher
 version and review status. Contained-term links are explicitly `reviewed=false`
 and score below exact/alias links; unmatched concepts remain valid and visible.
 
+The separate `data/ingredient_taxonomy/` bundle is an explicit vocabulary
+extension, not product evidence. It contains a recipe-relevant, ancestor-closed
+subset parsed from the official Open Food Facts
+`taxonomies/food/ingredients.txt` source at one full Git commit. Its manifest
+binds exact artifact/source bytes, source commit, recipe snapshot SHA-256 and
+product fixture SHA-256. Runtime loading fails on any hash or binding mismatch.
+
+Only entries selected as `recipe-unmatched-target` may resolve a recipe concept;
+included ancestors exist solely for `IS_A` traversal. A unique English
+name/synonym or reviewed alias creates
+`IngredientConcept-[:MATCHES_OFF_TAXON]->IngredientTaxon`. Every taxon and
+relationship is marked `extension=true` and `product_observed=false`.
+Extensions never create `Product→IngredientTaxon`, `CONTAINS`, `Fact` or
+`Source` product claims and never contribute candidate products. Coverage must
+therefore report product-backed links, taxonomy-extension resolutions and
+unresolved vocabulary separately.
+
 ## Recipe semantics
 
 - Ingredient amounts are grams and scale linearly from `base_servings`.

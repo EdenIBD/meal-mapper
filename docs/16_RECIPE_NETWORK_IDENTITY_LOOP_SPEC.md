@@ -79,10 +79,10 @@ This increment is implemented locally.
   API; each row retains page ID, revision ID, immutable revision URL, retrieval
   time, licence and source URL.
 - The idempotent importer creates 320 `ExternalRecipe` nodes, 320 version
-  nodes, 740 normalized ingredient concepts and 2,592 version-scoped `USES`
-  relationships. Matcher v2 records normalized-exact and conservative lexical
-  channels plus reviewed semantic aliases: 282 concepts and 1,461 ingredient
-  occurrences are linked, and 316/320 recipes have at least one path to a
+  nodes, 733 normalized ingredient concepts and 2,596 version-scoped `USES`
+  relationships. Matcher v3 records normalized-exact and conservative lexical
+  channels plus reviewed semantic aliases: 303 concepts and 1,589 ingredient
+  occurrences are linked, and 317/320 recipes have at least one path to a
   FoodGraph ingredient. Every non-exact link exposes method, score and review
   state; unmatched text remains visible.
 - Recipe Studio searches all 320 external recipes alongside the four

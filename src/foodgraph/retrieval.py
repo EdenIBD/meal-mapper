@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -72,22 +73,46 @@ LIMIT 5
 SEMANTIC_RETRIEVAL_CYPHER = """
 CALL () {
   MATCH (p:Product)
-    SEARCH p IN (VECTOR INDEX product_embedding FOR $query_embedding LIMIT $candidate_count) SCORE AS semantic_score
-  RETURN p, semantic_score, 0.0 AS lexical_score, 0 AS exact_allergen_match
+    SEARCH p IN (VECTOR INDEX product_embedding FOR $query_embedding LIMIT $vector_limit) SCORE AS semantic_score
+  RETURN p, semantic_score, 0.0 AS lexical_score, 0 AS exact_allergen_match,
+         0 AS exact_category_match, 1 AS vector_entry
   UNION
   CALL db.index.fulltext.queryNodes('product_lexical', $lexical_query, {limit: $candidate_count})
   YIELD node, score
   RETURN node AS p, 0.0 AS semantic_score, score AS lexical_score,
-         0 AS exact_allergen_match
+         0 AS exact_allergen_match, 0 AS exact_category_match, 0 AS vector_entry
+  UNION
+  CALL db.index.fulltext.queryNodes(
+    'product_lexical',
+    $constraint_lexical_query,
+    {limit: $candidate_count}
+  )
+  YIELD node, score
+  RETURN node AS p, 0.0 AS semantic_score, score AS lexical_score,
+         0 AS exact_allergen_match, 0 AS exact_category_match, 0 AS vector_entry
   UNION
   MATCH (p:Product)-[:DECLARES_ALLERGEN]->(matched_allergen:Allergen)
   WHERE matched_allergen.tag IN $preferred_allergen_tags AND p.embedding IS NOT NULL
   RETURN p, vector.similarity.cosine(p.embedding, $query_embedding) AS semantic_score,
-         0.0 AS lexical_score, 1 AS exact_allergen_match
+         0.0 AS lexical_score, 1 AS exact_allergen_match, 0 AS exact_category_match,
+         0 AS vector_entry
+  UNION
+  MATCH (p:Product)-[:IN_CATEGORY]->(matched_category:Category)
+  WHERE matched_category.tag IN $preferred_category_tags AND p.embedding IS NOT NULL
+  RETURN p, vector.similarity.cosine(p.embedding, $query_embedding) AS semantic_score,
+         0.0 AS lexical_score, 0 AS exact_allergen_match, 1 AS exact_category_match,
+         0 AS vector_entry
 }
 WITH p, max(semantic_score) AS semantic_score, max(lexical_score) AS lexical_score,
-     max(exact_allergen_match) AS exact_allergen_match
-WITH p, semantic_score, lexical_score, exact_allergen_match,
+     max(exact_allergen_match) AS exact_allergen_match,
+     max(exact_category_match) AS exact_category_match,
+     max(vector_entry) AS vector_entry
+WHERE NOT $enforce_categories OR EXISTS {
+  MATCH (p)-[:IN_CATEGORY]->(required_category:Category)
+  WHERE required_category.tag IN $preferred_category_tags
+}
+WITH p, semantic_score, lexical_score, exact_allergen_match, exact_category_match,
+     vector_entry,
      CASE
        WHEN semantic_score = 0.0
        THEN CASE WHEN lexical_score > 1.0 THEN 1.0 ELSE lexical_score END
@@ -96,6 +121,7 @@ WITH p, semantic_score, lexical_score, exact_allergen_match,
      END AS score
 OPTIONAL MATCH (p)-[:MADE_BY]->(b:Brand)
 OPTIONAL MATCH (p)-[:DECLARES_ALLERGEN]->(a:Allergen)
+OPTIONAL MATCH (p)-[:IN_CATEGORY]->(c:Category)
 OPTIONAL MATCH (p)-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)
 WHERE f.predicate IN ['brand', 'nutriscore_grade', 'declares_allergen']
 OPTIONAL MATCH (f)-[:VALUE_NODE]->(value_node)
@@ -105,7 +131,9 @@ RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
        score, semantic_score, lexical_score,
        collect(DISTINCT b.tag) AS brands,
        collect(DISTINCT a.tag) AS declared_allergens,
-       exact_allergen_match,
+       collect(DISTINCT c.tag) AS categories,
+       exact_allergen_match, exact_category_match, vector_entry,
+       count(DISTINCT s) > 0 AS has_source,
        collect(DISTINCT {
          fact_id: f.id,
          predicate: f.predicate,
@@ -116,19 +144,29 @@ RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
          captured_at: s.captured_at,
          source_agent: source_agent.id
        }) AS evidence
-ORDER BY exact_allergen_match DESC, score DESC, code ASC
-LIMIT 5
+ORDER BY exact_category_match DESC, exact_allergen_match DESC,
+         CASE WHEN $prefer_vector_entry THEN vector_entry ELSE 0 END DESC,
+         score DESC, code ASC
+LIMIT $result_limit
 """.strip()
 
 LEXICAL_RETRIEVAL_CYPHER = """
-CALL db.index.fulltext.queryNodes(
-  'product_lexical',
-  $lexical_query,
-  {limit: $candidate_count}
-)
-YIELD node AS p, score AS lexical_score
+CALL () {
+  CALL db.index.fulltext.queryNodes(
+    'product_lexical',
+    $lexical_query,
+    {limit: $candidate_count}
+  )
+  YIELD node, score
+  RETURN node AS p, score AS lexical_score, 0 AS exact_category_match
+  UNION
+  MATCH (p:Product)-[:IN_CATEGORY]->(matched_category:Category)
+  WHERE matched_category.tag IN $preferred_category_tags
+  RETURN p, 0.0 AS lexical_score, 1 AS exact_category_match
+}
 OPTIONAL MATCH (p)-[:MADE_BY]->(b:Brand)
 OPTIONAL MATCH (p)-[:DECLARES_ALLERGEN]->(a:Allergen)
+OPTIONAL MATCH (p)-[:IN_CATEGORY]->(c:Category)
 OPTIONAL MATCH (p)-[:HAS_FACT]->(f:Fact)-[:OBSERVED_IN]->(s:Source)
 WHERE f.predicate IN ['brand', 'nutriscore_grade', 'declares_allergen']
 OPTIONAL MATCH (f)-[:VALUE_NODE]->(value_node)
@@ -139,7 +177,8 @@ RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
        0.0 AS semantic_score, lexical_score,
        collect(DISTINCT b.tag) AS brands,
        collect(DISTINCT a.tag) AS declared_allergens,
-       0 AS exact_allergen_match,
+       collect(DISTINCT c.tag) AS categories,
+       0 AS exact_allergen_match, exact_category_match,
        collect(DISTINCT {
          fact_id: f.id,
          predicate: f.predicate,
@@ -150,7 +189,7 @@ RETURN p.code AS code, p.name AS product, p.nutriscore_grade AS nutriscore,
          captured_at: s.captured_at,
          source_agent: source_agent.id
        }) AS evidence
-ORDER BY score DESC, code ASC
+ORDER BY exact_category_match DESC, score DESC, code ASC
 LIMIT 5
 """.strip()
 
@@ -246,9 +285,49 @@ _LEXICAL_SYNONYMS = {
     "yoghurt": "yogurt",
 }
 
+_DIRECT_PRODUCT_ALIASES = (
+    (re.compile(r"\b(?:ovaz|oatmeals?)\b"), "oat"),
+    (re.compile(r"\bnutella\b"), "nutella"),
+)
+_DIRECT_PRODUCT_FILLER = {
+    "as",
+    "cauta",
+    "caut",
+    "gaseste",
+    "gasesc",
+    "imi",
+    "please",
+    "sa",
+    "te",
+    "rog",
+    "vreau",
+}
+
 
 class EmbeddingContractError(ValueError):
     """Raised before any graph write when an embedding artifact is invalid."""
+
+
+def normalize_direct_product_search(question: str) -> str:
+    """Make a short, supported product lookup explicit without changing its meaning."""
+
+    normalized = (
+        unicodedata.normalize("NFD", question)
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        .casefold()
+    )
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+    matched = False
+    for pattern, replacement in _DIRECT_PRODUCT_ALIASES:
+        if pattern.search(normalized):
+            normalized = pattern.sub(replacement, normalized)
+            matched = True
+    if not matched:
+        return question
+
+    terms = [word for word in normalized.split() if word not in _DIRECT_PRODUCT_FILLER]
+    return f"Find products {' '.join(terms)}" if terms else question
 
 
 def build_lexical_query(question: str) -> str:
@@ -278,7 +357,7 @@ def explicit_allergen_tags(question: str, available_tags: Sequence[str]) -> list
     """Resolve positive English allergen mentions without boosting negations."""
 
     normalized = _normalize_question_text(question)
-    matched: list[str] = []
+    matched: list[tuple[int, str]] = []
     for tag in sorted(set(available_tags)):
         if not tag.startswith("en:"):
             continue
@@ -290,6 +369,36 @@ def explicit_allergen_tags(question: str, available_tags: Sequence[str]) -> list
         ):
             matched.append(tag)
     return matched
+
+
+def explicit_category_tags(question: str, available_tags: Sequence[str]) -> list[str]:
+    """Resolve category names explicitly written in a retrieval question."""
+
+    normalized = _normalize_question_text(question)
+    matched: list[str] = []
+    for tag in sorted(set(available_tags)):
+        if not tag.startswith("en:"):
+            continue
+        label = re.sub(r"[^a-z0-9]+", " ", tag.split(":", 1)[1].casefold())
+        variants = {label}
+        if label.endswith("s") and len(label) > 3:
+            variants.add(label[:-1])
+        matching_lengths = [
+            len(value.split())
+            for value in variants
+            if re.search(rf"\b{re.escape(value)}s?\b", normalized)
+        ]
+        if matching_lengths:
+            matched.append((max(matching_lengths), tag))
+    if not matched:
+        return []
+    max_specificity = max(length for length, _tag in matched)
+    return [tag for length, tag in matched if length == max_specificity]
+
+
+def _retrieval_intent_question(question: str) -> str:
+    search_intent, separator, _constraint = question.partition(" and enforce ")
+    return search_intent if separator else question
 
 
 def excluded_allergen_tags(question: str, available_tags: Sequence[str]) -> list[str]:
@@ -397,6 +506,18 @@ def build_embedding_text(product: Mapping[str, Any]) -> str:
     if grade is not None:
         lines.append(f"nutriscore: {grade}")
     return "\n".join(lines)
+
+
+def format_embedding_input(text: str, *, model: str, task: str) -> str:
+    """Apply the task prefixes required by Nomic without changing other models."""
+
+    if task not in {"query", "document"}:
+        raise ValueError("embedding task must be 'query' or 'document'")
+    value = str(text).strip()
+    if "nomic-embed-text" not in model.casefold():
+        return value
+    prefix = "search_query" if task == "query" else "search_document"
+    return f"{prefix}: {value}"
 
 
 def validate_embedding(
@@ -557,7 +678,12 @@ def generate_embeddings(
     ordered = sorted(products, key=lambda product: str(product["code"]))
     if list(products) != ordered:
         raise EmbeddingContractError("products must be sorted by code before embedding")
-    texts = [build_embedding_text(product) for product in ordered]
+    texts = [
+        format_embedding_input(
+            build_embedding_text(product), model=model, task="document"
+        )
+        for product in ordered
+    ]
     vectors: list[list[float]] = []
     for start in range(0, len(texts), batch_size):
         response = client.embeddings.create(
@@ -716,6 +842,7 @@ def retrieve_semantic_context(
     query_embedding: Sequence[float],
     database: str,
     available_allergen_tags: Sequence[str] = (),
+    available_category_tags: Sequence[str] = (),
     candidate_count: int = 25,
 ) -> dict[str, Any]:
     """Retrieve arbitrary semantic candidates without pretending fixed filters apply."""
@@ -738,6 +865,7 @@ def retrieve_semantic_context(
             "fallback_used": False,
         }
     preferred_allergen_tags = explicit_allergen_tags(question, available_allergen_tags)
+    preferred_category_tags = explicit_category_tags(question, available_category_tags)
     excluded_tags = excluded_allergen_tags(question, available_allergen_tags)
     allergen_match_mode = (
         "any"
@@ -745,21 +873,19 @@ def retrieve_semantic_context(
         and re.search(r"\bor\b", _normalize_question_text(question))
         else "all"
     )
-    with driver.session(database=database) as session:
-        rows = session.execute_read(
-            lambda tx: [
-                record.data()
-                for record in tx.run(
-                    SEMANTIC_RETRIEVAL_CYPHER,
-                    query_embedding=vector,
-                    candidate_count=candidate_count,
-                    preferred_allergen_tags=preferred_allergen_tags,
-                    lexical_query=build_lexical_query(question),
-                    lexical_boost=LEXICAL_BOOST,
-                )
-            ]
-        )
+    rows = retrieve_hybrid_rows(
+        driver,
+        question=question,
+        query_embedding=vector,
+        database=database,
+        preferred_allergen_tags=preferred_allergen_tags,
+        preferred_category_tags=preferred_category_tags,
+        candidate_count=candidate_count,
+        vector_limit=candidate_count,
+        result_limit=5,
+    )
     preferred_set = set(preferred_allergen_tags)
+    preferred_category_set = set(preferred_category_tags)
     rows = [
         row
         for row in rows
@@ -771,9 +897,14 @@ def retrieve_semantic_context(
                 else preferred_set.issubset(row.get("declared_allergens") or [])
             )
         )
+        and (
+            not preferred_category_set
+            or bool(preferred_category_set.intersection(row.get("categories") or []))
+        )
         and not set(row.get("declared_allergens") or []).intersection(excluded_tags)
         and (
             int(row.get("exact_allergen_match") or 0) == 1
+            or int(row.get("exact_category_match") or 0) == 1
             or float(row.get("score") or 0) >= SEMANTIC_MIN_SCORE
             or float(row.get("lexical_score") or 0) > 0
         )
@@ -786,10 +917,13 @@ def retrieve_semantic_context(
             "lexical_similarity": "full-text match over product name and contracted projection",
             "retrieval_mode": "hybrid lexical + semantic + graph",
             "exact_allergen_tags": preferred_allergen_tags,
+            "exact_category_tags": preferred_category_tags,
             "allergen_match_mode": allergen_match_mode,
             "excluded_allergen_tags": excluded_tags,
             "structural_filters": (
-                "declared-allergen required"
+                "category required"
+                if preferred_category_tags
+                else "declared-allergen required"
                 if preferred_allergen_tags
                 else "declared-allergen excluded"
                 if excluded_tags
@@ -806,12 +940,60 @@ def retrieve_semantic_context(
     }
 
 
+def retrieve_hybrid_rows(
+    driver: Any,
+    *,
+    question: str,
+    query_embedding: Sequence[float],
+    database: str,
+    preferred_allergen_tags: Sequence[str] = (),
+    preferred_category_tags: Sequence[str] = (),
+    candidate_count: int = 25,
+    vector_limit: int | None = None,
+    result_limit: int = 5,
+    prefer_vector_entry: bool = False,
+) -> list[dict[str, Any]]:
+    """Execute the one shared hybrid candidate contract used by runtime and evaluation."""
+
+    if database != "foodgraph":
+        raise ValueError("retrieval is restricted to database 'foodgraph'")
+    if not 5 <= candidate_count <= 100:
+        raise ValueError("candidate_count must be between 5 and 100")
+    vector_limit = candidate_count if vector_limit is None else vector_limit
+    if not 1 <= vector_limit <= 100 or not 1 <= result_limit <= 100:
+        raise ValueError("retrieval limits must be between 1 and 100")
+    vector = validate_embedding(query_embedding, field="query_embedding")
+    category_tags = sorted(set(preferred_category_tags))
+    lexical_question = _retrieval_intent_question(question)
+    parameters = {
+        "query_embedding": vector,
+        "candidate_count": candidate_count,
+        "vector_limit": vector_limit,
+        "result_limit": result_limit,
+        "preferred_allergen_tags": sorted(set(preferred_allergen_tags)),
+        "preferred_category_tags": category_tags,
+        "enforce_categories": bool(category_tags),
+        "lexical_query": build_lexical_query(lexical_question),
+        "constraint_lexical_query": build_lexical_query(question),
+        "lexical_boost": LEXICAL_BOOST,
+        "prefer_vector_entry": prefer_vector_entry,
+    }
+    with driver.session(database=database) as session:
+        return session.execute_read(
+            lambda tx: [
+                record.data()
+                for record in tx.run(SEMANTIC_RETRIEVAL_CYPHER, **parameters)
+            ]
+        )
+
+
 def retrieve_lexical_context(
     driver: Any,
     *,
     question: str,
     database: str,
     available_allergen_tags: Sequence[str] = (),
+    available_category_tags: Sequence[str] = (),
     candidate_count: int = 25,
 ) -> dict[str, Any]:
     """Use the local full-text index when a live query embedding is unavailable."""
@@ -833,7 +1015,7 @@ def retrieve_lexical_context(
             "abstention_reason": "question is outside the FoodGraph domain",
             "fallback_used": True,
         }
-    lexical_query = build_lexical_query(question)
+    lexical_query = build_lexical_query(_retrieval_intent_question(question))
     if not lexical_query:
         return {
             "question": question,
@@ -848,6 +1030,7 @@ def retrieve_lexical_context(
             "fallback_used": True,
         }
     preferred_allergen_tags = explicit_allergen_tags(question, available_allergen_tags)
+    preferred_category_tags = explicit_category_tags(question, available_category_tags)
     excluded_tags = excluded_allergen_tags(question, available_allergen_tags)
     allergen_match_mode = (
         "any"
@@ -863,10 +1046,12 @@ def retrieve_lexical_context(
                     LEXICAL_RETRIEVAL_CYPHER,
                     lexical_query=lexical_query,
                     candidate_count=candidate_count,
+                    preferred_category_tags=preferred_category_tags,
                 )
             ]
         )
     preferred_set = set(preferred_allergen_tags)
+    preferred_category_set = set(preferred_category_tags)
     rows = [
         row
         for row in rows
@@ -878,6 +1063,10 @@ def retrieve_lexical_context(
                 else preferred_set.issubset(row.get("declared_allergens") or [])
             )
         )
+        and (
+            not preferred_category_set
+            or bool(preferred_category_set.intersection(row.get("categories") or []))
+        )
         and not set(row.get("declared_allergens") or []).intersection(excluded_tags)
     ]
     return {
@@ -888,10 +1077,13 @@ def retrieve_lexical_context(
             "lexical_similarity": "full-text match over product name and contracted projection",
             "retrieval_mode": "lexical + graph (offline fallback)",
             "exact_allergen_tags": preferred_allergen_tags,
+            "exact_category_tags": preferred_category_tags,
             "allergen_match_mode": allergen_match_mode,
             "excluded_allergen_tags": excluded_tags,
             "structural_filters": (
-                "declared-allergen required"
+                "category required"
+                if preferred_category_tags
+                else "declared-allergen required"
                 if preferred_allergen_tags
                 else "declared-allergen excluded"
                 if excluded_tags
@@ -928,6 +1120,9 @@ def render_grounded_answer(context: Mapping[str, Any]) -> dict[str, Any]:
     exact_allergens = (
         filters.get("exact_allergen_tags", []) if isinstance(filters, Mapping) else []
     )
+    exact_categories = (
+        filters.get("exact_category_tags", []) if isinstance(filters, Mapping) else []
+    )
     allergen_match_mode = (
         filters.get("allergen_match_mode", "all")
         if isinstance(filters, Mapping)
@@ -944,6 +1139,17 @@ def render_grounded_answer(context: Mapping[str, Any]) -> dict[str, Any]:
             "(this does not prove physical absence):"
         )
         if constrained
+        else (
+            "Graph-constrained matches from the captured snapshot: every returned "
+            f"product belongs to {', '.join(exact_categories)}"
+            + (
+                f" and declares {', '.join(exact_allergens)}"
+                if exact_allergens
+                else ""
+            )
+            + ". Category and declaration claims are limited to captured label data:"
+        )
+        if exact_categories
         else (
             "Filtered semantic matches from the captured snapshot: every returned "
             f"product declares {'at least one of ' if allergen_match_mode == 'any' else ''}"

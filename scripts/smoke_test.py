@@ -26,6 +26,11 @@ from foodgraph.graph import (
     verify_runtime,
 )
 from foodgraph.recipes import RecipeValidationError, load_recipe_bundle
+from foodgraph.ingredient_taxonomy import (
+    IngredientTaxonomyError,
+    ingredient_taxonomy_graph_counts,
+    load_ingredient_taxonomy_bundle,
+)
 from foodgraph.recipe_network import (
     RecipeNetworkValidationError,
     expected_recipe_network_counts,
@@ -56,6 +61,8 @@ REQUIRED_CONSTRAINTS = {
     "external_recipe_id",
     "external_recipe_version_id",
     "ingredient_concept_id",
+    "ingredient_taxon_tag",
+    "ingredient_taxonomy_snapshot_id",
 }
 
 
@@ -83,6 +90,11 @@ def main() -> int:
         external_export, external_manifest = load_recipe_network_bundle(
             ROOT / "data/recipe_network"
         )
+        taxonomy_artifact, taxonomy_manifest = load_ingredient_taxonomy_bundle(
+            ROOT / "data/ingredient_taxonomy",
+            recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
+            product_fixture_sha256=str(manifest["fixture"]["sha256"]),
+        )
         external_projection = project_external_recipe_export(
             external_export,
             foodgraph_ingredient_tags=sorted(
@@ -93,6 +105,8 @@ def main() -> int:
                 }
             ),
             snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
+            taxonomy_extension_entries=taxonomy_artifact["entries"],
+            taxonomy_snapshot_sha256=str(taxonomy_manifest["artifact"]["sha256"]),
         )
         with open_driver(settings) as driver:
             runtime = verify_runtime(driver, settings.database)
@@ -125,6 +139,9 @@ def main() -> int:
             external_counts = recipe_network_graph_counts(
                 driver, settings.database
             )
+            taxonomy_counts = ingredient_taxonomy_graph_counts(
+                driver, settings.database
+            )
             external_mismatches = count_mismatches(
                 external_counts,
                 expected_recipe_network_counts(external_projection),
@@ -136,6 +153,21 @@ def main() -> int:
                     "Wikibooks graph count mismatch: "
                     + "; ".join(external_mismatches)
                 )
+            expected_taxonomy_counts = {
+                "taxons": len(taxonomy_artifact["entries"]),
+                "parent_edges": sum(
+                    len(entry["parents"]) for entry in taxonomy_artifact["entries"]
+                ),
+                "snapshot_sha256": taxonomy_manifest["artifact"]["sha256"],
+                "invalid_taxons": 0,
+                "unscoped_extension_taxons": 0,
+                "invalid_extension_links": 0,
+                "product_to_taxon": 0,
+                "contains_taxon": 0,
+                "extension_facts": 0,
+            }
+            if taxonomy_counts != expected_taxonomy_counts:
+                raise GraphError("ingredient taxonomy extension graph mismatch")
             audit = audit_one_declared_allergen(driver, settings.database, products)
         validate_runtime_info(runtime["version"], runtime["edition"])
         print(
@@ -147,6 +179,7 @@ def main() -> int:
             f"recipes={recipe_counts['nodes']['Recipe']} "
             f"external_recipes={external_counts['nodes']['ExternalRecipe']} "
             f"bridge_links={external_counts['relationships']['MATCHES_FOODGRAPH_INGREDIENT']} "
+            f"extension_links={external_counts['relationships']['MATCHES_OFF_TAXON']} "
             f"audit_code={audit['code']}"
         )
         return 0
@@ -155,6 +188,7 @@ def main() -> int:
         DataValidationError,
         RecipeValidationError,
         RecipeNetworkValidationError,
+        IngredientTaxonomyError,
         GraphError,
     ) as error:
         print(f"FoodGraph smoke failed: {error}", file=sys.stderr)

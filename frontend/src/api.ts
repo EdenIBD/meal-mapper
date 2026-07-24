@@ -82,6 +82,8 @@ export const api = {
     request<{ items: ActivityItem[]; has_more: boolean }>(
       `/api/me/activity?limit=${limit}&offset=${offset}&q=${encodeURIComponent(query)}&kind=${encodeURIComponent(kind)}`,
     ),
+  activityItem: (id: string) =>
+    request<ActivityItem>(`/api/me/activity/${encodeURIComponent(id)}`),
   meta: async () => {
     const value = await request<{
       database: string;
@@ -155,9 +157,10 @@ export const api = {
       excluded_declared_allergens: string[];
     },
     signal?: AbortSignal,
+    recordHistory = true,
   ) =>
     request<RecipeComposeResponse>(
-      `/api/recipes/${encodeURIComponent(recipeId)}/compose`,
+      `/api/recipes/${encodeURIComponent(recipeId)}/compose?record_history=${recordHistory}`,
       {
         method: "POST",
         body: JSON.stringify(body),
@@ -172,8 +175,9 @@ export const api = {
       excluded_declared_allergens: string[];
     },
     signal?: AbortSignal,
+    recordHistory = true,
   ) =>
-    request<RecipeComposeResponse>("/api/recipes/generate", {
+    request<RecipeComposeResponse>(`/api/recipes/generate?record_history=${recordHistory}`, {
       method: "POST",
       body: JSON.stringify(body),
       signal,
@@ -191,13 +195,13 @@ export const api = {
       fallback_used: value.fallback_used ?? value.mode === "reviewed-fallback",
     };
   },
-  query: (question: string) =>
-    request<QueryResponse>("/api/text2cypher", {
+  query: (question: string, recordHistory = true) =>
+    request<QueryResponse>(`/api/text2cypher?record_history=${recordHistory}`, {
       method: "POST",
       body: JSON.stringify({ question }),
     }),
-  audit: (code: string, allergenTag: string) =>
-    request<AuditResponse>("/api/audit", {
+  audit: (code: string, allergenTag: string, recordHistory = true) =>
+    request<AuditResponse>(`/api/audit?record_history=${recordHistory}`, {
       method: "POST",
       body: JSON.stringify({ code, allergen_tag: allergenTag }),
     }),
@@ -261,6 +265,10 @@ export const api = {
     max_session_seconds: number;
     vad_silence_threshold_secs: number;
   }>("/api/voice/realtime-token"),
+  voiceConversationUrl: () => request<{
+    provider: "elevenlabs";
+    signed_url: string;
+  }>("/api/voice/conversation-url"),
   voicePlaybackUrl: (sessionId: string, turnIndex: number) =>
     `/api/voice/speak/${encodeURIComponent(sessionId)}/${turnIndex}`,
   transcribe: async (audio: Blob) => {

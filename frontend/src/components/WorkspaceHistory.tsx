@@ -103,7 +103,7 @@ export function WorkspaceHistory({
       <dialog
         ref={dialogRef}
         className="workspace-history"
-        aria-label="Workspace history"
+        aria-labelledby="workspace-history-title"
         onCancel={(event) => {
           event.preventDefault();
           onClose();
@@ -112,6 +112,7 @@ export function WorkspaceHistory({
         <button
           className="history-dialog-scrim"
           type="button"
+          tabIndex={-1}
           aria-label="Close workspace history"
           onClick={onClose}
         />
@@ -119,7 +120,8 @@ export function WorkspaceHistory({
         <header>
           <div>
             <span>Workspace memory</span>
-            <h2><History aria-hidden /> History</h2>
+            <h2 id="workspace-history-title"><History aria-hidden /> History</h2>
+            <p>Return to every saved result. Immutable history remains after its source recipe or conversation is deleted.</p>
           </div>
           <button ref={closeRef} type="button" aria-label="Close history" onClick={onClose}>
             <X aria-hidden />
@@ -161,6 +163,11 @@ export function WorkspaceHistory({
               {items.map((item) => {
                 const meta = kindMeta[item.kind];
                 const Icon = meta.icon;
+                const storage = item.snapshot_origin === "legacy_reconstruction"
+                  ? { key: "reconstructed", label: "Reconstructed snapshot" }
+                  : item.has_snapshot
+                    ? { key: "exact", label: "Exact saved result" }
+                    : { key: "legacy", label: "Legacy summary only" };
                 return (
                   <li key={item.id}>
                     <button type="button" onClick={() => onUse(item)}>
@@ -173,6 +180,9 @@ export function WorkspaceHistory({
                         <Clock3 aria-hidden />
                         {dateFormatter.format(new Date(item.created_at))}
                       </time>
+                      <span className="history-storage" data-snapshot={storage.key}>
+                        {storage.label}
+                      </span>
                     </button>
                   </li>
                 );

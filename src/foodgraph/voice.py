@@ -6,6 +6,7 @@ import json
 import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -18,6 +19,7 @@ class VoiceProviderError(RuntimeError):
 class VoiceSettings:
     provider: str
     api_key: str | None
+    agent_id: str | None
     voice_id: str | None
     language: str
     save_transcripts: bool
@@ -32,6 +34,10 @@ class VoiceSettings:
     @property
     def realtime_stt_configured(self) -> bool:
         return self.provider == "elevenlabs" and bool(self.api_key)
+
+    @property
+    def agent_configured(self) -> bool:
+        return self.provider == "elevenlabs" and bool(self.api_key and self.agent_id)
 
 
 def voice_settings(environ: Mapping[str, str]) -> VoiceSettings:
@@ -58,6 +64,7 @@ def voice_settings(environ: Mapping[str, str]) -> VoiceSettings:
     return VoiceSettings(
         provider=(environ.get("FOODGRAPH_VOICE_PROVIDER") or "elevenlabs").strip().lower(),
         api_key=environ.get("ELEVENLABS_API_KEY") or None,
+        agent_id=environ.get("ELEVENLABS_AGENT_ID") or None,
         voice_id=environ.get("ELEVENLABS_VOICE_ID") or None,
         language=(environ.get("FOODGRAPH_VOICE_DEFAULT_LANGUAGE") or "ro").strip()[:16],
         save_transcripts=enabled("FOODGRAPH_VOICE_SAVE_TRANSCRIPTS", "true"),
@@ -120,6 +127,36 @@ class ElevenLabsVoiceProvider:
                 "FoodGraph received an invalid live-transcription token."
             )
         return token
+
+    def conversation_signed_url(self) -> str:
+        """Mint a short-lived URL for the configured private ElevenLabs agent."""
+
+        if not self.settings.agent_configured:
+            raise VoiceProviderError(
+                "The ElevenLabs conversational agent is not configured."
+            )
+        query = urlencode({"agent_id": self.settings.agent_id or ""})
+        request = Request(
+            "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?"
+            + query,
+            headers={
+                "xi-api-key": self.settings.api_key or "",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with urlopen(request, timeout=10) as response:  # nosec B310: fixed HTTPS provider URL
+                payload = json.loads(response.read().decode())
+        except (HTTPError, URLError, TimeoutError, ValueError) as error:
+            raise VoiceProviderError(
+                "FoodGraph could not connect to the ElevenLabs voice agent."
+            ) from error
+        signed_url = payload.get("signed_url") if isinstance(payload, dict) else None
+        if not isinstance(signed_url, str) or not signed_url.startswith("wss://"):
+            raise VoiceProviderError(
+                "FoodGraph received an invalid ElevenLabs conversation URL."
+            )
+        return signed_url
 
     def stream_speech(self, text: str) -> bytes:
         if not self.settings.tts_configured:

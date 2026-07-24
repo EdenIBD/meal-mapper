@@ -304,8 +304,8 @@ export class PresentationController {
   }
 
   updateJourneyCopyState(segment, local) {
-    const departing = 1 - Math.max(0, Math.min(1, local / 0.18));
-    const arriving = Math.max(0, Math.min(1, (local - 0.82) / 0.16));
+    const departing = 1 - Math.max(0, Math.min(1, (local - 0.54) / 0.2));
+    const arriving = Math.max(0, Math.min(1, (local - 0.78) / 0.2));
     this.chapters.forEach((chapter, index) => {
       const panel = chapter.querySelector(".chapter-panel");
       if (!panel) return;
@@ -315,6 +315,16 @@ export class PresentationController {
           ? arriving
           : 0;
       panel.style.opacity = String(Math.max(0, opacity));
+      panel.style.translate = index === segment
+        ? `0 ${Math.round((1 - departing) * -34)}px`
+        : index === segment + 1
+          ? `0 ${Math.round((1 - arriving) * 34)}px`
+          : "0 0";
+      panel.style.clipPath = index === segment
+        ? `inset(0 0 ${Math.round((1 - departing) * 18)}% 0)`
+        : index === segment + 1
+          ? `inset(${Math.round((1 - arriving) * 18)}% 0 0 0)`
+          : "inset(0)";
     });
   }
 
@@ -353,7 +363,11 @@ export class PresentationController {
     if (immediate || this.reducedMotion || this.view !== "3d") {
       this.chapters.forEach((chapter, chapterIndex) => {
         const chapterPanel = chapter.querySelector(".chapter-panel");
-        if (chapterPanel) chapterPanel.style.opacity = chapterIndex === bounded ? "1" : "0.08";
+        if (chapterPanel) {
+          chapterPanel.style.opacity = chapterIndex === bounded ? "1" : "0.08";
+          chapterPanel.style.translate = "0 0";
+          chapterPanel.style.clipPath = "inset(0)";
+        }
       });
       if (this.view === "3d") this.scene?.applyChapter(bounded, true);
     } else {
@@ -518,7 +532,7 @@ export class PresentationController {
     let resolved = nextView;
     if (nextView === "3d" && !this.scene) {
       resolved = this.graph2d ? "2d" : "static";
-      message = "3D rendering is unavailable. The evidence view remains in fallback mode.";
+      message = "The cinematic scene is unavailable. The evidence view remains in fallback mode.";
     }
     if (nextView === "2d" && !this.graph2d) resolved = "static";
     this.view = resolved;
@@ -542,24 +556,26 @@ export class PresentationController {
     }
     this.updateViewControl();
     this.updateNotes();
-    const viewName = resolved === "3d" ? "3D evidence view" : resolved === "2d" ? "2D evidence view" : "static evidence view";
+    const viewName = resolved === "3d" ? "cinematic evidence view" : resolved === "2d" ? "2D evidence view" : "static evidence view";
     this.announce(message ?? `${viewName} active.`);
     if (message) this.showNotice(message);
   }
 
   updateViewControl() {
-    this.elements.viewButton.textContent = this.view.toUpperCase();
+    this.elements.viewButton.textContent = this.view === "3d" ? "SCENE" : this.view.toUpperCase();
     this.elements.viewButton.setAttribute(
       "aria-label",
-      this.view === "3d" ? "Switch to two-dimensional fallback" : "Attempt three-dimensional mode",
+      this.view === "3d" ? "Switch to two-dimensional fallback" : "Return to cinematic scene",
     );
   }
 
   updateViewAccessibility() {
     const canvas = document.querySelector("#evidence-canvas");
+    const plates = document.querySelector("#scene-plates");
     const graph = document.querySelector("#graph-2d");
     const fallback = document.querySelector("#static-fallback");
     canvas.setAttribute("aria-hidden", String(this.view !== "3d"));
+    plates.setAttribute("aria-hidden", "true");
     graph.setAttribute("aria-hidden", String(this.view !== "2d"));
     fallback.setAttribute("aria-hidden", String(this.view !== "static"));
   }
@@ -762,7 +778,7 @@ export class PresentationController {
   }
 
   handleContextLoss() {
-    this.setView("2d", "3D rendering is unavailable. The evidence view has switched to the 2D presentation mode.");
+    this.setView("2d", "The cinematic scene is unavailable. The evidence view has switched to the 2D presentation mode.");
   }
 
   handleKeydown = (event) => {

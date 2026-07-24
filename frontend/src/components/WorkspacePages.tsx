@@ -3,11 +3,14 @@ import {
   Bot,
   Braces,
   Check,
+  ChefHat,
   CircleDot,
+  Clock3,
   Database,
   Download,
   FileCheck2,
   Gauge,
+  GitBranch,
   Layers3,
   Network,
   Plus,
@@ -16,6 +19,7 @@ import {
   Trash2,
   TriangleAlert,
   Terminal,
+  UsersRound,
   Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +27,14 @@ import { Send } from "lucide-react";
 import { api } from "../api";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { VoiceSessionBar } from "./VoiceConversation";
-import type { VoiceSessionController } from "./VoiceConversation";
+import type {
+  VoiceChatMessage,
+  VoiceSessionController,
+} from "./VoiceConversation";
+import type {
+  RecipeSuggestion,
+  RecipeSuggestionResult,
+} from "../recipeAssistant";
 import type {
   ConversationResponse,
   ConversationTurn,
@@ -179,6 +190,10 @@ export function ConversationWorkspace({
   error,
   evidenceReady,
   voice,
+  voiceMessages,
+  historyFocusTurn,
+  recipeSuggestions,
+  onSelectRecipe,
   onReset,
   onQuestionChange,
   onTextSubmit,
@@ -199,11 +214,15 @@ export function ConversationWorkspace({
   error?: string;
   evidenceReady: boolean;
   voice: VoiceSessionController;
+  voiceMessages: VoiceChatMessage[];
+  historyFocusTurn?: number;
+  recipeSuggestions?: RecipeSuggestionResult;
+  onSelectRecipe: (suggestion: RecipeSuggestion) => void;
   onReset: () => void;
   onQuestionChange: (value: string) => void;
   onTextSubmit: (value: string) => Promise<ConversationResponse | undefined>;
   onShowEvidence: () => void;
-  onLoadConversation: (id: string) => Promise<void>;
+  onLoadConversation: (id: string) => Promise<unknown>;
   onDeleteConversation: (id: string) => Promise<void>;
 }) {
   const threadRef = useRef<HTMLDivElement>(null);
@@ -212,8 +231,16 @@ export function ConversationWorkspace({
   const [openingId, setOpeningId] = useState<string>();
   useEffect(() => {
     const thread = threadRef.current;
-    if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [turns.length, pending]);
+    if (!thread) return;
+    const focused = historyFocusTurn
+      ? thread.querySelector<HTMLElement>(`[data-turn-index="${historyFocusTurn}"]`)
+      : null;
+    if (focused) {
+      focused.scrollIntoView({ block: "center" });
+      focused.focus({ preventScroll: true });
+    }
+    else thread.scrollTop = thread.scrollHeight;
+  }, [historyFocusTurn, turns.length, voiceMessages.length, recipeSuggestions, pending]);
   useEffect(() => {
     void api.conversations()
       .then((value) => setHistory(value.conversations))
@@ -223,8 +250,22 @@ export function ConversationWorkspace({
   async function submitText() {
     const value = question.trim();
     if (!value || pending || !canContinue) return;
+    if (voice.active && voice.sendMessage(value)) {
+      onQuestionChange("");
+      return;
+    }
     await onTextSubmit(value);
   }
+
+  const replayQuestion =
+    "Find a relevant chocolate spread and prove one declared-allergen claim.";
+  const starterPrompts = mode === "replay"
+    ? [replayQuestion]
+    : [
+        "Find a chocolate spread and prove one allergen claim.",
+        "Which oat cereals declare milk?",
+        "Show the source for the selected product.",
+      ];
 
   return (
     <div className="conversation-hub">
@@ -288,10 +329,10 @@ export function ConversationWorkspace({
       <header className="conversation-header">
         <div className="conversation-title">
           <p id="conversation-thread-title">Conversations</p>
-          <span className="conversation-model-status">
+          <span className="conversation-model-status" data-mode={mode}>
             <i aria-hidden />
             {mode === "replay"
-              ? "Reviewed replay · deterministic"
+              ? "Reviewed offline demo"
               : liveConfigured
                 ? `${modelLabel} · Neo4j grounded`
                 : "Live model unavailable"}
@@ -299,20 +340,17 @@ export function ConversationWorkspace({
         </div>
       </header>
       <div className="conversation-thread" ref={threadRef}>
-        {turns.length === 0 && !pending ? (
+        {turns.length === 0 && voiceMessages.length === 0 && !pending ? (
           <div className="conversation-empty">
             <div className="conversation-empty-mark"><Sparkles aria-hidden /></div>
-            <h3>Talk to your FoodGraph.</h3>
+            <h3>{mode === "replay" ? "Run the reviewed evidence demo." : "Talk to your FoodGraph."}</h3>
             <p>
-              Ask naturally by voice or text. The local agent searches your reviewed
-              graph and keeps the evidence attached to every answer.
+              {mode === "replay"
+                ? "The local conversational model is not running. This reviewed question still works offline and keeps its evidence attached."
+                : "Ask naturally by voice or text. The local agent searches your reviewed graph and keeps the evidence attached to every answer."}
             </p>
             <div className="conversation-prompts">
-              {[
-                "Find a chocolate spread and prove one allergen claim.",
-                "Which oat cereals declare milk?",
-                "Show the source for the selected product.",
-              ].map((prompt) => (
+              {starterPrompts.map((prompt) => (
                 <button
                   type="button"
                   key={prompt}
@@ -328,11 +366,28 @@ export function ConversationWorkspace({
           </div>
         ) : null}
         {turns.map((turn) => (
-          <div className="conversation-exchange" key={turn.index}>
-            <article className="chat-message chat-message-user">
+          <div
+            className="conversation-exchange"
+            aria-label={
+              turn.index === historyFocusTurn
+                ? `Opened from History: conversation turn ${turn.index}`
+                : undefined
+            }
+            data-history-focus={turn.index === historyFocusTurn || undefined}
+            data-turn-index={turn.index}
+            key={turn.index}
+            tabIndex={turn.index === historyFocusTurn ? -1 : undefined}
+          >
+            <article
+              className="chat-message chat-message-user"
+              data-history-focus={turn.index === historyFocusTurn || undefined}
+            >
               <div><strong>You</strong><p>{turn.question}</p></div>
             </article>
-            <article className="chat-message chat-message-agent">
+            <article
+              className="chat-message chat-message-agent"
+              data-history-focus={turn.index === historyFocusTurn || undefined}
+            >
               <span><Bot aria-hidden /></span>
               <div>
                 <strong>FoodGraph agent</strong>
@@ -361,6 +416,117 @@ export function ConversationWorkspace({
             </article>
           </div>
         ))}
+        {voiceMessages.map((message) => (
+          <article
+            className={`chat-message ${
+              message.role === "user"
+                ? "chat-message-user"
+                : "chat-message-agent"
+            }`}
+            key={message.id}
+          >
+            {message.role === "agent" ? <span><Bot aria-hidden /></span> : null}
+            <div>
+              <strong>
+                {message.role === "user" ? "You" : "FoodGraph agent"}
+                {message.channel === "voice" ? " · voice" : ""}
+              </strong>
+              {message.role === "agent"
+                ? <SafeMarkdown value={message.message} />
+                : <p>{message.message}</p>}
+            </div>
+          </article>
+        ))}
+        {recipeSuggestions?.suggestions.length ? (
+          <section
+            className="conversation-recipe-picker"
+            aria-labelledby="conversation-recipe-picker-title"
+          >
+            <header>
+              <div>
+                <span><ChefHat aria-hidden /> Recipe choices</span>
+                <h3 id="conversation-recipe-picker-title">
+                  Alege ce vrei să gătești
+                </h3>
+                <p>
+                  Vezi opțiunile pe scurt, apoi deschide rețeta completă în
+                  Recipe Studio.
+                </p>
+              </div>
+              <strong>{recipeSuggestions.suggestions.length} opțiuni</strong>
+            </header>
+            {recipeSuggestions.requestedDiet ? (
+              <p className="conversation-recipe-preference">
+                Preferință pentru Recipe Studio:{" "}
+                <strong>
+                  {recipeSuggestions.requestedDiet.replaceAll("-", " ")}
+                </strong>
+              </p>
+            ) : null}
+            <div className="conversation-recipe-grid">
+              {recipeSuggestions.suggestions.map((recipe) => (
+                <article className="conversation-recipe-card" key={recipe.id}>
+                  <div className="conversation-recipe-image">
+                    {recipe.image?.path ? (
+                      <img
+                        src={recipe.image.path}
+                        alt=""
+                        width="640"
+                        height="360"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span aria-hidden><ChefHat /></span>
+                    )}
+                  </div>
+                  <div className="conversation-recipe-card-body">
+                    <div>
+                      <span>{recipe.sourceLabel}</span>
+                      <h4>{recipe.title}</h4>
+                    </div>
+                    <p>
+                      {recipe.summary ||
+                        recipe.ingredients.slice(0, 4).join(", ")}
+                    </p>
+                    <dl>
+                      {recipe.time ? (
+                        <div>
+                          <dt><Clock3 aria-hidden /><span className="sr-only">Time</span></dt>
+                          <dd>{recipe.time}</dd>
+                        </div>
+                      ) : null}
+                      {recipe.servings ? (
+                        <div>
+                          <dt><UsersRound aria-hidden /><span className="sr-only">Servings</span></dt>
+                          <dd>{recipe.servings}</dd>
+                        </div>
+                      ) : null}
+                      <div>
+                        <dt><Database aria-hidden /><span className="sr-only">FoodGraph matches</span></dt>
+                        <dd>{recipe.productMatches} product matches</dd>
+                      </div>
+                    </dl>
+                    <div className="conversation-recipe-ingredients">
+                      {recipe.ingredients.slice(0, 3).map((ingredient) => (
+                        <span key={ingredient}>{ingredient}</span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectRecipe(recipe)}
+                    >
+                      Open in Recipe Studio <ArrowRight aria-hidden />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <footer>
+              Source recipes are inspiration references. FoodGraph applies the
+              requested nutrition style when you continue in Recipe Studio.
+            </footer>
+          </section>
+        ) : null}
         {pending && question.trim() ? (
           <>
             <article className="chat-message chat-message-user">
@@ -650,6 +816,48 @@ export function EvaluationPage({
           ))}
         </div>
       </section>
+      {evaluation.retrieval_diagnostics.length ? (
+        <section className="evaluation-diagnostics surface-section" aria-labelledby="retrieval-diagnostics-title">
+          <div className="section-heading">
+            <div>
+              <span>Retrieval transparency</span>
+              <h3 id="retrieval-diagnostics-title">Vector and hybrid anchor ranks</h3>
+            </div>
+          </div>
+          <div className="evaluation-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Vector rank</th>
+                  <th>Vector score</th>
+                  <th>Hybrid rank</th>
+                  <th>Semantic</th>
+                  <th>Lexical</th>
+                  <th>Combined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evaluation.retrieval_diagnostics.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row">{item.id}</th>
+                    <td>{item.anchor_vector_rank ?? "Outside depth"}</td>
+                    <td>{item.anchor_vector_score?.toFixed(3) ?? "—"}</td>
+                    <td>{item.anchor_hybrid_rank ?? "Outside depth"}</td>
+                    <td>{item.anchor_semantic_score?.toFixed(3) ?? "—"}</td>
+                    <td>{item.anchor_lexical_score?.toFixed(3) ?? "—"}</td>
+                    <td>{item.anchor_combined_score?.toFixed(3) ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="evaluation-diagnostics-note">
+            A hybrid pass does not imply vector-only recall. Ranks outside the
+            diagnostic depth remain visible instead of being reported as vector success.
+          </p>
+        </section>
+      ) : null}
       {evaluation.failed_cases.length ? (
         <section className="evaluation-failures surface-section">
           <div className="section-heading">
@@ -696,7 +904,7 @@ export function EvaluationPage({
           <strong>How to read this.</strong>
           <p>
             The headline is an unweighted pass count across 32 fixture-bound cases, not a general accuracy estimate.
-            Retrieval passes only when the reviewed anchor appears before and after graph constraints and every returned path has a source.
+            Retrieval passes when the reviewed anchor survives the hybrid graph-constrained result set and every returned path has a source; vector-only recall is reported separately.
             The fixture is curated for this demo and does not establish product, allergy or medical safety.
           </p>
         </div>
@@ -707,15 +915,19 @@ export function EvaluationPage({
 
 export function DataSourcesPage({ meta }: { meta?: MetaResponse }) {
   const cookbook = meta?.external_recipe_fixture;
+  const taxonomy = cookbook?.taxonomy_extension;
   const coverage = cookbook?.coverage;
   const bridgeMode = cookbook?.bridge?.mode;
   const hybridReported = meta?.retrieval?.mode
     ?.toLowerCase()
     .includes("hybrid");
-  const matchedRecipes = coverage?.recipes_with_match;
+  const matchedRecipes = coverage?.recipes_with_product_link ?? coverage?.recipes_with_match;
   const totalRecipes = coverage?.recipes ?? cookbook?.recipe_count;
-  const matchedOccurrences = coverage?.matched_ingredient_occurrences;
+  const matchedOccurrences = coverage?.product_linked_occurrences ?? coverage?.matched_ingredient_occurrences;
   const totalOccurrences = coverage?.ingredient_occurrences;
+  const extensionOccurrences = coverage?.taxonomy_extension_occurrences;
+  const resolvedOccurrences = coverage?.vocabulary_resolved_occurrences;
+  const unresolvedOccurrences = coverage?.unresolved_occurrences;
   return (
     <div className="overview-page data-page">
       <section className="source-hero surface-section">
@@ -731,6 +943,21 @@ export function DataSourcesPage({ meta }: { meta?: MetaResponse }) {
           <div><dt>Graph records</dt><dd>{meta?.graph_node_count ?? "—"}</dd></div>
           <div><dt>Snapshot</dt><dd><code>{meta?.snapshot_id || "Connecting"}</code></dd></div>
           <div><dt>Fixture SHA</dt><dd><code>{meta?.fixture_sha256?.slice(0, 16) || "Checking"}…</code></dd></div>
+        </dl>
+      </section>
+      <section className="source-hero surface-section">
+        <div className="source-mark"><GitBranch aria-hidden /></div>
+        <div>
+          <span>Explicit vocabulary extension · not product evidence</span>
+          <h3>Open Food Facts ingredient taxonomy</h3>
+          <p>Recipe-only vocabulary extension pinned to an official source commit and kept outside product claims.</p>
+        </div>
+        <dl>
+          <div><dt>Extension taxons</dt><dd>{taxonomy?.taxon_count ?? "—"}</dd></div>
+          <div><dt>Relationship</dt><dd><code>{taxonomy?.relationship || "MATCHES_OFF_TAXON"}</code></dd></div>
+          <div><dt>License</dt><dd>{taxonomy?.source?.license || "ODbL-1.0"}</dd></div>
+          <div><dt>Source commit</dt><dd><code>{taxonomy?.source?.source_commit?.slice(0, 12) || "Checking"}…</code></dd></div>
+          <div><dt>Extension SHA</dt><dd><code>{taxonomy?.sha256?.slice(0, 16) || "Checking"}…</code></dd></div>
         </dl>
       </section>
       <section className="source-hero surface-section">
@@ -752,20 +979,24 @@ export function DataSourcesPage({ meta }: { meta?: MetaResponse }) {
         <div className="section-heading">
           <div>
             <span>Cross-graph bridge coverage</span>
-            <h3 id="cross-graph-coverage-title">Recipes connect through auditable ingredient candidates</h3>
+            <h3 id="cross-graph-coverage-title">Product links and vocabulary extensions stay separate</h3>
           </div>
           <Network aria-hidden />
         </div>
         <div className="evaluation-method-grid">
           <div><dt>Bridge strategy</dt><dd><strong>{bridgeMode || "Audited lexical identity"}</strong><span>Method, score and review state retained</span></dd></div>
-          <div><dt>Recipes linked</dt><dd><strong>{matchedRecipes ?? "—"}{matchedRecipes != null && totalRecipes != null ? ` / ${totalRecipes}` : ""}</strong><span>At least one matched ingredient</span></dd></div>
-          <div><dt>Ingredient mentions linked</dt><dd><strong>{matchedOccurrences ?? "—"}{matchedOccurrences != null && totalOccurrences != null ? ` / ${totalOccurrences}` : ""}</strong><span>Across captured recipe revisions</span></dd></div>
-          <div><dt>Matched concepts</dt><dd><strong>{coverage?.matched_concepts ?? "—"}</strong><span>Reusable bridge nodes</span></dd></div>
+          <div><dt>Product-backed recipes</dt><dd><strong>{matchedRecipes ?? "—"}{matchedRecipes != null && totalRecipes != null ? ` / ${totalRecipes}` : ""}</strong><span>At least one link to an observed product ingredient</span></dd></div>
+          <div><dt>Product-backed mentions</dt><dd><strong>{matchedOccurrences ?? "—"}{matchedOccurrences != null && totalOccurrences != null ? ` / ${totalOccurrences}` : ""}</strong><span>{coverage?.product_linked_concepts ?? coverage?.matched_concepts ?? "—"} concepts backed by the product fixture</span></dd></div>
+          <div><dt>Taxonomy extensions</dt><dd><strong>{extensionOccurrences ?? "—"}{extensionOccurrences != null && totalOccurrences != null ? ` / ${totalOccurrences}` : ""}</strong><span>{coverage?.taxonomy_extension_concepts ?? "—"} concepts resolved only as explicit extensions</span></dd></div>
+          <div><dt>Total vocabulary resolved</dt><dd><strong>{resolvedOccurrences ?? "—"}{resolvedOccurrences != null && totalOccurrences != null ? ` / ${totalOccurrences}` : ""}</strong><span>{unresolvedOccurrences ?? "—"} mentions remain unresolved</span></dd></div>
         </div>
         <p>
-          {hybridReported
-            ? "Lexical matching preserves exact names and explicitly flagged broader-term candidates; reviewed semantic aliases add recall. Every bridge retains method, score and review state before products are returned."
-            : "Exact normalized names and reviewed aliases create auditable identity links. Unmatched concepts remain visible instead of being silently guessed."}
+          <strong>Extensions are not product evidence.</strong>{" "}
+          The Open Food Facts taxonomy extension resolves recipe vocabulary through{" "}
+          <code>MATCHES_OFF_TAXON</code>, but creates no Product→IngredientTaxon or{" "}
+          Product→CONTAINS claim. {hybridReported
+            ? "Product candidates still use only the separately audited product-backed bridge."
+            : "Unmatched concepts remain visible instead of being silently guessed."}
         </p>
       </section>
       <section className="data-contract-grid">
@@ -802,6 +1033,7 @@ export function SystemPage({ meta }: { meta?: MetaResponse }) {
   ];
   const bridgeSchema = [
     ["IngredientConcept", "MATCHES_FOODGRAPH_INGREDIENT", "Ingredient"],
+    ["IngredientConcept", "MATCHES_OFF_TAXON (extension)", "IngredientTaxon"],
     ["Product", "CONTAINS", "Ingredient"],
   ];
   const retrievalMode = retrievalLabel(meta, "Vector + reviewed graph");

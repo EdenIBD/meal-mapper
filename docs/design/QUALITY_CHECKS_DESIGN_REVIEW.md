@@ -3,6 +3,14 @@
 Reviewed against `DESIGN.md`, the versioned evaluation contract and the live
 Workbench on 24 July 2026.
 
+## Evaluator v3 follow-up
+
+The original findings below describe the historical evaluator-v1 screen.
+Evaluator v3 was rerun on 24 July 2026 and now records 32/32: retrieval is 5/5,
+R01 and R05 pass, and the Workbench no longer renders the historical-baseline
+warning or failed-case cards. The scoped metric labels, public diagnostics and
+reproducibility controls remain in place.
+
 ## Screenshots
 
 - `screenshots/quality-checks-review/review-quality-desktop-1280.png`

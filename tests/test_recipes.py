@@ -189,6 +189,40 @@ class RecipeTests(unittest.TestCase):
         self.assertTrue(result["recipe"]["name"].startswith("High Protein"))
         self.assertEqual(result["gates"][0]["label"], "Recipe generated")
 
+    def test_explicit_oat_request_overrides_balanced_couscous_template(self) -> None:
+        result = self.service().generate(
+            prompt="Vreau să îmi faci o rețetă cu ovăz",
+            diet="balanced",
+            servings=1,
+        )
+        slot_ids = {ingredient["slot_id"] for ingredient in result["ingredients"]}
+        product_names = {
+            ingredient["product"]["name"].lower()
+            for ingredient in result["ingredients"]
+        }
+        self.assertIn("oats", slot_ids)
+        self.assertFalse(any("couscous" in name for name in product_names))
+        self.assertIn("oat", result["recipe"]["name"].lower())
+
+    def test_generic_foodgraph_snapshot_brief_uses_the_selected_style(self) -> None:
+        result = self.service().generate(
+            prompt="Create a practical lunch using products from my FoodGraph snapshot.",
+            diet="balanced",
+            servings=1,
+        )
+        self.assertTrue(result["recipe"]["name"].startswith("Balanced"))
+
+    def test_unknown_explicit_ingredient_is_not_silently_substituted(self) -> None:
+        with self.assertRaisesRegex(
+            RecipeValidationError,
+            "requested ingredient: broccoli",
+        ):
+            self.service().generate(
+                prompt="Create a recipe with broccoli",
+                diet="balanced",
+                servings=1,
+            )
+
     def test_generated_recipe_rejects_product_ids_not_in_the_template(self) -> None:
         class Message:
             content = json.dumps(

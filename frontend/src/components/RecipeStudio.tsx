@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   Calculator,
   Check,
@@ -16,11 +17,13 @@ import {
   ShieldAlert,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../api";
 import type {
+  ActivityItem,
   ExternalRecipeCatalogResponse,
   ExternalRecipeItem,
   RecipeCatalogResponse,
@@ -51,6 +54,21 @@ const RECIPE_DIETS: Array<{ id: RecipeDiet; label: string; description: string }
   { id: "vegetarian", label: "Vegetarian", description: "Avoids fish-based template choices" },
   { id: "quick", label: "Quick", description: "Keeps preparation short" },
 ];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isUserRecipeSnapshot(value: unknown): value is UserRecipe {
+  return isRecord(value) && typeof value.id === "string" &&
+    (value.latest === null || isRecord(value.latest));
+}
+
+function isRecipeComposeSnapshot(value: unknown): value is RecipeComposeResponse {
+  return isRecord(value) && isRecord(value.recipe) &&
+    Array.isArray(value.ingredients) && Array.isArray(value.steps) &&
+    isRecord(value.nutrition);
+}
 
 type RecipeSection = "create" | "saved" | "library";
 
@@ -136,11 +154,71 @@ function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
     );
   }
   const body = item.latest.body as {
+    kind?: string;
     recipe?: { requested_servings?: number; total_time_minutes?: number };
     ingredients?: RecipeIngredient[];
     steps?: RecipeStep[];
     nutrition?: { per_serving?: RecipeNutritionValues };
+    external_recipe?: {
+      title?: string;
+      servings?: string;
+      time?: string;
+      ingredient_lines?: string[];
+      steps?: string[];
+      image?: ExternalRecipeItem["image"];
+    };
   };
+  const source = item.latest.source as {
+    kind?: string;
+    url?: string;
+    revision_url?: string;
+    license?: string;
+  };
+  if (body.kind === "external-reference" && body.external_recipe) {
+    const reference = body.external_recipe;
+    return (
+      <article className="saved-recipe-detail saved-external-detail">
+        {reference.image?.path ? (
+          <img
+            src={reference.image.path}
+            alt={`${reference.title || item.latest.title} from Wikibooks`}
+            width="960"
+            height="540"
+          />
+        ) : null}
+        <header>
+          <div>
+            <span>Saved source reference</span>
+            <h2>{item.latest.title}</h2>
+            <p>{item.latest.summary}</p>
+          </div>
+          <dl>
+            <div><dt>Servings</dt><dd>{reference.servings || "—"}</dd></div>
+            <div><dt>Time</dt><dd>{reference.time || "—"}</dd></div>
+            <div><dt>Version</dt><dd>{item.latest.number}</dd></div>
+          </dl>
+        </header>
+        <div className="saved-recipe-columns">
+          <section>
+            <h3>Ingredients</h3>
+            <ul>{(reference.ingredient_lines || []).map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}</ul>
+          </section>
+          <section>
+            <h3>Preparation</h3>
+            <ol>{(reference.steps || []).map((step, index) => <li key={`${index}-${step}`}><span>{index + 1}</span><p>{step}</p></li>)}</ol>
+          </section>
+        </div>
+        <footer>
+          <p>This is an attributed external reference, not a FoodGraph-certified composition.</p>
+          {source.revision_url || source.url ? (
+            <a href={source.revision_url || source.url} target="_blank" rel="noreferrer">
+              Open original source <ExternalLink aria-hidden />
+            </a>
+          ) : null}
+        </footer>
+      </article>
+    );
+  }
   return (
     <article className="saved-recipe-detail">
       <header>
@@ -182,9 +260,15 @@ function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
 
 export function RecipeStudioPage({
   voiceIntent = "",
+  initialExternalRecipe,
+  historyItem,
+  onHistoryItemConsumed,
   onVoiceIntentConsumed,
 }: {
   voiceIntent?: string;
+  initialExternalRecipe?: ExternalRecipeItem;
+  historyItem?: ActivityItem;
+  onHistoryItemConsumed?: () => void;
   onVoiceIntentConsumed?: () => void;
 }) {
   const [section, setSection] = useState<RecipeSection>("create");
@@ -193,6 +277,10 @@ export function RecipeStudioPage({
     useState<ExternalRecipeCatalogResponse>();
   const [externalPending, setExternalPending] = useState(false);
   const [externalError, setExternalError] = useState<string>();
+  const [selectedExternalRecipe, setSelectedExternalRecipe] =
+    useState<ExternalRecipeItem>();
+  const [savingExternalId, setSavingExternalId] = useState<string>();
+  const [externalSaveMessage, setExternalSaveMessage] = useState<string>();
   const [recipeSearch, setRecipeSearch] = useState("");
   const [recipePrompt, setRecipePrompt] = useState(
     "Create a practical lunch using products from my FoodGraph snapshot.",
@@ -201,6 +289,7 @@ export function RecipeStudioPage({
   const [savedRecipes, setSavedRecipes] = useState<UserRecipe[]>([]);
   const [savedRecipesError, setSavedRecipesError] = useState<string>();
   const [selectedSavedId, setSelectedSavedId] = useState<string>();
+  const [historySavedRecipe, setHistorySavedRecipe] = useState<UserRecipe>();
   const [servings, setServings] = useState(1);
   const [exclusions, setExclusions] = useState<string[]>([]);
   const [result, setResult] = useState<RecipeComposeResponse>();
@@ -210,14 +299,21 @@ export function RecipeStudioPage({
   const [saveConfirmed, setSaveConfirmed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string>();
   const controller = useRef<AbortController | undefined>(undefined);
+  const externalSearchRequest = useRef(0);
+  const externalDialog = useRef<HTMLDialogElement | null>(null);
+  const replayedHistoryItem = useRef<ActivityItem | undefined>(undefined);
+  const initialVoiceIntent = useRef(voiceIntent);
+  const initialRecipeSelection = useRef(initialExternalRecipe);
+  const initialVoiceIntentConsumed = useRef(onVoiceIntentConsumed);
   const voiceRecorder = useRef<MediaRecorder | null>(null);
   const voiceStream = useRef<MediaStream | null>(null);
   const voiceChunks = useRef<Blob[]>([]);
   const [confirmListening, setConfirmListening] = useState(false);
 
   useEffect(() => {
-    const privateVoiceIntent = voiceIntent;
-    onVoiceIntentConsumed?.();
+    const privateVoiceIntent = initialVoiceIntent.current;
+    const privateRecipeSelection = initialRecipeSelection.current;
+    initialVoiceIntentConsumed.current?.();
     let active = true;
     const start = async () => {
       try {
@@ -227,6 +323,11 @@ export function RecipeStudioPage({
         ]);
         if (!active) return;
         setExternalCatalog(nextExternalCatalog);
+        if (privateRecipeSelection) {
+          setSection("library");
+          setRecipeSearch(privateRecipeSelection.title);
+          setSelectedExternalRecipe(privateRecipeSelection);
+        }
         const first = nextCatalog.recipes[0];
         if (!first) throw new Error("No recipe templates are available.");
         setCatalog(nextCatalog);
@@ -279,14 +380,17 @@ export function RecipeStudioPage({
   useEffect(() => {
     if (section !== "library") return;
     let active = true;
+    const requestId = ++externalSearchRequest.current;
     const timer = window.setTimeout(async () => {
       setExternalPending(true);
       setExternalError(undefined);
       try {
         const response = await api.externalRecipes(recipeSearch.trim());
-        if (active) setExternalCatalog(response);
+        if (active && requestId === externalSearchRequest.current) {
+          setExternalCatalog(response);
+        }
       } catch (cause) {
-        if (active) {
+        if (active && requestId === externalSearchRequest.current) {
           setExternalError(
             cause instanceof Error
               ? cause.message
@@ -294,7 +398,9 @@ export function RecipeStudioPage({
           );
         }
       } finally {
-        if (active) setExternalPending(false);
+        if (active && requestId === externalSearchRequest.current) {
+          setExternalPending(false);
+        }
       }
     }, 220);
     return () => {
@@ -302,6 +408,169 @@ export function RecipeStudioPage({
       window.clearTimeout(timer);
     };
   }, [section, recipeSearch]);
+
+  useEffect(() => {
+    if (
+      !historyItem ||
+      historyItem === replayedHistoryItem.current ||
+      pending ||
+      !catalog
+    ) return;
+    replayedHistoryItem.current = historyItem;
+    onHistoryItemConsumed?.();
+    const action = String(historyItem.context.action || "");
+    const recipeId = String(historyItem.context.recipe_id || "");
+    const snapshotResult = historyItem.snapshot?.status === "completed" &&
+      historyItem.snapshot.result &&
+      typeof historyItem.snapshot.result === "object"
+      ? historyItem.snapshot.result
+      : undefined;
+    if (
+      historyItem.snapshot?.status === "failed" ||
+      (!historyItem.has_snapshot && historyItem.context.status === "failed")
+    ) {
+      const failedResult = historyItem.snapshot?.status === "failed"
+        ? historyItem.snapshot.result
+        : undefined;
+      const savedError = isRecord(failedResult)
+        ? String(failedResult.error || historyItem.summary)
+        : historyItem.summary;
+      setSection("create");
+      setResult(undefined);
+      setPending(false);
+      setError(savedError);
+      return;
+    }
+    if (!historyItem.has_snapshot) {
+      setSection("create");
+      setResult(undefined);
+      setPending(false);
+      setError(
+        `This legacy recipe predates immutable snapshots and cannot be reconstructed safely. ${historyItem.summary}`,
+      );
+      return;
+    }
+    if (["created_draft", "updated_draft", "published"].includes(action)) {
+      const historicalRecipe = isUserRecipeSnapshot(snapshotResult)
+        ? snapshotResult
+        : undefined;
+      if (historyItem.has_snapshot && !historicalRecipe) {
+        setSection("saved");
+        setHistorySavedRecipe(undefined);
+        setSelectedSavedId(undefined);
+        setError("This saved recipe snapshot could not be read safely.");
+        return;
+      }
+      const saved = savedRecipes.find((recipe) =>
+        recipe.id === recipeId ||
+        (!recipeId && recipe.latest?.title === historyItem.prompt)
+      );
+      setSection("saved");
+      setHistorySavedRecipe(historicalRecipe);
+      setSelectedSavedId(historicalRecipe?.id || saved?.id);
+      setError(
+        historicalRecipe || saved
+          ? undefined
+          : "This saved recipe is no longer available.",
+      );
+      return;
+    }
+
+    const requestedServings = Number(historyItem.context.servings);
+    const restoredServings = Number.isInteger(requestedServings)
+      ? Math.min(12, Math.max(1, requestedServings))
+      : 1;
+    const restoredExclusions = Array.isArray(historyItem.context.excluded_declared_allergens)
+      ? historyItem.context.excluded_declared_allergens.filter(
+          (value): value is string => typeof value === "string",
+        )
+      : [];
+    const nextController = new AbortController();
+    controller.current?.abort();
+    controller.current = nextController;
+    setSection("create");
+    setRecipePrompt(historyItem.prompt);
+    setServings(restoredServings);
+    setExclusions(restoredExclusions);
+    setHistorySavedRecipe(undefined);
+    const recipeSnapshot = isRecipeComposeSnapshot(snapshotResult)
+      ? snapshotResult
+      : undefined;
+    setResult(recipeSnapshot);
+    setError(undefined);
+    if (recipeSnapshot) {
+      setPending(false);
+      if (action !== "composed_fixture_recipe") {
+        setDiet(
+          RECIPE_DIETS.some((option) => option.id === historyItem.context.diet)
+            ? historyItem.context.diet as RecipeDiet
+            : "balanced",
+        );
+      }
+      return;
+    }
+    if (historyItem.has_snapshot) {
+      setPending(false);
+      setError("This saved recipe result could not be read safely.");
+      return;
+    }
+    setPending(true);
+
+    const replay = action === "composed_fixture_recipe" && recipeId
+      ? api.composeRecipe(
+          recipeId,
+          {
+            servings: restoredServings,
+            selections:
+              historyItem.context.selections &&
+              typeof historyItem.context.selections === "object" &&
+              !Array.isArray(historyItem.context.selections)
+                ? historyItem.context.selections as Record<string, string>
+                : {},
+            excluded_declared_allergens: restoredExclusions,
+          },
+          nextController.signal,
+          false,
+        )
+      : api.generateRecipe(
+          {
+            prompt: historyItem.prompt,
+            diet: RECIPE_DIETS.some((option) => option.id === historyItem.context.diet)
+              ? historyItem.context.diet as RecipeDiet
+              : "balanced",
+            servings: restoredServings,
+            excluded_declared_allergens: restoredExclusions,
+          },
+          nextController.signal,
+          false,
+        );
+    if (action !== "composed_fixture_recipe") {
+      setDiet(
+        RECIPE_DIETS.some((option) => option.id === historyItem.context.diet)
+          ? historyItem.context.diet as RecipeDiet
+          : "balanced",
+      );
+    }
+    void replay
+      .then((response) => {
+        if (!nextController.signal.aborted) setResult(response);
+      })
+      .catch((cause) => {
+        if (!nextController.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "This recipe could not be restored.");
+        }
+      })
+      .finally(() => {
+        if (!nextController.signal.aborted) setPending(false);
+      });
+  }, [catalog, historyItem, onHistoryItemConsumed, pending, savedRecipes]);
+
+  useEffect(() => {
+    const dialog = externalDialog.current;
+    if (!dialog) return;
+    if (selectedExternalRecipe && !dialog.open) dialog.showModal();
+    if (!selectedExternalRecipe && dialog.open) dialog.close();
+  }, [selectedExternalRecipe]);
 
   useEffect(() => () => {
     if (voiceRecorder.current?.state === "recording") {
@@ -390,6 +659,55 @@ export function RecipeStudioPage({
     } catch (cause) { setSaveMessage(cause instanceof Error ? cause.message : "Recipe could not be saved."); }
   }
 
+  async function saveExternalRecipe(recipe: ExternalRecipeItem) {
+    const alreadySaved = savedRecipes.find((saved) => {
+      const source = saved.latest?.source as { external_recipe_id?: string } | undefined;
+      return source?.external_recipe_id === recipe.id;
+    });
+    if (alreadySaved) {
+      setSelectedSavedId(alreadySaved.id);
+      setExternalSaveMessage("Already saved in My recipes.");
+      return;
+    }
+    setSavingExternalId(recipe.id);
+    setExternalSaveMessage(undefined);
+    try {
+      const saved = await api.createUserRecipe({
+        title: recipe.title,
+        summary: recipe.summary || recipe.ingredient_lines.slice(0, 3).join(" · "),
+        body: {
+          kind: "external-reference",
+          external_recipe: {
+            title: recipe.title,
+            servings: recipe.servings,
+            time: recipe.time,
+            ingredient_lines: recipe.ingredient_lines,
+            steps: recipe.steps,
+            image: recipe.image,
+          },
+        },
+        source: {
+          kind: "wikibooks-reference",
+          external_recipe_id: recipe.id,
+          url: recipe.url,
+          revision_url: recipe.revision_url,
+          revision_id: recipe.revision_id,
+          license: recipe.source.license,
+          image_attribution: recipe.image,
+        },
+      });
+      setSavedRecipes((current) => [saved, ...current]);
+      setSelectedSavedId(saved.id);
+      setExternalSaveMessage("Saved as an external reference in My recipes.");
+    } catch (cause) {
+      setExternalSaveMessage(
+        cause instanceof Error ? cause.message : "The reference could not be saved.",
+      );
+    } finally {
+      setSavingExternalId(undefined);
+    }
+  }
+
   async function toggleVoiceConfirmation() {
     if (voiceRecorder.current?.state === "recording") { voiceRecorder.current.stop(); return; }
     try {
@@ -401,7 +719,9 @@ export function RecipeStudioPage({
     } catch { setSaveMessage("Microphone permission was not granted. Use the confirmation checkbox."); }
   }
 
-  const selectedSavedRecipe = savedRecipes.find((recipe) => recipe.id === selectedSavedId);
+  const selectedSavedRecipe =
+    historySavedRecipe ||
+    savedRecipes.find((recipe) => recipe.id === selectedSavedId);
 
   return (
     <div className="recipe-workspace">
@@ -414,7 +734,7 @@ export function RecipeStudioPage({
           <button type="button" data-active={section === "create" || undefined} aria-current={section === "create" ? "page" : undefined} onClick={() => setSection("create")}>
             <Sparkles aria-hidden /><span><strong>Create recipe</strong><small>Generate from your products</small></span>
           </button>
-          <button type="button" data-active={section === "saved" || undefined} aria-current={section === "saved" ? "page" : undefined} onClick={() => setSection("saved")}>
+          <button type="button" data-active={section === "saved" || undefined} aria-current={section === "saved" ? "page" : undefined} onClick={() => { setHistorySavedRecipe(undefined); setSection("saved"); }}>
             <FolderHeart aria-hidden /><span><strong>My recipes</strong><small>{savedRecipes.length} saved</small></span>
           </button>
           <button type="button" data-active={section === "library" || undefined} aria-current={section === "library" ? "page" : undefined} onClick={() => setSection("library")}>
@@ -529,6 +849,25 @@ export function RecipeStudioPage({
             <p>Build the recipe to refresh nutrition, evidence gates and the graph.</p>
           </div>
         </div>
+      ) : null}
+
+      {!result && !pending && !error && !dirty ? (
+        <section className="recipe-start-state" aria-label="Recipe output">
+          <span><PackageOpen aria-hidden /></span>
+          <div>
+            <p>Ready to compose</p>
+            <h3>Your recipe will appear here</h3>
+            <p>
+              Describe the meal above. FoodGraph will match reviewed products,
+              calculate nutrition and build an ordered preparation path.
+            </p>
+          </div>
+          <ul aria-label="Recipe generation steps">
+            <li><Check aria-hidden /> Match products</li>
+            <li><Calculator aria-hidden /> Calculate nutrition</li>
+            <li><ShieldAlert aria-hidden /> Attach evidence</li>
+          </ul>
+        </section>
       ) : null}
 
       {result ? (
@@ -781,13 +1120,13 @@ export function RecipeStudioPage({
             <button type="button" onClick={() => setSection("create")}><Sparkles aria-hidden /> Create another</button>
           </header>
           {savedRecipesError ? <p className="recipe-picker-error" role="alert">{savedRecipesError}</p> : null}
-          {savedRecipes.length ? (
+          {savedRecipes.length || historySavedRecipe ? (
             <div className="saved-recipes-layout">
               <nav aria-label="Saved recipes">
                 <ul>
                   {savedRecipes.map((recipe) => (
                     <li key={recipe.id}>
-                      <button type="button" aria-current={recipe.id === selectedSavedId ? "page" : undefined} data-active={recipe.id === selectedSavedId || undefined} onClick={() => setSelectedSavedId(recipe.id)}>
+                      <button type="button" aria-current={recipe.id === selectedSavedId ? "page" : undefined} data-active={recipe.id === selectedSavedId || undefined} onClick={() => { setHistorySavedRecipe(undefined); setSelectedSavedId(recipe.id); }}>
                         <span><strong>{recipe.latest?.title || "Untitled recipe"}</strong><small>{recipe.latest?.summary || "Private FoodGraph draft"}</small></span>
                         <time dateTime={recipe.updated_at || recipe.latest?.updated_at}>
                           {savedRecipeDate(recipe.updated_at || recipe.latest?.updated_at)}
@@ -825,39 +1164,59 @@ export function RecipeStudioPage({
             <ul className="recipe-library-list">
               {externalCatalog.recipes.map((recipe: ExternalRecipeItem) => (
                 <li key={recipe.id}>
-                  <a href={recipe.revision_url} target="_blank" rel="noreferrer">
-                    <span className="recipe-external-mark" aria-hidden>W</span>
-                    <span className="recipe-picker-copy">
-                      <span><strong>{recipe.title}</strong><ExternalLink aria-hidden /></span>
-                      <small>{recipe.summary || recipe.ingredients.slice(0, 5).join(", ")}</small>
-                      <span className="recipe-picker-meta">
-                        <span>{recipe.ingredient_count} ingredients</span>
-                        <span>{recipe.reviewed_ingredient_count} reviewed links</span>
-                        <span>{recipe.suggested_ingredient_count} broader candidates</span>
+                  <article className="recipe-library-card">
+                    <button
+                      className="recipe-library-card-open"
+                      type="button"
+                      onClick={() => {
+                        setExternalSaveMessage(undefined);
+                        setSelectedExternalRecipe(recipe);
+                      }}
+                      aria-label={`View recipe details for ${recipe.title}`}
+                    >
+                      <span className="recipe-library-photo">
+                        {recipe.image?.path ? (
+                          <img
+                            src={recipe.image.path}
+                            alt=""
+                            width="640"
+                            height="360"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="recipe-library-photo-fallback" aria-hidden>
+                            <ChefHat />
+                            <small>Source recipe</small>
+                          </span>
+                        )}
                       </span>
-                      {recipe.matched_concepts.length ? (
-                        <span className="recipe-bridge-details">
-                          <Route aria-hidden />
-                          {recipe.matched_concepts.slice(0, 2).map((match) => (
-                            <span key={`${match.ingredient}-${match.ingredient_tag}`}>
-                              {match.ingredient} → {match.ingredient_tag.replace(/^en:/, "")}
-                              {" · "}{match.method} · {match.score.toFixed(2)}
-                              {" · "}{match.reviewed ? "reviewed" : "suggestion"}
-                            </span>
-                          ))}
+                      <span className="recipe-library-card-body">
+                        <span className="recipe-library-card-title">
+                          <strong>{recipe.title}</strong>
+                          <ArrowRight aria-hidden />
                         </span>
-                      ) : null}
-                      {recipe.candidate_products[0] ? (
-                        <small className="recipe-linked-product">
-                          Top reviewed product: {recipe.candidate_products[0].name}
-                          {" · "}{recipe.candidate_products[0].matched_ingredient_tags.length} shared ingredients
-                        </small>
-                      ) : null}
-                      {recipe.diet_tags.length ? (
-                        <span className="recipe-picker-diets"><Leaf aria-hidden />{recipe.diet_tags.map((tag) => <span key={tag}>{tag.replaceAll("-", " ")}</span>)}</span>
-                      ) : null}
-                    </span>
-                  </a>
+                        <small>{recipe.summary || recipe.ingredient_lines.slice(0, 4).join(", ")}</small>
+                        <span className="recipe-picker-meta">
+                          <span>{recipe.ingredient_count} ingredients</span>
+                          {recipe.time ? <span>{recipe.time}</span> : null}
+                          {recipe.servings ? <span>{recipe.servings} servings</span> : null}
+                        </span>
+                        {recipe.diet_tags.length ? (
+                          <span className="recipe-picker-diets">
+                            <Leaf aria-hidden />
+                            {recipe.diet_tags.slice(0, 2).map((tag) => <span key={tag}>{tag.replaceAll("-", " ")}</span>)}
+                          </span>
+                        ) : <span className="recipe-library-card-spacer" />}
+                      </span>
+                    </button>
+                    <footer>
+                      <span>{recipe.reviewed_ingredient_count} reviewed FoodGraph links</span>
+                      <a href={recipe.revision_url} target="_blank" rel="noreferrer">
+                        Original <ExternalLink aria-hidden />
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </footer>
+                  </article>
                 </li>
               ))}
             </ul>
@@ -872,6 +1231,103 @@ export function RecipeStudioPage({
         </section>
       )}
       </div>
+      <dialog
+        ref={externalDialog}
+        className="external-recipe-dialog"
+        aria-labelledby="external-recipe-dialog-title"
+        onCancel={() => setSelectedExternalRecipe(undefined)}
+        onClose={() => setSelectedExternalRecipe(undefined)}
+      >
+        {selectedExternalRecipe ? (
+          <div className="external-recipe-dialog-shell">
+            <header>
+              <div>
+                <span>Wikibooks source recipe</span>
+                <h2 id="external-recipe-dialog-title">{selectedExternalRecipe.title}</h2>
+              </div>
+              <button type="button" onClick={() => setSelectedExternalRecipe(undefined)} aria-label="Close recipe details">
+                <X aria-hidden />
+              </button>
+            </header>
+            <div className="external-recipe-dialog-scroll">
+              <figure>
+                {selectedExternalRecipe.image?.path ? (
+                  <img
+                    src={selectedExternalRecipe.image.path}
+                    alt={`${selectedExternalRecipe.title} from Wikibooks`}
+                    width="960"
+                    height="540"
+                  />
+                ) : (
+                  <div className="external-recipe-dialog-fallback">
+                    <ChefHat aria-hidden />
+                    <span>No source photo was declared for this recipe.</span>
+                  </div>
+                )}
+                {selectedExternalRecipe.image ? (
+                  <figcaption>
+                    {selectedExternalRecipe.image.author || "Author not specified"} · {selectedExternalRecipe.image.license || "License listed at source"} ·{" "}
+                    <a href={selectedExternalRecipe.image.source_url} target="_blank" rel="noreferrer">image source</a>
+                  </figcaption>
+                ) : null}
+              </figure>
+              <section className="external-recipe-intro">
+                <p>{selectedExternalRecipe.summary || "An attributed recipe from the frozen Wikibooks source snapshot."}</p>
+                <dl>
+                  <div><dt>Ingredients</dt><dd>{selectedExternalRecipe.ingredient_count}</dd></div>
+                  <div><dt>Servings</dt><dd>{selectedExternalRecipe.servings || "—"}</dd></div>
+                  <div><dt>Time</dt><dd>{selectedExternalRecipe.time || "—"}</dd></div>
+                </dl>
+              </section>
+              <div className="external-recipe-content">
+                <section>
+                  <h3>Ingredients</h3>
+                  <ul>
+                    {selectedExternalRecipe.ingredient_lines.map((line, index) => (
+                      <li key={`${index}-${line}`}>{line}</li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h3>Preparation</h3>
+                  {selectedExternalRecipe.steps.length ? (
+                    <ol>
+                      {selectedExternalRecipe.steps.map((step, index) => (
+                        <li key={`${index}-${step}`}><span>{index + 1}</span><p>{step}</p></li>
+                      ))}
+                    </ol>
+                  ) : <p>Preparation remains available on the pinned source revision.</p>}
+                </section>
+              </div>
+              <section className="external-recipe-evidence">
+                <div>
+                  <ShieldAlert aria-hidden />
+                  <p><strong>Source boundary</strong>This reference is useful for inspiration. It is not a FoodGraph-certified composition or a dietary, allergy or medical suitability claim.</p>
+                </div>
+                <dl>
+                  <div><dt>Reviewed links</dt><dd>{selectedExternalRecipe.reviewed_ingredient_count}</dd></div>
+                  <div><dt>Product candidates</dt><dd>{selectedExternalRecipe.candidate_product_count}</dd></div>
+                  <div><dt>Revision</dt><dd>{selectedExternalRecipe.revision_id}</dd></div>
+                </dl>
+              </section>
+            </div>
+            <footer>
+              <p role="status">{externalSaveMessage}</p>
+              <a href={selectedExternalRecipe.revision_url} target="_blank" rel="noreferrer">
+                Open original <ExternalLink aria-hidden />
+              </a>
+              <button
+                type="button"
+                disabled={savingExternalId === selectedExternalRecipe.id}
+                onClick={() => void saveExternalRecipe(selectedExternalRecipe)}
+              >
+                {savingExternalId === selectedExternalRecipe.id ? <LoaderCircle className="spin" aria-hidden /> : <Bookmark aria-hidden />}
+                {savingExternalId === selectedExternalRecipe.id ? "Saving…" : "Save reference"}
+              </button>
+            </footer>
+          </div>
+        ) : null}
+      </dialog>
     </div>
   );
 }

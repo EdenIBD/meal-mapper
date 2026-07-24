@@ -37,11 +37,33 @@ class VoiceTests(unittest.TestCase):
         settings = voice_settings({"FOODGRAPH_VOICE_DEFAULT_LANGUAGE": "ro"})
         self.assertFalse(settings.tts_configured)
         self.assertFalse(settings.realtime_stt_configured)
+        self.assertFalse(settings.agent_configured)
         self.assertEqual(settings.language, "ro")
         self.assertTrue(settings.save_transcripts)
         self.assertFalse(settings.save_audio)
         self.assertEqual(settings.max_session_seconds, 600)
         self.assertEqual(settings.vad_silence_threshold_secs, 1.2)
+
+    def test_conversational_agent_url_is_server_minted(self) -> None:
+        settings = voice_settings(
+            {
+                "ELEVENLABS_API_KEY": "server-only-key",
+                "ELEVENLABS_AGENT_ID": "agent_foodgraph",
+            }
+        )
+        self.assertTrue(settings.agent_configured)
+        with patch(
+            "foodgraph.voice.urlopen",
+            return_value=FakeResponse(
+                b'{"signed_url":"wss://api.elevenlabs.io/v1/convai/conversation?signed=1"}'
+            ),
+        ) as mocked:
+            signed_url = ElevenLabsVoiceProvider(settings).conversation_signed_url()
+
+        request = mocked.call_args.args[0]
+        self.assertTrue(signed_url.startswith("wss://"))
+        self.assertIn("agent_id=agent_foodgraph", request.full_url)
+        self.assertEqual(request.headers["Xi-api-key"], "server-only-key")
 
     def test_realtime_scribe_token_is_short_lived_and_server_minted(self) -> None:
         settings = voice_settings({"ELEVENLABS_API_KEY": "server-only-key"})

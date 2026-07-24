@@ -1,20 +1,8 @@
 import "./styles.css";
 
 import { Graph2DController } from "./graph-2d.js";
+import { InstrumentController } from "./instrument-controller.js";
 import { PresentationController } from "./presentation-controller.js";
-import { SceneController } from "./scene-controller.js";
-
-function supportsWebGL() {
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext
-      && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
-    );
-  } catch {
-    return false;
-  }
-}
 
 async function loadSnapshot() {
   const response = await fetch("./data/foodgraph-demo-snapshot.json", {
@@ -33,6 +21,7 @@ async function boot() {
     const fallback = document.querySelector("#static-fallback");
     fallback.hidden = false;
     fallback.setAttribute("aria-hidden", "false");
+    document.querySelector("#scene-plates").setAttribute("aria-hidden", "true");
     document.querySelector("#evidence-canvas").setAttribute("aria-hidden", "true");
     document.querySelector("#graph-2d").setAttribute("aria-hidden", "true");
     const notice = document.querySelector("#audience-notice");
@@ -61,9 +50,9 @@ async function boot() {
   const force2d = params.get("view") === "2d";
   const forceStatic = params.get("view") === "static";
 
-  if (!force2d && !forceStatic && supportsWebGL()) {
+  if (!force2d && !forceStatic) {
     try {
-      scene = new SceneController(
+      scene = new InstrumentController(
         document.querySelector("#evidence-canvas"),
         () => controller?.handleContextLoss(),
       );
@@ -76,7 +65,7 @@ async function boot() {
   if (forceStatic) {
     controller.setView("static");
   } else if (force2d || !scene) {
-    controller.setView(graph2d ? "2d" : "static", scene ? undefined : "3D rendering is unavailable. The evidence view is using the complete fallback.");
+    controller.setView(graph2d ? "2d" : "static", scene ? undefined : "The cinematic scene is unavailable. The evidence view is using the complete fallback.");
   }
 
   window.__foodgraphPresentation = Object.freeze({

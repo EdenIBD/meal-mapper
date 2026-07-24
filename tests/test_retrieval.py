@@ -18,7 +18,11 @@ from foodgraph.retrieval import (
     build_lexical_query,
     excluded_allergen_tags,
     explicit_allergen_tags,
+    explicit_category_tags,
+    format_embedding_input,
+    generate_embeddings,
     import_embeddings,
+    normalize_direct_product_search,
     render_grounded_answer,
     retrieve_lexical_context,
     retrieve_semantic_context,
@@ -174,9 +178,64 @@ class RetrievalContractTests(unittest.TestCase):
             "nutriscore: d",
         )
 
-    def test_semantic_retrieval_does_not_apply_hidden_demo_filters(self) -> None:
+    def test_direct_product_aliases_become_supported_searches(self) -> None:
+        self.assertEqual(
+            normalize_direct_product_search("vreau ovăz"), "Find products oat"
+        )
+        self.assertEqual(
+            normalize_direct_product_search("oatmeals"), "Find products oat"
+        )
+        self.assertEqual(
+            normalize_direct_product_search("nutella"), "Find products nutella"
+        )
+        self.assertEqual(
+            normalize_direct_product_search("Explain quantum physics"),
+            "Explain quantum physics",
+        )
+
+    def test_nomic_embedding_inputs_declare_query_and_document_tasks(self) -> None:
+        self.assertEqual(
+            format_embedding_input(
+                "find oat products", model="nomic-embed-text", task="query"
+            ),
+            "search_query: find oat products",
+        )
+        self.assertEqual(
+            format_embedding_input(
+                "product: oats", model="nomic-embed-text-v1.5", task="document"
+            ),
+            "search_document: product: oats",
+        )
+        self.assertEqual(
+            format_embedding_input(
+                "product: oats", model="other-embedding-model", task="document"
+            ),
+            "product: oats",
+        )
+
+    def test_product_generation_uses_nomic_document_prefix(self) -> None:
+        captured: list[str] = []
+
+        class Embeddings:
+            @staticmethod
+            def create(*, model, input):
+                captured.extend(input)
+                rows = [
+                    type("Embedding", (), {"index": index, "embedding": vector(0.1)})()
+                    for index, _value in enumerate(input)
+                ]
+                return type("Response", (), {"data": rows})()
+
+        client = type("Client", (), {"embeddings": Embeddings()})()
+        generated = generate_embeddings(
+            client, self.products, model="nomic-embed-text", batch_size=2
+        )
+        self.assertEqual(len(generated), 2)
+        self.assertTrue(all(value.startswith("search_document: ") for value in captured))
+
+    def test_semantic_retrieval_applies_only_explicit_structural_filters(self) -> None:
         self.assertNotIn("en:palm-oil", SEMANTIC_RETRIEVAL_CYPHER)
-        self.assertNotIn("IN_CATEGORY", SEMANTIC_RETRIEVAL_CYPHER)
+        self.assertIn("$preferred_category_tags", SEMANTIC_RETRIEVAL_CYPHER)
         self.assertIn("en:palm-oil", GROUNDED_RETRIEVAL_CYPHER)
         self.assertIn("IN_CATEGORY", GROUNDED_RETRIEVAL_CYPHER)
 
@@ -261,9 +320,10 @@ class RetrievalContractTests(unittest.TestCase):
         self.assertNotIn("2.0 AS score", SEMANTIC_RETRIEVAL_CYPHER)
         self.assertIn("vector.similarity.cosine", SEMANTIC_RETRIEVAL_CYPHER)
         self.assertIn(
-            "ORDER BY exact_allergen_match DESC, score DESC, code ASC",
+            "CASE WHEN $prefer_vector_entry THEN vector_entry ELSE 0 END DESC",
             SEMANTIC_RETRIEVAL_CYPHER,
         )
+        self.assertIn("score DESC, code ASC", SEMANTIC_RETRIEVAL_CYPHER)
         self.assertIn("db.index.fulltext.queryNodes", SEMANTIC_RETRIEVAL_CYPHER)
 
     def test_lexical_query_is_bounded_and_expands_reviewed_spelling(self) -> None:
@@ -364,6 +424,53 @@ class RetrievalContractTests(unittest.TestCase):
         )
         self.assertFalse(context["abstained"])
         self.assertEqual(context["candidates"][0]["code"], "00000003")
+
+    def test_explicit_category_is_seeded_and_enforced(self) -> None:
+        tags = ["en:chocolate-spreads", "en:dairy-substitutes"]
+        self.assertEqual(
+            explicit_category_tags(
+                "Retrieve a chocolate spread and enforce the chocolate-spread category.",
+                tags,
+            ),
+            ["en:chocolate-spreads"],
+        )
+        rows = [
+            {
+                "code": "anchor",
+                "score": 0.6,
+                "semantic_score": 0.6,
+                "lexical_score": 0.0,
+                "exact_category_match": 1,
+                "categories": ["en:chocolate-spreads"],
+                "declared_allergens": [],
+                "evidence": [],
+            },
+            {
+                "code": "wrong-category",
+                "score": 0.99,
+                "semantic_score": 0.99,
+                "lexical_score": 0.0,
+                "exact_category_match": 0,
+                "categories": ["en:snacks"],
+                "declared_allergens": [],
+                "evidence": [],
+            },
+        ]
+        context = retrieve_semantic_context(
+            _SemanticDriver(rows),
+            question=(
+                "Retrieve products semantically related to a chocolate spread "
+                "and enforce the chocolate-spread category."
+            ),
+            query_embedding=vector(0.1),
+            database="foodgraph",
+            available_category_tags=tags,
+        )
+        self.assertEqual([row["code"] for row in context["candidates"]], ["anchor"])
+        self.assertEqual(
+            context["applied_filters"]["exact_category_tags"],
+            ["en:chocolate-spreads"],
+        )
 
     def test_offline_lexical_context_uses_the_local_fulltext_contract(self) -> None:
         driver = _SemanticDriver(

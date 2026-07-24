@@ -71,13 +71,13 @@ Briefly show the rejected missing-`LIMIT` query and its successful repair.
 
 ### 9:15-10:30 - Evaluation and close (P4)
 
-Show the honest fixture-bound 30/32 live-model result and the five reviewed retrieval anchors:
+Show the honest fixture-bound 32/32 live-model result and the five reviewed retrieval anchors:
 
 - unsafe Cypher, provenance audit and replay-agent cases: 17/17;
-- schema-guided generated structured queries: 10/10 exact semantic matches with `gemma3:4b` planning;
-- retrieval anchors: 3/5;
-- vector-only declared-category precision: 0.920;
-- vector + graph constraint precision: 1.000;
+- schema-guided generated structured queries: 10/10 exact semantic matches with `gemma4:4b` planning;
+- hybrid retrieval anchors: 5/5;
+- vector-only declared-category precision: 0.860;
+- hybrid lexical/vector + graph constraint precision: 1.000;
 - graph result source coverage: 1.000.
 
 Say explicitly that this is a curated fixture comparison, not a population or

@@ -52,7 +52,7 @@ Then open `http://127.0.0.1:4174/dist/index.html`.
 | `D` | Attempt Local Live Mode / return to snapshot |
 | `M` | Toggle reduced motion |
 | `V` | Replay the deterministic recorded voice interaction |
-| `2`, `3` | Force 2D fallback / attempt 3D |
+| `2`, `3` | Force 2D fallback / return to cinematic scene |
 | `N` | Presenter notes |
 | `Escape` | Close an open panel |
 

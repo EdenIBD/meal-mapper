@@ -67,6 +67,21 @@ flowchart LR
 
 Direct relationships keep demo queries readable. `Fact` nodes duplicate only evidence-bearing claims so a result can answer “how do we know?”. This deliberate duplication is the only denormalization.
 
+The Wikibooks bridge has two deliberately different destinations:
+
+```mermaid
+flowchart LR
+    C["IngredientConcept"] -->|"MATCHES_FOODGRAPH_INGREDIENT<br/>product-backed"| I["Ingredient"]
+    C -->|"MATCHES_OFF_TAXON<br/>explicit extension"| T["IngredientTaxon"]
+    T -->|"IS_A"| P["IngredientTaxon parent"]
+    T -->|"DEFINED_IN"| S["IngredientTaxonomySnapshot"]
+    Product["Product"] -->|"CONTAINS"| I
+```
+
+`IngredientTaxon` is never merged with product `Ingredient`. Extension nodes
+carry `extension=true` and `product_observed=false`; they resolve vocabulary
+but cannot generate product candidates or product-presence claims.
+
 ### Labels and properties
 
 | Label | Identity | Properties |
@@ -85,6 +100,8 @@ Direct relationships keep demo queries readable. `Fact` nodes duplicate only evi
 | `IngredientSlot` | `id` | `name`, `position`, `required_grams` |
 | `RecipeStep` | `id` | `position`, `instruction`, `duration_minutes` |
 | `Tool` | `id` | `name` |
+| `IngredientTaxon` | `tag` | `name_en`, `synonyms_en`, `selection_reason`, `source_line`, `extension`, `product_observed` |
+| `IngredientTaxonomySnapshot` | `id` | source commit/hash/URL, capture/license/attribution, bound recipe/product hashes, snapshot hash |
 
 `Fact.id` is SHA-256 of canonical JSON `[snapshot_id, product_code, predicate, value]`. `Source.id` is `off:<code>@<last_modified_t>`. A categorical fact points to its entity with `VALUE_NODE`; a scalar fact uses exactly one of `value_text` or `value_number`. `confidence=1.0` and `confidence_kind="structured-copy"` mean the value was copied from a structured fixture field; this is extraction confidence, not a claim that crowdsourced data is objectively correct.
 
@@ -152,6 +169,8 @@ The importer records the active fixture SHA-256 in graph metadata. If the databa
 | `frontend/` | Present the nine-page Workbench, Recipe Studio and bounded conversation thread | Hold credentials, execute Cypher or invent evidence |
 | `data/recipes/` | Original recipe templates and a manifest bound to the product fixture hash | Store generated advice, secrets or unreviewed product IDs |
 | `data/recipe_network/` | Revision-pinned Wikibooks recipes and hash manifest for offline search/import | Claim external nutrition, hide attribution or require stage-time network |
+| `data/ingredient_taxonomy/` | Pinned, recipe-scoped OFF ingredient taxonomy extension with source and fixture bindings | Pretend extension taxons were observed in products |
+| `src/foodgraph/ingredient_taxonomy.py` | Parse, validate, match and project explicit taxonomy extensions | Create product evidence or match ancestor-only entries |
 | `src/foodgraph/recipe_network.py` | Validate the snapshot, project stable versions/concepts, record exact/reviewed-semantic/conservative-lexical bridge methods and serve scored bounded search | Hide unreviewed bridge methods or promote external recipes to certified templates |
 | `scripts/run_web_demo.py` | Start and stop the API and Vite processes together | Print secrets or mutate the graph |
 

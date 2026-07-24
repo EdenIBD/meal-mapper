@@ -21,6 +21,7 @@ from foodgraph.evaluation import (
 )
 from foodgraph.graph import open_driver
 from foodgraph.query import generate_cypher
+from foodgraph.retrieval import format_embedding_input
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,12 +74,14 @@ def main() -> int:
             timeout=90,
             max_retries=0,
         )
-        query_model = os.environ.get("FOODGRAPH_QUERY_MODEL", "gemma3:4b")
+        query_model = os.environ.get("FOODGRAPH_QUERY_MODEL", "gemma4:4b")
 
         def embed_question(question: str):
             response = client.embeddings.create(
                 model=settings.embedding_model,
-                input=question,
+                input=format_embedding_input(
+                    question, model=settings.embedding_model, task="query"
+                ),
             )
             return response.data[0].embedding
 

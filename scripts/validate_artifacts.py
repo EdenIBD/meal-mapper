@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ from foodgraph.config import DEFAULT_EMBEDDING_MODEL
 from foodgraph.data import DataValidationError, load_fixture_bundle
 from foodgraph.evaluation import (
     BENCHMARK_VERSION,
+    EVALUATOR_VERSION,
     load_benchmark,
     render_markdown_report,
     summarize_results,
@@ -19,6 +21,10 @@ from foodgraph.evaluation import (
 from foodgraph.query import (
     CANONICAL_TEXT2CYPHER_QUESTION,
     load_reviewed_cypher_fallback,
+)
+from foodgraph.ingredient_taxonomy import (
+    IngredientTaxonomyError,
+    load_ingredient_taxonomy_bundle,
 )
 from foodgraph.retrieval import (
     CANONICAL_GRAPHRAG_QUESTION,
@@ -42,10 +48,19 @@ def main() -> int:
         external_export, external_manifest = load_recipe_network_bundle(
             ROOT / "data/recipe_network"
         )
+        taxonomy_artifact, taxonomy_manifest = load_ingredient_taxonomy_bundle(
+            ROOT / "data/ingredient_taxonomy",
+            recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
+            product_fixture_sha256=str(manifest["fixture"]["sha256"]),
+        )
         external_catalog = RecipeNetworkCatalog(
             external_export,
             external_manifest,
             products,
+            taxonomy_artifact={
+                **taxonomy_artifact,
+                "snapshot_sha256": taxonomy_manifest["artifact"]["sha256"],
+            },
         )
         fixture_sha256 = manifest["fixture"]["sha256"]
         model = DEFAULT_EMBEDDING_MODEL
@@ -112,6 +127,18 @@ def main() -> int:
             for key in required_metadata
         ):
             raise ValueError("reference result metadata is incomplete")
+        benchmark_sha256 = hashlib.sha256(
+            (ROOT / "data/evaluation/benchmark.json").read_bytes()
+        ).hexdigest()
+        evaluator_sha256 = hashlib.sha256(
+            (ROOT / "src/foodgraph/evaluation.py").read_bytes()
+        ).hexdigest()
+        if metadata.get("benchmark_sha256") != benchmark_sha256:
+            raise ValueError("reference result benchmark SHA-256 mismatch")
+        if metadata.get("evaluator_sha256") != evaluator_sha256:
+            raise ValueError("reference result evaluator SHA-256 mismatch")
+        if metadata.get("evaluator_version") != EVALUATOR_VERSION:
+            raise ValueError("reference result evaluator version mismatch")
         expected_report = render_markdown_report(
             {"summary": results["summary"], "cases": result_cases},
             fixture_sha256=fixture_sha256,
@@ -126,13 +153,19 @@ def main() -> int:
             ROOT / "presentation/FoodGraph_Competition_Demo.pptx.inspect.ndjson"
         ).read_text(encoding="utf-8")
         expected_deck_score = f"{summary['passed']}/{summary['case_count']}"
-        if '"text":"32/32"' in deck_inspect:
-            raise ValueError("competition deck contains the stale 32/32 claim")
         if f'"text":"{expected_deck_score}"' not in deck_inspect:
             raise ValueError("competition deck score does not match reference results")
         by_kind = summary["by_kind"]
+        labels = {
+            "retrieval": (
+                "hybrid retrieval"
+                if int(metadata.get("evaluator_version") or 1) >= 2
+                else "retrieval"
+            )
+        }
         expected_breakdown = " · ".join(
-            f"{kind} {by_kind[kind]['passed']}/{by_kind[kind]['cases']}"
+            f"{labels.get(kind, kind)} "
+            f"{by_kind[kind]['passed']}/{by_kind[kind]['cases']}"
             for kind in ("unsafe", "audit", "agent", "retrieval", "structured")
         )
         if expected_breakdown not in deck_inspect:
@@ -152,6 +185,8 @@ def main() -> int:
             f"agent_replays={len(replay_paths)} replay_messages={replay_steps}"
             f" external_recipes={len(external_catalog.rows)}"
             f" linked_recipes={external_catalog.projection['coverage']['recipes_with_match']}"
+            f" extension_concepts={external_catalog.projection['coverage']['taxonomy_extension_concepts']}"
+            f" vocabulary_resolved={external_catalog.projection['coverage']['vocabulary_resolved_occurrences']}"
         )
         return 0
     except (
@@ -159,6 +194,7 @@ def main() -> int:
         DataValidationError,
         EmbeddingContractError,
         RecipeNetworkValidationError,
+        IngredientTaxonomyError,
         ValueError,
     ) as error:
         print(f"FoodGraph artifact validation failed: {error}", file=sys.stderr)
