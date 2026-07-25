@@ -23,7 +23,7 @@ function RecipeDraftForm({ onSaved }: { onSaved: () => Promise<void> }) {
         title,
         summary,
         body: { ingredients: [], steps: [], language: navigator.language },
-        source: { kind: "user-authored", attribution: "Created in FoodGraph" },
+        source: { kind: "user-authored", attribution: "Created in Meal Mapper" },
       });
       setTitle("");
       setSummary("");
@@ -175,7 +175,7 @@ export function LocalWorkspace({ user, onAuthenticated, onSignOut, authOnly = fa
     {!authOnly ? <div className="local-auth-intro"><Sparkles aria-hidden /><span>Private by default</span><h2>Save the work behind every answer.</h2><p>Create a local account to keep recipe drafts, settings and a concise journal of Ground, Query, Audit and Agent work on this laptop.</p><ul><li>Opaque session cookie; password verifier only</li><li>No external identity provider or cloud sync</li><li>Generated recipes remain drafts until you publish</li></ul></div> : null}
     <form className="local-auth-card" onSubmit={submit}>
       <div className="local-auth-heading">
-        <span>FoodGraph workspace</span>
+        <span>Meal Mapper workspace</span>
         <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
         <p>{mode === "login" ? "Sign in to continue your saved work." : "Your recipes, settings and activity stay on this laptop."}</p>
       </div>

@@ -156,6 +156,8 @@ export interface NeighborhoodNode {
   id: string;
   label: string;
   value: string;
+  predicate?: string;
+  source_field?: string | null;
 }
 
 export interface NeighborhoodEdge {
@@ -266,7 +268,8 @@ export interface AgentResponse {
     | "bounded-live-history"
     | "certificate-reuse"
     | "previous-set-allergen-filter"
-    | "previous-set-comparison";
+    | "previous-set-comparison"
+    | "live-clarification";
   content: string;
   trace: AgentTraceItem[];
   steps: number;
@@ -410,6 +413,20 @@ export interface ExternalRecipeItem {
   reviewed_ingredient_count: number;
   suggested_ingredient_count: number;
   candidate_product_count: number;
+  usda_ingredient_count: number;
+  unresolved_ingredients: string[];
+  usda_ingredients: Array<{
+    id: string;
+    ingredient: string;
+    name: string;
+    source_url: string;
+    nutriments: {
+      energy_kcal_100g?: number | null;
+      proteins_g?: number | null;
+      carbohydrates_g?: number | null;
+      fat_g?: number | null;
+    };
+  }>;
   matched_concepts: Array<{
     ingredient: string;
     ingredient_tag: string;
@@ -431,7 +448,7 @@ export interface ExternalRecipeItem {
   retrieval_mode: string;
   diet_tags: string[];
   source: { name: string; license: string };
-  composable: false;
+  composable: boolean;
 }
 
 export interface ExternalRecipeCatalogResponse {

@@ -38,6 +38,7 @@ from foodgraph.recipe_network import (
     project_external_recipe_export,
     recipe_network_graph_counts,
 )
+from foodgraph.usda_pantry import USDAPantryError, load_usda_pantry_bundle, usda_pantry_graph_counts
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +64,8 @@ REQUIRED_CONSTRAINTS = {
     "ingredient_concept_id",
     "ingredient_taxon_tag",
     "ingredient_taxonomy_snapshot_id",
+    "usda_pantry_source_id",
+    "usda_ingredient_id",
 }
 
 
@@ -95,6 +98,7 @@ def main() -> int:
             recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
             product_fixture_sha256=str(manifest["fixture"]["sha256"]),
         )
+        usda_rows, _usda_manifest = load_usda_pantry_bundle(ROOT / "data/usda_pantry")
         external_projection = project_external_recipe_export(
             external_export,
             foodgraph_ingredient_tags=sorted(
@@ -168,6 +172,14 @@ def main() -> int:
             }
             if taxonomy_counts != expected_taxonomy_counts:
                 raise GraphError("ingredient taxonomy extension graph mismatch")
+            usda_counts = usda_pantry_graph_counts(driver, settings.database)
+            expected_usda = sum(row.get("status") == "resolved" for row in usda_rows)
+            if (
+                usda_counts["sources"] != 1
+                or usda_counts["ingredients"] != expected_usda
+                or usda_counts["concept_links"] != expected_usda
+            ):
+                raise GraphError("USDA pantry graph count mismatch")
             audit = audit_one_declared_allergen(driver, settings.database, products)
         validate_runtime_info(runtime["version"], runtime["edition"])
         print(
@@ -180,6 +192,7 @@ def main() -> int:
             f"external_recipes={external_counts['nodes']['ExternalRecipe']} "
             f"bridge_links={external_counts['relationships']['MATCHES_FOODGRAPH_INGREDIENT']} "
             f"extension_links={external_counts['relationships']['MATCHES_OFF_TAXON']} "
+            f"usda_ingredients={usda_counts['ingredients']} "
             f"audit_code={audit['code']}"
         )
         return 0
@@ -189,6 +202,7 @@ def main() -> int:
         RecipeValidationError,
         RecipeNetworkValidationError,
         IngredientTaxonomyError,
+        USDAPantryError,
         GraphError,
     ) as error:
         print(f"FoodGraph smoke failed: {error}", file=sys.stderr)

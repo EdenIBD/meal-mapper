@@ -1,4 +1,4 @@
-import { useConversation, useScribe } from "@elevenlabs/react";
+import { useScribe } from "@elevenlabs/react";
 import {
   Keyboard,
   Mic,
@@ -14,12 +14,6 @@ import {
   useState,
 } from "react";
 import { api } from "../api";
-import {
-  isRecipeRequest,
-  searchFoodGraphRecipes,
-  toRecipeSuggestionResult,
-} from "../recipeAssistant";
-import type { RecipeSuggestionResult } from "../recipeAssistant";
 import type { ConversationResponse } from "../types";
 
 type VoiceSessionState =
@@ -45,7 +39,6 @@ export function useVoiceSession({
   onSubmit,
   onCommand,
   onMessage,
-  onRecipeResults,
 }: {
   configured: boolean;
   ttsConfigured: boolean;
@@ -60,7 +53,6 @@ export function useVoiceSession({
     action?: "end" | "mute" | "unmute" | "interrupt";
   };
   onMessage: (message: VoiceChatMessage) => void;
-  onRecipeResults: (result: RecipeSuggestionResult) => void;
 }) {
   const [state, setState] = useState<VoiceSessionState>("inactive");
   const [active, setActive] = useState(false);
@@ -80,62 +72,11 @@ export function useVoiceSession({
   const onSubmitRef = useRef(onSubmit);
   const onCommandRef = useRef(onCommand);
   const onMessageRef = useRef(onMessage);
-  const onRecipeResultsRef = useRef(onRecipeResults);
-  const lastUserMessageRef = useRef("");
+  const playGreetingRef = useRef<() => void>(() => undefined);
   const interruptRef = useRef<(announce?: boolean) => void>(() => undefined);
   const endRef = useRef<() => void>(() => undefined);
 
-  const agentConversation = useConversation({
-    clientTools: {
-      search_foodgraph: async ({ question }: { question?: unknown }) => {
-        const value = String(question || "").trim();
-        if (!value) return JSON.stringify({ error: "No search question was provided." });
-        const result = await api.search(value, false);
-        return JSON.stringify({
-          answer: result.answer,
-          products: result.candidates.slice(0, 5).map((candidate) => ({
-            name: candidate.product,
-            brand: candidate.brands,
-            declared_allergens: candidate.declared_allergens,
-            nutriscore: candidate.nutriscore,
-            evidence: candidate.evidence.slice(0, 4).map((item) => ({
-              predicate: item.predicate,
-              value: item.value,
-              source_url: item.source_url,
-              captured_at: item.captured_at,
-              confidence: item.confidence,
-            })),
-          })),
-          retrieval_mode: result.retrieval_mode,
-          disclaimer: result.disclaimer,
-        });
-      },
-      search_foodgraph_recipes: async ({
-        query,
-        diet,
-      }: {
-        query?: unknown;
-        diet?: unknown;
-      }) => {
-        const originalQuery = String(query || "").trim();
-        if (!originalQuery) {
-          return JSON.stringify({ error: "No recipe request was provided." });
-        }
-        const recentRequest = lastUserMessageRef.current;
-        const contextualQuery =
-          recentRequest && isRecipeRequest(recentRequest)
-            ? recentRequest
-            : originalQuery;
-        const result = await searchFoodGraphRecipes({
-          query: contextualQuery,
-          diet,
-        });
-        onRecipeResultsRef.current(
-          toRecipeSuggestionResult(result, contextualQuery),
-        );
-        return JSON.stringify(result);
-      },
-    },
+  const scribe = useScribe({
     onConnect: () => {
       connectingRef.current = false;
       activeRef.current = true;
@@ -143,15 +84,16 @@ export function useVoiceSession({
       setMuted(false);
       mutedRef.current = false;
       setState("listening");
-      setMessage("Connected to ElevenLabs. Speak naturally — I am listening.");
+      setMessage("Connected. I am saying hello, then listening.");
+      playGreetingRef.current();
     },
-    onDisconnect: (details) => {
+    onDisconnect: () => {
       connectingRef.current = false;
       activeRef.current = false;
       setActive(false);
       setMuted(false);
       mutedRef.current = false;
-      if (intentionalEndRef.current || details.reason === "user") {
+      if (intentionalEndRef.current) {
         setState("inactive");
         setMessage("");
       } else {
@@ -164,43 +106,26 @@ export function useVoiceSession({
       activeRef.current = false;
       setActive(false);
       setState("error");
-      setMessage(error || "ElevenLabs could not start the voice conversation.");
+      setMessage(
+        error instanceof Error && error.message
+          ? error.message
+          : "ElevenLabs could not start the voice conversation.",
+      );
     },
-    onModeChange: ({ mode }) => {
-      if (!activeRef.current) return;
-      setState(mode === "speaking" ? "speaking" : mutedRef.current ? "muted" : "listening");
-      setMessage(mode === "speaking" ? "FoodGraph is speaking. You can interrupt naturally." : "Listening for your next question.");
+    onPartialTranscript: ({ text }) => {
+      if (audioRef.current && text.trim().length >= 2) interruptRef.current(true);
     },
-    onMessage: ({ role, message: content, event_id: eventId }) => {
-      const value = content.trim();
-      if (!value) return;
-      if (role === "user") lastUserMessageRef.current = value;
-      onMessageRef.current({
-        id: `${role}-${eventId ?? Date.now()}`,
-        role,
-        message: value,
-        channel: "voice",
-      });
+    onCommittedTranscript: ({ text }) => {
+      const transcript = text.trim();
+      if (!transcript || !activeRef.current) return;
+      if (processingRef.current) {
+        queuedTranscriptRef.current = transcript;
+        setMessage("I heard you. I will use that as the next turn.");
+        return;
+      }
+      void handleCommittedRef.current(transcript);
     },
   });
-
-  useEffect(() => {
-    if (agentConversation.status === "connecting") {
-      setState("connecting");
-      return;
-    }
-    if (agentConversation.status === "connected") {
-      connectingRef.current = false;
-      activeRef.current = true;
-      setActive(true);
-      setState(agentConversation.mode === "speaking" ? "speaking" : "listening");
-      setMessage(
-        agentConversation.mode === "speaking"
-          ? "FoodGraph is speaking. You can interrupt naturally."
-          : "Connected to ElevenLabs. Speak naturally — I am listening.",
-      );
-    }
-  }, [agentConversation.mode, agentConversation.status]);
 
   useEffect(() => {
     onSubmitRef.current = onSubmit;
@@ -211,9 +136,6 @@ export function useVoiceSession({
   useEffect(() => {
     onMessageRef.current = onMessage;
   }, [onMessage]);
-  useEffect(() => {
-    onRecipeResultsRef.current = onRecipeResults;
-  }, [onRecipeResults]);
 
   const closeDisconnectedCall = useCallback((statusMessage: string) => {
     const sessionId = callSessionRef.current;
@@ -237,37 +159,6 @@ export function useVoiceSession({
     setMessage(statusMessage);
   }, []);
 
-  const scribe = useScribe({
-    onPartialTranscript: ({ text }) => {
-      if (audioRef.current && text.trim().length >= 2) {
-        interruptRef.current(true);
-      }
-    },
-    onCommittedTranscript: ({ text }) => {
-      const transcript = text.trim();
-      if (!transcript || !activeRef.current) return;
-      if (processingRef.current) {
-        queuedTranscriptRef.current = transcript;
-        setMessage("I heard you. I will use that as the next turn.");
-        return;
-      }
-      void handleCommittedRef.current(transcript);
-    },
-    onError: () => {
-      if (!intentionalEndRef.current) {
-        closeDisconnectedCall(
-          "Live transcription stopped. Your text conversation is still available.",
-        );
-      }
-    },
-    onDisconnect: () => {
-      if (!intentionalEndRef.current && activeRef.current) {
-        closeDisconnectedCall(
-          "The live voice session ended. Start a new one when you are ready.",
-        );
-      }
-    },
-  });
 
   const stopAudio = useCallback((announce = false) => {
     const audio = audioRef.current;
@@ -329,6 +220,34 @@ export function useVoiceSession({
     }
   }, [stopAudio, ttsConfigured]);
 
+  const playGreeting = useCallback(async () => {
+    if (!ttsConfigured) return;
+    stopAudio();
+    const audio = new Audio(api.voiceGreetingUrl());
+    audio.preload = "auto";
+    audioRef.current = audio;
+    setState("speaking");
+    setMessage("Speaking. Start talking to interrupt.");
+    audio.onended = () => {
+      audioRef.current = undefined;
+      setState(activeRef.current ? (mutedRef.current ? "muted" : "listening") : "inactive");
+      setMessage(activeRef.current ? "Listening for your question." : "");
+    };
+    audio.onerror = () => {
+      audioRef.current = undefined;
+      setState(activeRef.current ? (mutedRef.current ? "muted" : "listening") : "inactive");
+      setMessage("Greeting playback failed. Speak naturally — I am listening.");
+    };
+    try {
+      await audio.play();
+    } catch {
+      audio.onerror?.(new Event("error"));
+    }
+  }, [stopAudio, ttsConfigured]);
+  useEffect(() => {
+    playGreetingRef.current = () => { void playGreeting(); };
+  }, [playGreeting]);
+
   const handleCommittedRef = useRef<(transcript: string) => Promise<void>>(
     async () => undefined,
   );
@@ -357,6 +276,7 @@ export function useVoiceSession({
       return;
     }
     processingRef.current = true;
+    onMessageRef.current({ id: `voice-user-${Date.now()}`, role: "user", message: transcript, channel: "voice" });
     const generation = ++generationRef.current;
     stopAudio();
     setState("thinking");
@@ -370,7 +290,7 @@ export function useVoiceSession({
       setMessage(
         cause instanceof Error
           ? cause.message
-          : "FoodGraph could not complete that private voice turn.",
+          : "Meal Mapper could not complete that private voice turn.",
       );
       return;
     }
@@ -384,6 +304,7 @@ export function useVoiceSession({
       setMessage("That turn was withheld. You can rephrase it or continue by typing.");
     } else if (!result.can_continue) {
       callSessionRef.current = result.session_id;
+      onMessageRef.current({ id: `voice-agent-${Date.now()}`, role: "agent", message: result.latest.content, channel: "voice" });
       if (ttsConfigured) {
         await playTurn(result.session_id, result.turn_count, true);
       } else {
@@ -393,9 +314,11 @@ export function useVoiceSession({
       return;
     } else if (ttsConfigured) {
       callSessionRef.current = result.session_id;
+      onMessageRef.current({ id: `voice-agent-${Date.now()}`, role: "agent", message: result.latest.content, channel: "voice" });
       await playTurn(result.session_id, result.turn_count);
     } else {
       callSessionRef.current = result.session_id;
+      onMessageRef.current({ id: `voice-agent-${Date.now()}`, role: "agent", message: result.latest.content, channel: "voice" });
       setState(mutedRef.current ? "muted" : "listening");
       setMessage("Answer ready. Voice playback is not configured.");
     }
@@ -417,9 +340,6 @@ export function useVoiceSession({
     queuedTranscriptRef.current = "";
     window.clearTimeout(timeoutRef.current);
     stopAudio();
-    if (agentConversation.status !== "disconnected") {
-      agentConversation.endSession();
-    }
     scribe.disconnect();
     activeRef.current = false;
     setActive(false);
@@ -430,7 +350,7 @@ export function useVoiceSession({
     if (sessionId) void api.clearConversation(sessionId).catch(() => undefined);
     setMessage("");
     setState("inactive");
-  }, [agentConversation, scribe, stopAudio]);
+  }, [scribe, stopAudio]);
 
   const start = useCallback(async () => {
     if (!configured || disabled || activeRef.current || connectingRef.current) return;
@@ -439,11 +359,13 @@ export function useVoiceSession({
     setMessage("");
     setState("connecting");
     try {
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-      const session = await api.voiceConversationUrl();
-      agentConversation.startSession({
-        signedUrl: session.signed_url,
-        connectionType: "websocket",
+      const token = await api.realtimeVoiceToken();
+      await scribe.connect({
+        token: token.token,
+        modelId: token.model,
+        languageCode: token.language,
+        vadSilenceThresholdSecs: token.vad_silence_threshold_secs,
+        microphone: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (error) {
       activeRef.current = false;
@@ -453,27 +375,27 @@ export function useVoiceSession({
       setMessage(
         error instanceof Error
           ? error.message
-          : "FoodGraph could not start the live voice session.",
+          : "Meal Mapper could not start the live voice session.",
       );
     }
-  }, [agentConversation, configured, disabled]);
+  }, [configured, disabled, scribe]);
 
   const toggleMute = useCallback(() => {
     if (!activeRef.current) return;
     if (mutedRef.current) {
-      agentConversation.setMuted(false);
+      scribe.unmute();
       setMuted(false);
       mutedRef.current = false;
       setState("listening");
       setMessage("Listening for your next question.");
     } else {
-      agentConversation.setMuted(true);
+      scribe.mute();
       setMuted(true);
       mutedRef.current = true;
       setState("muted");
       setMessage("Microphone muted. The voice session remains connected.");
     }
-  }, [agentConversation]);
+  }, [scribe]);
 
   useEffect(() => {
     endRef.current = end;
@@ -493,18 +415,12 @@ export function useVoiceSession({
     end,
     toggleMute,
     sendMessage: (text: string) => {
-      if (agentConversation.status !== "connected") return false;
-      agentConversation.sendUserMessage(text);
-      setMessage("Question sent to the ElevenLabs agent.");
+      if (!activeRef.current || !text.trim()) return false;
+      void handleCommittedRef.current(text.trim());
       return true;
     },
     interrupt: () => {
-      if (agentConversation.status === "connected") {
-        agentConversation.sendUserActivity();
-        setMessage("Interrupted. I am listening.");
-      } else {
-        stopAudio(true);
-      }
+      stopAudio(true);
     },
     playTurn,
   };
@@ -571,7 +487,7 @@ export function VoiceSessionBar({
           <small>
             {configured
               ? "ElevenLabs call mode: speak naturally, interrupt at any time and continue without push-to-talk."
-              : "Configure an ElevenLabs agent to enable hands-free conversation."}
+              : "Configure ElevenLabs live transcription to enable hands-free conversation."}
           </small>
         </div>
         {voice.state === "error" && voice.message ? (

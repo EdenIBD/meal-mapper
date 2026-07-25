@@ -60,6 +60,9 @@ WHERE type(r) IN [
   'CONTAINS_ADDITIVE', 'HAS_LABEL', 'HAS_FACT'
 ]
 RETURN p.code AS code, type(r) AS relationship, labels(n) AS labels,
-       coalesce(n.tag, n.id) AS neighbor
+       coalesce(n.tag, n.id) AS neighbor,
+       n.predicate AS predicate,
+       n.source_field AS source_field,
+       coalesce(n.value_text, toString(n.value_number)) AS fact_value
 ORDER BY relationship, neighbor
 LIMIT 100;

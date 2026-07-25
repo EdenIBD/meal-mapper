@@ -1,4 +1,4 @@
-import { Braces, Check, FileKey2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Check, FileKey2, TriangleAlert } from "lucide-react";
 import { queryGeneratorUnavailable } from "../queryState";
 import type { QueryResponse } from "../types";
 
@@ -13,26 +13,22 @@ function QueryCell({ value }: { value: unknown }) {
 
 export function QueryResults({ query }: { query?: QueryResponse }) {
   const columns = query?.rows[0] ? Object.keys(query.rows[0]) : [];
-  const emptyDescription = "Natural language → Cypher → Neo4j";
   return (
     <section className="query-results-panel" aria-labelledby="query-results-title">
       <div className="panel-title-row">
         <div>
           <p id="query-results-title">Query results</p>
-          <span>{query && !query.error ? `${query.rows.length} rows returned by Neo4j` : emptyDescription}</span>
         </div>
-        <Braces aria-hidden />
       </div>
       {!query || query.error || query.rows.length === 0 ? (
         <div className="query-results-empty">
           {query?.error ? <TriangleAlert aria-hidden /> : <FileKey2 aria-hidden />}
-          <h2>{query?.error ? "Candidate withheld before execution." : query ? "No rows matched this question." : "Ask a structured FoodGraph question."}</h2>
+          <h2>{query?.error ? "Candidate withheld before execution." : query ? "No rows matched this question." : "Ask a structured Meal Mapper question."}</h2>
           <p>{query?.error ? query.rejection_reason || query.error : query ? "The validated query completed successfully and returned zero rows." : "Enter a question above. The generated Cypher, execution decision and returned rows will appear here."}</p>
         </div>
       ) : (
         <div className="query-table-wrap">
-          <table>
-            <caption>{query.rows.length} rows returned by the validated query</caption>
+          <table aria-label="Query results">
             <thead>
               <tr>{columns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}</tr>
             </thead>
@@ -58,21 +54,9 @@ export function QuerySafetyLedger({ query }: { query?: QueryResponse }) {
   const generatorUnavailable = queryGeneratorUnavailable(query);
   const candidateRejected = Boolean(!generatorUnavailable && (query?.fallback_used || query?.error));
   return (
-    <aside className="evidence-ledger query-ledger" aria-labelledby="query-ledger-title">
-      <div className="panel-title-row ledger-title">
-        <div>
-          <p id="query-ledger-title">Query ledger</p>
-          <span>Generation is not execution</span>
-        </div>
-        <ShieldCheck aria-hidden />
-      </div>
-      {!query ? (
-        <div className="ledger-empty">
-          <FileKey2 aria-hidden />
-          <strong>No query has been executed.</strong>
-          <p>The generated candidate must pass validation and Neo4j EXPLAIN first.</p>
-        </div>
-      ) : (
+    <aside className="evidence-ledger query-ledger" aria-label="Query safety">
+      <div className="panel-title-row ledger-title"><div><p>Query validation</p></div></div>
+      {query ? (
         <div className="ledger-content">
           <section className={candidateRejected || generatorUnavailable ? "ledger-query-rejected" : "ledger-query-passed"}>
             <span className="ledger-index">1</span>
@@ -99,7 +83,7 @@ export function QuerySafetyLedger({ query }: { query?: QueryResponse }) {
             <dl><div><dt>Scope</dt><dd>User-requested graph query</dd></div></dl>
           </section>
         </div>
-      )}
+      ) : null}
       <div className="ledger-boundary">
         This scene proves query safety and returned rows; it does not attach source/time evidence to every aggregate row.
       </div>

@@ -37,6 +37,7 @@ from foodgraph.recipe_network import (
     RecipeNetworkValidationError,
     load_recipe_network_bundle,
 )
+from foodgraph.usda_pantry import USDAPantryError, load_usda_pantry_bundle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,7 @@ def main() -> int:
             recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
             product_fixture_sha256=str(manifest["fixture"]["sha256"]),
         )
+        usda_rows, usda_manifest = load_usda_pantry_bundle(ROOT / "data/usda_pantry")
         external_catalog = RecipeNetworkCatalog(
             external_export,
             external_manifest,
@@ -61,6 +63,7 @@ def main() -> int:
                 **taxonomy_artifact,
                 "snapshot_sha256": taxonomy_manifest["artifact"]["sha256"],
             },
+            usda_pantry=usda_rows,
         )
         fixture_sha256 = manifest["fixture"]["sha256"]
         model = DEFAULT_EMBEDDING_MODEL
@@ -187,6 +190,8 @@ def main() -> int:
             f" linked_recipes={external_catalog.projection['coverage']['recipes_with_match']}"
             f" extension_concepts={external_catalog.projection['coverage']['taxonomy_extension_concepts']}"
             f" vocabulary_resolved={external_catalog.projection['coverage']['vocabulary_resolved_occurrences']}"
+            f" usda_resolved={sum(row.get('status') == 'resolved' for row in usda_rows)}"
+            f" usda_fixture_sha256={usda_manifest['fixture']['sha256']}"
         )
         return 0
     except (
@@ -195,6 +200,7 @@ def main() -> int:
         EmbeddingContractError,
         RecipeNetworkValidationError,
         IngredientTaxonomyError,
+        USDAPantryError,
         ValueError,
     ) as error:
         print(f"FoodGraph artifact validation failed: {error}", file=sys.stderr)

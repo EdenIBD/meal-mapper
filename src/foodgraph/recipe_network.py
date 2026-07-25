@@ -546,6 +546,7 @@ class RecipeNetworkCatalog:
         products: Sequence[Mapping[str, Any]],
         image_manifest: Mapping[str, Any] | None = None,
         taxonomy_artifact: Mapping[str, Any] | None = None,
+        usda_pantry: Sequence[Mapping[str, Any]] = (),
     ) -> None:
         tags = sorted(
             {
@@ -584,6 +585,11 @@ class RecipeNetworkCatalog:
         concepts_by_id = {
             row["id"]: row["name"] for row in self.projection["ingredients"]
         }
+        usda_by_ingredient = {
+            str(row["ingredient"]): dict(row)
+            for row in usda_pantry
+            if row.get("status") == "resolved" and isinstance(row.get("ingredient"), str)
+        }
         self.rows: list[dict[str, Any]] = []
         for recipe in self.projection["recipes"]:
             recipe_matches = [
@@ -608,6 +614,14 @@ class RecipeNetworkCatalog:
                 concepts_by_id[item["concept_id"]]
                 for item in recipe["ingredients"]
             ]
+            usda_ingredients = [
+                usda_by_ingredient[name]
+                for name in ingredient_names
+                if name in usda_by_ingredient
+            ]
+            covered_names = {
+                concepts_by_id[match["concept_id"]] for match in reviewed_recipe_matches
+            } | {str(item["ingredient"]) for item in usda_ingredients}
             self.rows.append(
                 {
                     "id": recipe["id"],
@@ -630,6 +644,18 @@ class RecipeNetworkCatalog:
                         len(recipe_matches) - len(reviewed_recipe_matches)
                     ),
                     "candidate_product_count": len(candidate_codes),
+                    "usda_ingredient_count": len(usda_ingredients),
+                    "unresolved_ingredients": sorted(set(ingredient_names) - covered_names),
+                    "usda_ingredients": [
+                        {
+                            "id": item["id"],
+                            "ingredient": item["ingredient"],
+                            "name": item["name"],
+                            "source_url": item["source_url"],
+                            "nutriments": dict(item["nutriments"]),
+                        }
+                        for item in usda_ingredients
+                    ],
                     "taxonomy_extension_count": len(recipe_taxonomy_matches),
                     "taxonomy_extensions": [
                         {
@@ -675,7 +701,7 @@ class RecipeNetworkCatalog:
                         "name": self.projection["source"]["name"],
                         "license": self.projection["source"]["license"],
                     },
-                    "composable": False,
+                    "composable": len(covered_names) == len(set(ingredient_names)),
                 }
             )
         self.rows.sort(key=lambda row: (row["title"].casefold(), row["id"]))

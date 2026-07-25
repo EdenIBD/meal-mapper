@@ -99,7 +99,7 @@ export function EvidenceLedger({
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `foodgraph-evidence-${visibleCandidate?.code || audited?.code || "record"}.json`;
+    anchor.download = `meal-mapper-evidence-${visibleCandidate?.code || audited?.code || "record"}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }

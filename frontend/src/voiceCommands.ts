@@ -21,7 +21,7 @@ const routeAliases: Array<[PageId, string, RegExp]> = [
   ["data", "Data & Sources", /\b(?:data (?:and|&) sources|data sources|surse|date)\b/],
   ["system", "System", /\b(?:system|sistem)\b/],
   ["library", "My workspace", /\b(?:my workspace|workspace|spatiul meu)\b/],
-  ["ask", "Ask FoodGraph", /\b(?:ask foodgraph|ask|intreaba foodgraph)\b/],
+  ["ask", "Ask Meal Mapper", /\b(?:ask meal mapper|ask foodgraph|ask|intreaba meal mapper|intreaba foodgraph)\b/],
 ];
 
 function normalized(value: string): string {

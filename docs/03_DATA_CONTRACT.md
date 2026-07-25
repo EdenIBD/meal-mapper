@@ -1,6 +1,6 @@
 # Data contract
 
-The committed source dataset contract consists of exactly two files:
+The committed Open Food Facts product dataset contract consists of exactly two files:
 
 - `data/fixtures/products.json` — UTF-8 JSON array of normalized Open Food Facts product records;
 - `data/fixtures/manifest.json` — source, capture, selection, validation, count, and SHA-256 metadata.
@@ -55,6 +55,18 @@ Extensions never create `Product→IngredientTaxon`, `CONTAINS`, `Fact` or
 therefore report product-backed links, taxonomy-extension resolutions and
 unresolved vocabulary separately.
 
+`data/usda_pantry/` is a third, separate source contract for generic recipe
+ingredients that are absent from the reviewed product snapshot. Its canonical
+`ingredients.json` has one row for every normalized Wikibooks ingredient and
+its `manifest.json` pins exact bytes, capture time and the USDA FoodData
+Central selection. A resolved row contains the original recipe ingredient,
+FDC ID, data type, source URL and per-100g kcal/macronutrients; an unresolved
+row is retained explicitly rather than silently substituted. The capture reads
+`USDA_FDC_API_KEY` only from a local ignored environment file; the key never
+enters either artifact. USDA pantry rows are generic source ingredients, not
+branded products, so they create no product, Nutri-Score, allergen or medical
+suitability claim.
+
 ## Recipe semantics
 
 - Ingredient amounts are grams and scale linearly from `base_servings`.
@@ -68,6 +80,10 @@ unresolved vocabulary separately.
   capture time. Recipe authorship and instructions use the original project
   recipe source, not Open Food Facts.
 - Candidate mappings are reviewed options, not equivalence claims.
+- External Wikibooks instructions are preserved as source references. Their
+  quantities are not normalized by the source corpus, so Meal Mapper may show
+  per-100g USDA nutrition and coverage, but must not fabricate a recipe total
+  or per-serving nutrition where quantities are unavailable.
 
 ## Source and capture
 

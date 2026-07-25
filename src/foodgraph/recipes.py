@@ -93,6 +93,7 @@ _NON_INGREDIENT_WORDS = {
     "lots",
     "lunch",
     "meal",
+    "mapper",
     "my",
     "mult",
     "multa",

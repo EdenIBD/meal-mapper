@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-07-24T23:04:40Z",
+  "fixture": {
+    "bytes": 365849,
+    "path": "data/usda_pantry/ingredients.json",
+    "record_count": 733,
+    "sha256": "99e7bbbfde01809977258e161feac5d6587b51e0c825ece3bd0c74619fb7a338"
+  },
+  "selection": {
+    "wikibooks_ingredient_count": 733
+  },
+  "source": {
+    "api": "v1",
+    "attribution": "USDA FoodData Central, public-domain data",
+    "data_types": [
+      "Foundation",
+      "SR Legacy",
+      "Survey (FNDDS)"
+    ],
+    "name": "USDA FoodData Central"
+  }
+}

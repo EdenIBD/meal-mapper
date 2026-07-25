@@ -1,4 +1,4 @@
-import { Box, ChevronRight, Filter, LoaderCircle, Search, Send, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Box, ChevronRight, LoaderCircle, Search, Send, SlidersHorizontal, X } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type { ExplorerEntityType, ExplorerProduct, ExplorerProductsResponse, NeighborhoodNode } from "../types";
@@ -19,6 +19,10 @@ function entityNoun(type: ExplorerEntityType, count: number) {
 
 function readable(value: string) {
   return value.replace(/^en:/, "").replace(/^fr:/, "").replaceAll("-", " ");
+}
+
+function displayNodeLabel(node: NeighborhoodNode) {
+  return node.label === "Fact" ? "Evidence" : node.label;
 }
 
 function entryKey(entry: ExplorerProduct) {
@@ -195,14 +199,26 @@ export function GraphExplorerPage({
   }
 
   return <section className="graph-explorer" aria-label="Manual graph explorer">
-    <div className="explorer-toolbar">
+    <div className="explorer-toolbar" data-prompt-surface>
+      <p className="prompt-surface-title">Explore the graph</p>
       <form className="explorer-search" onSubmit={submit}>
-        <Search aria-hidden />
         <label className="sr-only" htmlFor="explorer-search">Search the graph snapshot</label>
-        <input id="explorer-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, brand, ingredient or allergen" />
-        <button className="explorer-search-button" type="submit" disabled={loading}>{loading ? <LoaderCircle className="is-spinning" aria-hidden /> : "Search snapshot"}</button>
+        <input id="explorer-search" value={query} maxLength={1_000} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }} placeholder="Search product, brand, ingredient or allergen" />
+        <button className="explorer-search-button prompt-action" type="submit" disabled={loading}>
+          {loading ? <LoaderCircle className="is-spinning" aria-hidden /> : <Search aria-hidden />}
+          <span>{loading ? "Searching" : "Search snapshot"}</span>
+          {!loading ? <ArrowRight aria-hidden /> : null}
+        </button>
       </form>
-      <p>Manual exploration of the captured snapshot. Select a result to inspect its loaded one-hop neighborhood.</p>
+      <div className="explorer-prompt-shortcuts">
+        <span className="explorer-query-length">{query.length}/1000</span>
+        <kbd title="Search with Command or Control + Enter">⌘/Ctrl ↵</kbd>
+      </div>
     </div>
 
     <div className="explorer-type-tabs" role="tablist" aria-label="Search entity type">
@@ -211,7 +227,7 @@ export function GraphExplorerPage({
 
     <div className="explorer-workbench">
       <aside className="explorer-results" aria-label="Snapshot search results">
-        <div className="explorer-panel-heading"><div><span>Snapshot results</span><strong>{loading ? "Searching…" : `${results.length} of ${entityNoun(entityType, resultTotal)}`}</strong></div><Filter aria-hidden /></div>
+        <div className="explorer-panel-heading"><div><span>Snapshot results</span><strong>{loading ? "Searching…" : `${results.length} of ${entityNoun(entityType, resultTotal)}`}</strong></div></div>
         {error ? <p className="explorer-error">{error}</p> : null}
         <div className="explorer-result-list">
           {results.map((product) => <button type="button" className="explorer-result" data-selected={entryKey(product) === (selected ? entryKey(selected) : "") || undefined} key={entryKey(product)} onClick={() => void selectProduct(product)}>
@@ -226,22 +242,21 @@ export function GraphExplorerPage({
       <section className="explorer-canvas" aria-labelledby="explorer-canvas-title">
         <header className="explorer-panel-heading"><div><span id="explorer-canvas-title">Knowledge graph</span><strong>{selected ? selected.product : "Select a product"}</strong></div><span className="explorer-status">Representative product loaded</span></header>
         <div className="explorer-filter-row" aria-label="Visible graph node types"><SlidersHorizontal aria-hidden />
-          {nodeKinds.filter((kind) => byKind[kind]).map((kind) => <button type="button" aria-pressed={visibleKinds.has(kind)} key={kind} onClick={() => toggleKind(kind)}>{kind} <small>{byKind[kind]}</small></button>)}
+          {nodeKinds.filter((kind) => byKind[kind]).map((kind) => <button type="button" aria-pressed={visibleKinds.has(kind)} key={kind} onClick={() => toggleKind(kind)}>{kind === "Fact" ? "Evidence" : kind} <small>{byKind[kind]}</small></button>)}
         </div>
         <div className="explorer-map" aria-live="polite">
           {selected && filteredNodes.length ? <>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {filteredEdges.map((edge) => { const source = positions.get(edge.source); const target = positions.get(edge.target); if (!source || !target) return null; return <path key={`${edge.source}-${edge.target}-${edge.type}`} d={`M${source.x + 4} ${source.y} C${(source.x + target.x) / 2} ${source.y}, ${(source.x + target.x) / 2} ${target.y}, ${target.x - 4} ${target.y}`} />; })}
             </svg>
-            {filteredNodes.map((node) => { const position = positions.get(node.id)!; return <button type="button" className="explorer-node" data-kind={node.label.toLowerCase()} data-selected={node.id === selectedNode?.id || undefined} key={node.id} style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={() => setSelectedNodeId(node.id)}><span>{node.label}</span><strong>{readable(node.value)}</strong></button>; })}
+            {filteredNodes.map((node) => { const position = positions.get(node.id)!; return <button type="button" className="explorer-node" data-kind={node.label.toLowerCase()} data-selected={node.id === selectedNode?.id || undefined} key={node.id} style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={() => setSelectedNodeId(node.id)}><span>{displayNodeLabel(node)}</span><strong>{readable(node.value)}</strong></button>; })}
           </> : <div className="explorer-map-empty"><Box aria-hidden /><strong>Select a result to map its graph neighborhood.</strong><span>Each line connects real nodes returned by Neo4j.</span></div>}
         </div>
-        <footer className="explorer-map-footer"><span>Relationships: {filteredEdges.map((edge) => readable(edge.type)).filter((value, index, all) => all.indexOf(value) === index).join(" · ") || "None visible"}</span><span>Showing {filteredNodes.length} of {nodes.length} loaded nodes</span></footer>
       </section>
 
       <aside className="explorer-inspector" aria-label="Selected graph node">
         <div className="explorer-panel-heading"><div><span>Inspector</span><strong>{selectedNode ? readable(selectedNode.value) : "No node selected"}</strong></div></div>
-        {selectedNode ? <div className="explorer-inspector-body"><dl><div><dt>Type</dt><dd>{selectedNode.label}</dd></div><div><dt>Graph ID</dt><dd><code>{selectedNode.id}</code></dd></div><div><dt>Connected by</dt><dd>{edges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id).map((edge) => readable(edge.type)).filter((value, index, all) => all.indexOf(value) === index).join(", ") || "Root node"}</dd></div></dl>{selected ? <button type="button" className="explorer-use-ask" onClick={() => onUseInAsk(selected)}><Send aria-hidden /> Use this product in Ask FoodGraph</button> : null}</div> : null}
+        {selectedNode ? <div className="explorer-inspector-body"><dl><div><dt>Type</dt><dd>{selectedNode.label === "Fact" ? "Evidence record" : selectedNode.label}</dd></div>{selectedNode.label === "Fact" ? <><div><dt>Claim</dt><dd>{readable(selectedNode.value)}</dd></div><div><dt>Source field</dt><dd><code>{selectedNode.source_field || "Captured product field"}</code></dd></div></> : <div><dt>Graph ID</dt><dd><code>{selectedNode.id}</code></dd></div>}<div><dt>Connected by</dt><dd>{edges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id).map((edge) => readable(edge.type)).filter((value, index, all) => all.indexOf(value) === index).join(", ") || "Root node"}</dd></div></dl>{selected ? <button type="button" className="explorer-use-ask" onClick={() => onUseInAsk(selected)}><Send aria-hidden /> Use this product in Ask Meal Mapper</button> : null}</div> : null}
       </aside>
     </div>
     {catalogOpen ? <div className="explorer-modal-backdrop" role="presentation" onMouseDown={() => setCatalogOpen(false)}>

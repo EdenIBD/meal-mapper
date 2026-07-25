@@ -1,21 +1,29 @@
+import { useEffect, useState } from "react";
 import {
+  BookOpen,
   ChartNoAxesCombined,
+  ChevronDown,
   CircleUserRound,
   CookingPot,
   Database,
   FileCheck2,
+  FolderHeart,
   History,
+  MessageSquareText,
   MessagesSquare,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Search,
   Settings2,
+  Sparkles,
   TerminalSquare,
+  Trash2,
   X,
 } from "lucide-react";
-import type { PageId } from "../types";
-import type { LocalUser } from "../types";
+import type { RecipeSection } from "./RecipeStudio";
+import type { LocalUser, PageId, SavedConversation } from "../types";
 
 const groups: Array<{
   label: string;
@@ -24,7 +32,7 @@ const groups: Array<{
   {
     label: "Workspace",
     items: [
-      { id: "ask", label: "Ask FoodGraph", icon: Search },
+      { id: "ask", label: "Ask Meal Mapper", icon: Search },
       { id: "recipes", label: "Recipe Studio", icon: CookingPot },
       { id: "conversations", label: "Conversations", icon: MessagesSquare },
       { id: "graph", label: "Graph Explorer", icon: Network },
@@ -47,6 +55,22 @@ const groups: Array<{
   },
 ];
 
+const recipeSections: Array<{
+  id: RecipeSection;
+  label: string;
+  description: string;
+  icon: typeof Search;
+}> = [
+  { id: "create", label: "Create recipe", description: "Generate from your products", icon: Sparkles },
+  { id: "saved", label: "My recipes", description: "Your saved cookbook", icon: FolderHeart },
+  { id: "library", label: "Source library", description: "Reviewed references", icon: BookOpen },
+];
+
+const conversationDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+
 export function AppSidebar({
   page,
   compact,
@@ -59,6 +83,13 @@ export function AppSidebar({
   onOpenWorkspace,
   historyOpen,
   onOpenHistory,
+  recipeSection,
+  onRecipeSectionChange,
+  conversations,
+  activeConversationId,
+  onNewConversation,
+  onOpenConversation,
+  onDeleteConversation,
 }: {
   page: PageId;
   compact: boolean;
@@ -71,7 +102,23 @@ export function AppSidebar({
   onOpenWorkspace: () => void;
   historyOpen: boolean;
   onOpenHistory: () => void;
+  recipeSection: RecipeSection;
+  onRecipeSectionChange: (section: RecipeSection) => void;
+  conversations: SavedConversation[];
+  activeConversationId?: string;
+  onNewConversation: () => void;
+  onOpenConversation: (id: string) => Promise<unknown>;
+  onDeleteConversation: (id: string) => Promise<void>;
 }) {
+  const [recipeExpanded, setRecipeExpanded] = useState(page === "recipes");
+  const [conversationsExpanded, setConversationsExpanded] = useState(page === "conversations");
+  const [openingConversationId, setOpeningConversationId] = useState<string>();
+
+  useEffect(() => {
+    setRecipeExpanded(page === "recipes");
+    setConversationsExpanded(page === "conversations");
+  }, [page]);
+
   return (
     <>
       <button
@@ -85,10 +132,10 @@ export function AppSidebar({
         className="app-sidebar"
         data-compact={compact || undefined}
         data-mobile-open={mobileOpen || undefined}
-        aria-label="FoodGraph navigation"
+        aria-label="Meal Mapper navigation"
       >
         <div className="sidebar-mobile-heading">
-          <strong>Navigate FoodGraph</strong>
+          <strong>Navigate Meal Mapper</strong>
           <button type="button" aria-label="Close navigation" onClick={onCloseMobile}>
             <X aria-hidden />
           </button>
@@ -110,6 +157,149 @@ export function AppSidebar({
               <ul>
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  if (item.id === "recipes") {
+                    return (
+                      <li className="sidebar-section-group" key={item.id}>
+                        <button
+                          className="sidebar-section-toggle"
+                          type="button"
+                          data-current={page === "recipes" || undefined}
+                          aria-expanded={recipeExpanded}
+                          aria-label={compact ? item.label : undefined}
+                          title={item.label}
+                          disabled={disabled}
+                          onClick={() => {
+                            if (compact) {
+                              onNavigate("recipes");
+                              return;
+                            }
+                            setRecipeExpanded((value) => !value);
+                          }}
+                        >
+                          <Icon aria-hidden />
+                          <span><strong>{item.label}</strong></span>
+                          <ChevronDown className="sidebar-disclosure" aria-hidden />
+                        </button>
+                        {recipeExpanded && !compact ? (
+                          <ul className="sidebar-submenu" aria-label="Recipe Studio sections">
+                            {recipeSections.map((recipeItem) => {
+                              const RecipeIcon = recipeItem.icon;
+                              return (
+                                <li key={recipeItem.id}>
+                                  <button
+                                    type="button"
+                                    aria-current={
+                                      page === "recipes" && recipeSection === recipeItem.id
+                                        ? "page"
+                                        : undefined
+                                    }
+                                    disabled={disabled}
+                                    onClick={() => {
+                                      onRecipeSectionChange(recipeItem.id);
+                                      if (page !== "recipes") onNavigate("recipes");
+                                      else onCloseMobile();
+                                    }}
+                                  >
+                                    <RecipeIcon aria-hidden />
+                                    <span>
+                                      <strong>{recipeItem.label}</strong>
+                                      <small>{recipeItem.description}</small>
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  }
+                  if (item.id === "conversations") {
+                    return (
+                      <li className="sidebar-section-group" key={item.id}>
+                        <button
+                          className="sidebar-section-toggle"
+                          type="button"
+                          data-current={page === "conversations" || undefined}
+                          aria-expanded={conversationsExpanded}
+                          aria-label={compact ? item.label : undefined}
+                          title={item.label}
+                          disabled={disabled}
+                          onClick={() => {
+                            if (compact) {
+                              onNavigate("conversations");
+                              return;
+                            }
+                            setConversationsExpanded((value) => !value);
+                          }}
+                        >
+                          <Icon aria-hidden />
+                          <span><strong>{item.label}</strong></span>
+                          <ChevronDown className="sidebar-disclosure" aria-hidden />
+                        </button>
+                        {conversationsExpanded && !compact ? (
+                          <ul className="sidebar-submenu sidebar-conversation-submenu" aria-label="Saved conversations">
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onNewConversation();
+                                  if (page !== "conversations") onNavigate("conversations");
+                                  else onCloseMobile();
+                                }}
+                              >
+                                <Plus aria-hidden />
+                                <span><strong>New conversation</strong></span>
+                              </button>
+                            </li>
+                            {conversations.map((conversation) => (
+                              <li
+                                className="sidebar-conversation-item"
+                                data-active={conversation.id === activeConversationId || undefined}
+                                key={conversation.id}
+                              >
+                                <button
+                                  className="sidebar-conversation-open"
+                                  type="button"
+                                  aria-current={conversation.id === activeConversationId ? "page" : undefined}
+                                  disabled={disabled || openingConversationId === conversation.id}
+                                  onClick={async () => {
+                                    setOpeningConversationId(conversation.id);
+                                    if (page !== "conversations") onNavigate("conversations");
+                                    try {
+                                      await onOpenConversation(conversation.id);
+                                      onCloseMobile();
+                                    } finally {
+                                      setOpeningConversationId(undefined);
+                                    }
+                                  }}
+                                >
+                                  <MessageSquareText aria-hidden />
+                                  <span>
+                                    <strong>{conversation.title}</strong>
+                                    <small>
+                                      {openingConversationId === conversation.id
+                                        ? "Opening…"
+                                        : conversationDateFormatter.format(new Date(conversation.updated_at))}
+                                    </small>
+                                  </span>
+                                </button>
+                                <button
+                                  className="sidebar-conversation-delete"
+                                  type="button"
+                                  aria-label={`Delete conversation: ${conversation.title}`}
+                                  disabled={disabled}
+                                  onClick={() => void onDeleteConversation(conversation.id)}
+                                >
+                                  <Trash2 aria-hidden />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  }
                   return (
                     <li key={item.id}>
                       <button

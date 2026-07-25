@@ -168,7 +168,7 @@ class RecipeNetworkProjectionTests(unittest.TestCase):
             "hybrid-lexical-semantic-graph",
         )
         self.assertGreater(result["recipes"][0]["hybrid_score"], 0)
-        self.assertFalse(result["recipes"][0]["composable"])
+        self.assertTrue(result["recipes"][0]["composable"])
         self.assertEqual(catalog.search(diet="vegetarian")["total"], 1)
 
     def test_catalog_exposes_clean_details_and_attributed_cached_image(self) -> None:

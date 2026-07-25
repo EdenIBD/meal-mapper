@@ -31,16 +31,25 @@ services:
       [
         "sh",
         "-c",
-        "python scripts/import_graph.py && python scripts/import_embeddings.py && python scripts/import_recipe_network.py",
+        "python scripts/import_graph.py && python scripts/import_embeddings.py && python scripts/import_recipe_network.py && python scripts/import_usda_pantry.py",
       ]
     environment: &foodgraph_environment
       NEO4J_URI: neo4j://neo4j:7687
       NEO4J_USER: neo4j
       NEO4J_PASSWORD: ${FOODGRAPH_NEO4J_PASSWORD:-foodgraph-local}
       NEO4J_DATABASE: foodgraph
-      FOODGRAPH_OFFLINE: "1"
+      # The API runs live by default against the host's LM Studio server.
+      # Set FOODGRAPH_OFFLINE=1 only for the reviewed offline rehearsal.
+      FOODGRAPH_OFFLINE: ${FOODGRAPH_OFFLINE:-0}
       FOODGRAPH_DOCKER: "1"
       FOODGRAPH_DEMO_LOGIN: "1"
+      # Docker cannot reach the host's 127.0.0.1 directly. Override this
+      # separately only when the local model server uses another address.
+      LLM_ENDPOINT: ${LLM_ENDPOINT_DOCKER:-http://host.docker.internal:1234/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-not-required}
+      LLM_MODEL: ${LLM_MODEL:-gemma4:4b}
+      FOODGRAPH_QUERY_MODEL: ${FOODGRAPH_QUERY_MODEL:-gemma4:4b}
+      FOODGRAPH_AGENT_MODEL: ${FOODGRAPH_AGENT_MODEL:-gemma4:4b}
       EMBEDDING_MODEL: nomic-embed-text
       FOODGRAPH_VOICE_PROVIDER: ${FOODGRAPH_VOICE_PROVIDER:-elevenlabs}
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}

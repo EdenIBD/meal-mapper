@@ -34,6 +34,11 @@ from foodgraph.recipe_network import (
     load_recipe_network_bundle,
     project_external_recipe_export,
 )
+from foodgraph.usda_pantry import (
+    import_usda_pantry,
+    load_usda_pantry_bundle,
+    usda_pantry_graph_counts,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +61,7 @@ def main() -> int:
             recipe_snapshot_sha256=str(external_manifest["artifact"]["sha256"]),
             product_fixture_sha256=str(manifest["fixture"]["sha256"]),
         )
+        usda_rows, usda_manifest = load_usda_pantry_bundle(ROOT / "data/usda_pantry")
         external_projection = project_external_recipe_export(
             external_export,
             foodgraph_ingredient_tags=sorted(
@@ -93,6 +99,10 @@ def main() -> int:
                 settings.database,
                 external_projection,
             )
+            usda_counts = import_usda_pantry(
+                driver, settings.database, usda_rows, usda_manifest
+            )
+            usda_graph_counts = usda_pantry_graph_counts(driver, settings.database)
         mismatches = count_mismatches(counts, expected_counts(products))
         mismatches.extend(manifest_count_mismatches(counts, manifest))
         if mismatches:
@@ -105,6 +115,12 @@ def main() -> int:
             raise GraphError(
                 "recipe graph count mismatch: " + "; ".join(recipe_mismatches)
             )
+        if (
+            usda_graph_counts["sources"] != 1
+            or usda_graph_counts["ingredients"] != usda_counts["resolved"]
+            or usda_graph_counts["concept_links"] != usda_counts["resolved"]
+        ):
+            raise GraphError("USDA pantry graph count mismatch")
         print(
             "FoodGraph import OK: "
             f"database={settings.database} "
@@ -115,6 +131,7 @@ def main() -> int:
             f"recipes={recipe_counts['nodes']['Recipe']} "
             f"external_recipes={external_counts['recipes']} "
             f"bridge_links={external_counts['semantic_links']} "
+            f"usda_resolved={usda_counts['resolved']} "
             f"lexical_index={lexical_index['state']} "
             f"vector_index={index['state']}"
         )

@@ -84,6 +84,12 @@ FOR (n:IngredientTaxon) REQUIRE n.tag IS UNIQUE;
 CREATE CONSTRAINT ingredient_taxonomy_snapshot_id IF NOT EXISTS
 FOR (n:IngredientTaxonomySnapshot) REQUIRE n.id IS UNIQUE;
 
+CREATE CONSTRAINT usda_pantry_source_id IF NOT EXISTS
+FOR (n:USDAPantrySource) REQUIRE n.id IS UNIQUE;
+
+CREATE CONSTRAINT usda_ingredient_id IF NOT EXISTS
+FOR (n:USDAIngredient) REQUIRE n.id IS UNIQUE;
+
 CREATE INDEX foodgraph_interaction_created_at IF NOT EXISTS
 FOR (n:FoodGraphInteraction) ON (n.created_at);
 

@@ -69,7 +69,7 @@ export function normalizeRecipeQuery(value: string) {
     .replace(/\boua?\b/g, "egg");
   return normalized
     .replace(
-      /\b(da-mi|da|mi|vreau|cauta|gaseste|arata|fac[ai]?|find|show|give|me|retete?|recipes?|with|using|cu|din|pentru|multa?|mult|high|protein|proteina|proteic[ae]?|fibre|fibra|balanced|echilibrat|quick|rapid|repede)\b/g,
+      /\b(da-mi|da|mi|vreau|cauta|gaseste|arata|fac[ai]?|find|show|give|me|retete?|recipes?|with|using|cu|din|pentru|multa?|mult|high|protein|proteina|proteic[ae]?|fibre|fibra|balanced|echilibrat|quick|rapid|repede|produse?|products?|foodgraph|meal mapper)\b/g,
       " ",
     )
     .replace(/\b\d+\b/g, " ")
@@ -113,7 +113,7 @@ export async function searchFoodGraphRecipes({
     const result = await api.generateRecipe({
       prompt:
         originalQuery ||
-        `Create a practical ${requestedDiet.replace("-", " ")} recipe from FoodGraph products.`,
+        `Create a practical ${requestedDiet.replace("-", " ")} recipe from Meal Mapper products.`,
       diet: requestedDiet,
       servings: 1,
       excluded_declared_allergens: [],
@@ -199,7 +199,7 @@ export function toRecipeSuggestionResult(
         dietTags: [result.recipe.diet],
         reviewedLinks: result.recipe.ingredients.length,
         productMatches: result.recipe.ingredients.length,
-        sourceLabel: "FoodGraph products",
+        sourceLabel: "Meal Mapper products",
         studioIntent: originalRequest,
       }],
     };
@@ -243,7 +243,7 @@ export function recipeResponseMarkdown(
     return `## ${result.recipe.name}\n\n${result.recipe.description}\n\n### Ingrediente\n\n${ingredients}\n\n### Pași\n\n${steps}`;
   }
   if (!result.recipes.length) {
-    return "Nu am găsit o rețetă potrivită în catalogul FoodGraph verificat. Încearcă un ingredient mai scurt sau cere un stil precum „high protein”.";
+    return "Nu am găsit o rețetă potrivită în catalogul Meal Mapper verificat. Încearcă un ingredient mai scurt sau cere un stil precum „high protein”.";
   }
   const recipes = result.recipes.map((recipe, index) => {
     const ingredients = recipe.ingredients.slice(0, 8).join(", ");

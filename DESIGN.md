@@ -316,11 +316,14 @@ All spacing derives from a 4px base: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
   claims.
 
 ### Recipe Workspace Navigation
-- **Structure:** a compact horizontal workspace bar containing Create recipe,
-  My recipes and Source library. Each item has one task label and one concise
-  count or description; the active section uses saffron-soft.
-- **Responsive:** the bar spans the recipe canvas on desktop and tablet; on
-  mobile it becomes a horizontally scrollable three-choice switcher.
+- **Structure:** a dedicated vertical sub-sidebar containing Create recipe,
+  My recipes and Source library. Each mini chapter has one task label and one
+  concise count or description; the active section uses saffron-soft. Snapshot
+  status stays in the sub-sidebar footer so it does not compete with the active
+  workspace.
+- **Responsive:** the sub-sidebar sits beside the recipe canvas on wide
+  desktops. Below 1100px it becomes a compact three-choice workspace bar; on
+  mobile it remains a horizontally scrollable switcher.
 - **Purpose:** creation, private drafts and external reference browsing never
   compete in the same modal.
 

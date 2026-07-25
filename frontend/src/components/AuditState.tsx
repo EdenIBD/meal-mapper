@@ -34,7 +34,7 @@ export function AuditWithheld({ audit }: { audit: Extract<AuditResponse, { statu
       <ShieldAlert aria-hidden />
       <div>
         <p>Answer withheld</p>
-        <h2 id="audit-withheld-title">FoodGraph could not confirm this claim.</h2>
+        <h2 id="audit-withheld-title">Meal Mapper could not confirm this claim.</h2>
         <p>{audit.reason.message}</p>
         <small>Target: {audit.target.code} · {audit.target.allergen_tag}</small>
       </div>

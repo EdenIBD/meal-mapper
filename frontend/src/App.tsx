@@ -21,6 +21,7 @@ import { GraphExplorerPage } from "./components/GraphExplorerPage";
 import { ProofSpine } from "./components/ProofSpine";
 import { QueryResults, QuerySafetyLedger } from "./components/QueryResults";
 import { RecipeStudioPage } from "./components/RecipeStudio";
+import type { RecipeSection } from "./components/RecipeStudio";
 import { LocalWorkspace } from "./components/LocalWorkspace";
 import { SafeMarkdown } from "./components/SafeMarkdown";
 import {
@@ -73,6 +74,7 @@ import type {
   QuestionSet,
   Scene,
   SearchResponse,
+  SavedConversation,
   UiError,
   LocalUser,
   ExternalRecipeItem,
@@ -298,8 +300,8 @@ function AnswerPanel({
                 : `No query was executed. ${query.rejection_reason || query.error}`
               : query.fallback_used
               ? generatorUnavailable
-                ? "The model generator was unavailable. FoodGraph executed the fixture-bound reviewed query after validation and EXPLAIN."
-                : "The model candidate was rejected. FoodGraph executed the fixture-bound reviewed query after validation and EXPLAIN."
+                ? "The model generator was unavailable. Meal Mapper executed the fixture-bound reviewed query after validation and EXPLAIN."
+                : "The model candidate was rejected. Meal Mapper executed the fixture-bound reviewed query after validation and EXPLAIN."
               : "The generated query passed the read-only guard and Neo4j EXPLAIN."
             : undefined;
   if (!content) return null;
@@ -333,7 +335,7 @@ export function App() {
   const [questions, setQuestions] = useState<QuestionSet>(fallbackQuestions);
   const [page, setPage] = useState<PageId>(initialPage);
   const [scene, setScene] = useState<Scene>(initialScene);
-  const [question, setQuestion] = useState(fallbackQuestions[initialScene]);
+  const [question, setQuestion] = useState("");
   const [sidebarCompact, setSidebarCompact] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [conversationEvidenceOpen, setConversationEvidenceOpen] = useState(false);
@@ -347,11 +349,13 @@ export function App() {
     failure?: string;
   }>();
   const [recipeHistoryItem, setRecipeHistoryItem] = useState<ActivityItem>();
+  const [recipeSection, setRecipeSection] = useState<RecipeSection>("create");
   const [search, setSearch] = useState<SearchResponse>();
   const [query, setQuery] = useState<QueryResponse>();
   const [audit, setAudit] = useState<AuditResponse>();
   const [agent, setAgent] = useState<AgentResponse>();
   const [conversation, setConversation] = useState<ConversationResponse>();
+  const [savedConversations, setSavedConversations] = useState<SavedConversation[]>([]);
   const [conversationHistoryFocus, setConversationHistoryFocus] = useState<number>();
   const [voiceMessages, setVoiceMessages] = useState<VoiceChatMessage[]>([]);
   const [voiceRecipeIntent, setVoiceRecipeIntent] = useState("");
@@ -364,8 +368,8 @@ export function App() {
   const [neighborhood, setNeighborhood] = useState<NeighborhoodResponse>();
   const [selectedCode, setSelectedCode] = useState<string>();
   const [selectedEvidence, setSelectedEvidence] = useState<EvidenceItem>();
-  const [auditCode, setAuditCode] = useState(fallbackQuestions.audit_code);
-  const [auditAllergen, setAuditAllergen] = useState(fallbackQuestions.audit_allergen);
+  const [auditCode, setAuditCode] = useState("");
+  const [auditAllergen, setAuditAllergen] = useState("");
   const [agentMode, setAgentMode] = useState<"live" | "replay">("live");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<UiError>();
@@ -410,7 +414,7 @@ export function App() {
     (scene !== "agent" || conversation?.can_continue !== false);
   const showComposer = interactivePages.includes(page);
   const voice = useVoiceSession({
-    configured: Boolean(meta?.voice?.agent_configured),
+    configured: Boolean(meta?.voice?.realtime_stt_configured),
     ttsConfigured: Boolean(meta?.voice?.tts_configured),
     disabled: !localUser,
     onSubmit: runPrivateVoiceTurn,
@@ -422,7 +426,6 @@ export function App() {
         return [...current, message];
       });
     },
-    onRecipeResults: setRecipeSuggestions,
   });
 
   useEffect(() => {
@@ -482,23 +485,8 @@ export function App() {
               setEvaluationState("unavailable");
             }
           });
-        setAuditCode(nextQuestions.audit_code);
-        setAuditAllergen(nextQuestions.audit_allergen);
         setAgentMode(nextMeta.live_model_configured ? "live" : "replay");
         if (questionRevision.current !== initialQuestionRevision) return;
-        setQuestion(
-          sceneRef.current === "agent" && nextMeta.live_model_configured
-            ? ""
-            : nextQuestions[sceneRef.current],
-        );
-        const grounded = await api.search(nextQuestions.ground, false);
-        if (
-          requestId !== activeRequest.current ||
-          questionRevision.current !== initialQuestionRevision
-        ) return;
-        setSearch(grounded);
-        setSelectedCode(grounded.candidates[0]?.code);
-        setSelectedEvidence(primaryEvidence(grounded.candidates[0]));
       } catch (cause) {
         if (requestId !== activeRequest.current) return;
         setError({
@@ -515,6 +503,24 @@ export function App() {
     };
     void bootstrap();
   }, []);
+
+  useEffect(() => {
+    if (!localUser) {
+      setSavedConversations([]);
+      return;
+    }
+    let current = true;
+    void api.conversations()
+      .then((value) => {
+        if (current) setSavedConversations(value.conversations);
+      })
+      .catch(() => {
+        if (current) setSavedConversations([]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [localUser, historyRevision]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -606,7 +612,7 @@ export function App() {
           title: "History item unavailable",
           message: cause instanceof Error
             ? cause.message
-            : "FoodGraph could not load this saved result.",
+            : "Meal Mapper could not load this saved result.",
         });
         return;
       } finally {
@@ -903,6 +909,9 @@ export function App() {
 
       const target = certifiedAuditTarget(restored.latest);
       if (!target) {
+        if (restored.latest.certificate.answer_mode === "clarification") {
+          return conversationOpened;
+        }
         throw new Error(
           "This older conversation could not be matched to the reviewed snapshot. Ask the question again to verify the product.",
         );
@@ -939,6 +948,7 @@ export function App() {
 
   async function deleteConversation(sessionId: string) {
     await api.clearConversation(sessionId);
+    setSavedConversations((current) => current.filter((item) => item.id !== sessionId));
     if (conversation?.session_id === sessionId) clearConversation();
   }
 
@@ -976,7 +986,7 @@ export function App() {
         message:
           cause instanceof Error
             ? cause.message
-            : "FoodGraph could not search the reviewed recipe catalog.",
+            : "Meal Mapper could not search the reviewed recipe catalog.",
       });
     } finally {
       setPending(false);
@@ -1064,6 +1074,17 @@ export function App() {
         const result = thread.latest;
         const target = certifiedAuditTarget(result);
         if (!target) {
+          if (result.certificate.answer_mode === "clarification") {
+            setAudit(undefined);
+            setSelectedCode(undefined);
+            setSelectedEvidence(undefined);
+            setAgent(result);
+            setAgentMode(effectiveMode);
+            setConversation(thread);
+            setQuestion("");
+            setHistoryRevision((value) => value + 1);
+            return thread;
+          }
           throw new Error("The answer certificate did not include a complete audited product claim.");
         }
         const nextAudit = await api.audit(target.code, target.allergenTag);
@@ -1152,6 +1173,10 @@ export function App() {
     transcript: string,
     sessionId?: string,
   ): Promise<ConversationResponse | undefined> {
+    if (isRecipeRequest(transcript)) {
+      const recipes = await searchFoodGraphRecipes({ query: transcript });
+      setRecipeSuggestions(toRecipeSuggestionResult(recipes, transcript));
+    }
     const effectiveMode = meta?.live_model_configured ? "live" : "replay";
     const thread = await api.conversationTurn(
       transcript,
@@ -1161,9 +1186,8 @@ export function App() {
       true,
     );
     const target = certifiedAuditTarget(thread.latest);
-    if (!target) {
-      throw new Error("I withheld that answer because its evidence certificate was incomplete.");
-    }
+    setAgent(thread.latest);
+    if (!target) return thread;
     const nextAudit = await api.audit(target.code, target.allergenTag);
     if (!auditMatchesCertifiedTarget(nextAudit, target)) {
       throw new Error(
@@ -1172,7 +1196,6 @@ export function App() {
           : "I withheld that answer because its source trail no longer matched.",
       );
     }
-    setAgent(thread.latest);
     setAudit(nextAudit);
     setSelectedCode(target.code);
     setSelectedEvidence(primaryEvidence(nextAudit.candidate));
@@ -1198,7 +1221,7 @@ export function App() {
 
   if (localUser === null) {
     return (
-      <main className="auth-gate" aria-label="FoodGraph local account access">
+      <main className="auth-gate" aria-label="Meal Mapper local account access">
         <div className="auth-gate-brand"><BrandMark /></div>
         <LocalWorkspace
           user={null}
@@ -1226,7 +1249,7 @@ export function App() {
         Skip to main content
       </button>
       <header className="topbar">
-        <h1 className="sr-only">FoodGraph Evidence Workbench</h1>
+        <h1 className="sr-only">Meal Mapper</h1>
         <div className="topbar-brand">
           <button
             className="mobile-nav-trigger"
@@ -1254,19 +1277,27 @@ export function App() {
           onOpenWorkspace={() => navigateToPage("library")}
           historyOpen={historyOpen}
           onOpenHistory={openHistory}
+          recipeSection={recipeSection}
+          onRecipeSectionChange={setRecipeSection}
+          conversations={savedConversations}
+          activeConversationId={conversation?.session_id}
+          onNewConversation={clearConversation}
+          onOpenConversation={loadConversation}
+          onDeleteConversation={deleteConversation}
         />
 
         <main className="app-main" id="main-content" tabIndex={-1}>
           {showComposer ? (
             <section
               className="composer"
+              data-prompt-surface
               data-scene={scene}
               data-pending={pending || undefined}
               aria-labelledby="ask-title"
               aria-busy={pending}
             >
               <div className="composer-topline">
-                <p id="ask-title">
+                <p className="prompt-surface-title" id="ask-title">
                   {page === "conversations"
                     ? "Ask the evidence agent"
                     : page === "audit"
@@ -1326,7 +1357,7 @@ export function App() {
                   </div>
                 ) : (
                   <>
-                    <label className="sr-only" htmlFor="question">FoodGraph question</label>
+                    <label className="sr-only" htmlFor="question">Meal Mapper question</label>
                     <textarea
                       id="question"
                       value={question}
@@ -1352,7 +1383,7 @@ export function App() {
                     />
                   </>
                 )}
-                <button className="primary-action" type="button" disabled={pending || !canRun} onClick={() => void runCurrentScene()}>
+                <button className="primary-action prompt-action" type="button" disabled={pending || !canRun} onClick={() => void runCurrentScene()}>
                   {pending ? <LoaderCircle className="spin" aria-hidden /> : scene === "query" ? <Braces aria-hidden /> : <Search aria-hidden />}
                   <span>{pending ? "Checking evidence" : sceneVerb(scene)}</span>
                   {!pending ? <ArrowRight aria-hidden /> : null}
@@ -1361,7 +1392,9 @@ export function App() {
               <div className="composer-foot">
                 <div className="composer-foot-left">
                   <div className="composer-contracts">
-                    <span className="scenario-contract">{sceneContract(scene, agentMode)}</span>
+                    {scene === "agent" ? (
+                      <span className="scenario-contract">{sceneContract(scene, agentMode)}</span>
+                    ) : null}
                     {scene === "agent" ? (
                       <div className="agent-mode-switch" aria-label="Agent execution mode">
                         <button
@@ -1424,6 +1457,8 @@ export function App() {
 
           {page === "recipes" ? (
             <RecipeStudioPage
+              section={recipeSection}
+              onSectionChange={setRecipeSection}
               voiceIntent={voiceRecipeIntent}
               initialExternalRecipe={recipeStudioSelection}
               historyItem={recipeHistoryItem}
@@ -1454,7 +1489,7 @@ export function App() {
                   turns={conversation?.turns || []}
                   pending={pending}
                   liveConfigured={Boolean(meta?.live_model_configured)}
-                  voiceConfigured={Boolean(meta?.voice?.agent_configured)}
+                  voiceConfigured={Boolean(meta?.voice?.realtime_stt_configured)}
                   ttsConfigured={Boolean(meta?.voice?.tts_configured)}
                   mode={agentMode}
                   canContinue={conversation?.can_continue ?? true}
@@ -1467,12 +1502,9 @@ export function App() {
                   historyFocusTurn={conversationHistoryFocus}
                   recipeSuggestions={recipeSuggestions}
                   onSelectRecipe={openRecipeSuggestion}
-                  onReset={clearConversation}
                   onQuestionChange={updateQuestion}
                   onTextSubmit={runConversationText}
                   onShowEvidence={openConversationEvidence}
-                  onLoadConversation={loadConversation}
-                  onDeleteConversation={deleteConversation}
                 />
                 {conversationEvidenceOpen && agent && conversationEvidenceReady ? (
                   <>
@@ -1575,7 +1607,7 @@ export function App() {
             <div className="global-call-dock">
               <VoiceSessionBar
                 voice={voice}
-                configured={Boolean(meta?.voice?.agent_configured)}
+                configured={Boolean(meta?.voice?.realtime_stt_configured)}
                 disabled={false}
                 onTypeInstead={() => navigateToPage("conversations")}
               />
@@ -1584,7 +1616,7 @@ export function App() {
 
           <footer className="boundary-note">
             <Database aria-hidden />
-            <p>FoodGraph explores a captured Open Food Facts snapshot. It does not certify composition, allergen safety or medical suitability.</p>
+            <p>Meal Mapper explores a captured Open Food Facts snapshot. It does not certify composition, allergen safety or medical suitability.</p>
             <span>query {meta?.query_model || "loading"} · agent {meta?.agent_model || "replay"} · embed {meta?.embedding_model || "loading"}</span>
           </footer>
         </main>

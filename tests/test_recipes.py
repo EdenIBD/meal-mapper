@@ -204,9 +204,9 @@ class RecipeTests(unittest.TestCase):
         self.assertFalse(any("couscous" in name for name in product_names))
         self.assertIn("oat", result["recipe"]["name"].lower())
 
-    def test_generic_foodgraph_snapshot_brief_uses_the_selected_style(self) -> None:
+    def test_generic_meal_mapper_snapshot_brief_uses_the_selected_style(self) -> None:
         result = self.service().generate(
-            prompt="Create a practical lunch using products from my FoodGraph snapshot.",
+            prompt="Create a practical lunch using products from my Meal Mapper snapshot.",
             diet="balanced",
             servings=1,
         )

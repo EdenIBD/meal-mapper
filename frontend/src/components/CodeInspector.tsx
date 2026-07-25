@@ -59,15 +59,6 @@ LIMIT $limit` : "";
     query?.fallback_used && generated && executed
       ? `${generated}\n\n// REVIEWED FALLBACK EXECUTED\n${executed}`
       : generated || executed || evidenceTraversal;
-  const status = query
-    ? query.error
-      ? generatorUnavailable ? "Generator unavailable · nothing executed" : "Rejected"
-      : query.fallback_used
-        ? generatorUnavailable ? "Generator unavailable · fallback executed" : "Candidate rejected · fallback executed"
-        : query.generation_mode?.startsWith("schema-guided")
-          ? "Schema plan · validated · executed"
-          : "Validated · executed"
-    : candidate ? "Reviewed traversal · read-only" : "No generated query yet";
   const lineNumbers = (code || "// Choose Query, enter a question, then generate safely.")
     .split("\n")
     .map((_line, lineNumber) => lineNumber + 1);
@@ -81,7 +72,7 @@ LIMIT $limit` : "";
     const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `foodgraph-${scene || "query"}.cypher`;
+    anchor.download = `meal-mapper-${scene || "query"}.cypher`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -97,17 +88,17 @@ LIMIT $limit` : "";
             {withheld ? <ShieldAlert aria-hidden /> : <Check aria-hidden />}
             {withheld ? "Traversal withheld" : "Reviewed traversal · read-only"}
           </span>
-          <button className="copy-button" type="button" onClick={() => void navigator.clipboard.writeText(traversal.cypher)}><Clipboard aria-hidden />Copy</button>
+          <button className="copy-button" type="button" onClick={() => void navigator.clipboard.writeText(traversal.cypher)} aria-label="Copy traversal"><Clipboard aria-hidden /></button>
           <button className="download-button" type="button" onClick={() => {
             const url = URL.createObjectURL(new Blob([traversal.cypher], { type: "text/plain" }));
             const anchor = document.createElement("a");
             anchor.href = url;
-            anchor.download = "foodgraph-audit-traversal.cypher";
+            anchor.download = "meal-mapper-audit-traversal.cypher";
             anchor.click();
             URL.revokeObjectURL(url);
           }} aria-label="Download audit traversal"><Download aria-hidden />Download</button>
         </div>
-        <div className="code-body">
+        <div className="code-body code-body--with-meta">
           <div className="line-numbers" aria-hidden>{traversal.cypher.split("\n").map((_line, lineNumber) => <span key={lineNumber}>{lineNumber + 1}</span>)}</div>
           <pre aria-label="Reviewed audit traversal"><CypherCode value={traversal.cypher} /></pre>
           <dl className="code-meta">
@@ -139,12 +130,8 @@ LIMIT $limit` : "";
         >
           Audit trail
         </button>
-        <span className={`query-status ${query?.error ? "is-error" : ""}`}>
-          {query?.error ? <ShieldAlert aria-hidden /> : <Check aria-hidden />}
-          {status}
-        </span>
-        <button className="copy-button" type="button" onClick={copyCode} disabled={!code}>
-          <Clipboard aria-hidden />Copy
+        <button className="copy-button" type="button" onClick={copyCode} disabled={!code} aria-label="Copy Cypher">
+          <Clipboard aria-hidden />
         </button>
         <button className="download-button" type="button" onClick={downloadCode} disabled={!code} aria-label="Download Cypher">
           <Download aria-hidden />
@@ -159,12 +146,6 @@ LIMIT $limit` : "";
           <pre aria-label="Generated Cypher query">
             <CypherCode value={code || "// Choose Query, enter a question, then generate safely."} />
           </pre>
-          <dl className="code-meta">
-            <div><dt>Candidate</dt><dd>{generated ? (query?.fallback_used ? "Rejected" : query?.validation.valid ? "Accepted" : "Rejected") : candidate ? "Reviewed" : query ? "Unavailable" : "Not run"}</dd></div>
-            <div><dt>Execution</dt><dd>{query?.explain?.ok ? "EXPLAIN passed" : query?.fallback_used ? "Reviewed query" : candidate ? "Graph loaded" : "Not run"}</dd></div>
-            <div><dt>Rows</dt><dd>{query?.rows.length ?? candidate?.evidence.length ?? 0}</dd></div>
-            <div><dt>Safety</dt><dd>Generated writes blocked</dd></div>
-          </dl>
         </div>
       ) : (
         <div className="audit-trail" role="tabpanel">
@@ -192,11 +173,6 @@ LIMIT $limit` : "";
           {!query && !agent ? <p className="audit-empty">{scene === "audit" && candidate ? "Direct audit completed; no generated Cypher was required." : "Run Query or Agent to inspect every gate."}</p> : null}
         </div>
       )}
-      <footer className="code-footer">
-        <span><Check aria-hidden />{query?.error ? "Query withheld" : "Execution guard passed"}</span>
-        <span>{query?.explain?.ok ? "EXPLAIN passed · query executed" : candidate ? "Evidence traversal loaded" : "Awaiting execution"}</span>
-        <span>{query?.explain?.operator_type || "Neo4j"}</span>
-      </footer>
     </section>
   );
 }

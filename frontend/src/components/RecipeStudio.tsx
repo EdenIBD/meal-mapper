@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Bookmark,
-  BookOpen,
   Calculator,
   Check,
   ChefHat,
@@ -70,7 +69,11 @@ function isRecipeComposeSnapshot(value: unknown): value is RecipeComposeResponse
     isRecord(value.nutrition);
 }
 
-type RecipeSection = "create" | "saved" | "library";
+function isExternalSavedReference(recipe: UserRecipe) {
+  return (recipe.latest?.body as { kind?: unknown } | undefined)?.kind === "external-reference";
+}
+
+export type RecipeSection = "create" | "saved" | "library";
 
 const NUTRITION_LABELS: Array<{
   key: keyof RecipeNutritionValues;
@@ -143,7 +146,13 @@ function ProductImage({ source }: { source?: string | null }) {
   );
 }
 
-function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
+function SavedRecipeDetail({
+  item,
+  externalRecipes = [],
+}: {
+  item?: UserRecipe;
+  externalRecipes?: ExternalRecipeItem[];
+}) {
   if (!item?.latest) {
     return (
       <div className="recipe-section-empty">
@@ -170,12 +179,37 @@ function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
   };
   const source = item.latest.source as {
     kind?: string;
+    external_recipe_id?: string;
     url?: string;
     revision_url?: string;
     license?: string;
+    reviewed_ingredient_count?: number;
+    candidate_product_count?: number;
+    matched_ingredients?: string[];
+    unavailable_ingredients?: string[];
+    usda_ingredient_count?: number;
   };
   if (body.kind === "external-reference" && body.external_recipe) {
     const reference = body.external_recipe;
+    const liveReference = externalRecipes.find(
+      (recipe) => recipe.id === source.external_recipe_id,
+    );
+    const candidateProductCount =
+      source.candidate_product_count ?? liveReference?.candidate_product_count;
+    const reviewedIngredientCount =
+      source.reviewed_ingredient_count ?? liveReference?.reviewed_ingredient_count;
+    const matchedIngredients = source.matched_ingredients ?? liveReference?.matched_concepts.map(
+      (match) => match.ingredient,
+    ) ?? [];
+    const unavailableIngredients = source.unavailable_ingredients ?? liveReference?.unresolved_ingredients ?? [];
+    const usdaIngredientCount = source.usda_ingredient_count ?? liveReference?.usda_ingredient_count ?? 0;
+    const availabilityNote = unavailableIngredients.length
+      ? `Unavailable in your current snapshot: ${unavailableIngredients.join(", ")}. Any product candidates only match other ingredients such as ${matchedIngredients.join(", ") || "pantry items"}.`
+      : usdaIngredientCount
+        ? `${usdaIngredientCount} ingredient${usdaIngredientCount === 1 ? " is" : "s are"} covered by the USDA generic pantry. Nutrition remains per 100g unless the source supplies auditable quantities.`
+      : candidateProductCount === 0
+        ? "None of this reference's ingredients is backed by a product in your current Meal Mapper snapshot. It is saved for inspiration only."
+        : "This Wikibooks recipe was not generated from your Meal Mapper product snapshot. Treat it as a source reference, not an available meal.";
     return (
       <article className="saved-recipe-detail saved-external-detail">
         {reference.image?.path ? (
@@ -209,7 +243,10 @@ function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
           </section>
         </div>
         <footer>
-          <p>This is an attributed external reference, not a FoodGraph-certified composition.</p>
+          <p><strong>Source reference — </strong>{availabilityNote}</p>
+          {typeof reviewedIngredientCount === "number" ? (
+            <small>{reviewedIngredientCount} reviewed ingredient link{reviewedIngredientCount === 1 ? "" : "s"}</small>
+          ) : null}
           {source.revision_url || source.url ? (
             <a href={source.revision_url || source.url} target="_blank" rel="noreferrer">
               Open original source <ExternalLink aria-hidden />
@@ -259,19 +296,23 @@ function SavedRecipeDetail({ item }: { item?: UserRecipe }) {
 }
 
 export function RecipeStudioPage({
+  section,
+  onSectionChange,
   voiceIntent = "",
   initialExternalRecipe,
   historyItem,
   onHistoryItemConsumed,
   onVoiceIntentConsumed,
 }: {
+  section: RecipeSection;
+  onSectionChange: (section: RecipeSection) => void;
   voiceIntent?: string;
   initialExternalRecipe?: ExternalRecipeItem;
   historyItem?: ActivityItem;
   onHistoryItemConsumed?: () => void;
   onVoiceIntentConsumed?: () => void;
 }) {
-  const [section, setSection] = useState<RecipeSection>("create");
+  const setSection = onSectionChange;
   const [catalog, setCatalog] = useState<RecipeCatalogResponse>();
   const [externalCatalog, setExternalCatalog] =
     useState<ExternalRecipeCatalogResponse>();
@@ -283,7 +324,7 @@ export function RecipeStudioPage({
   const [externalSaveMessage, setExternalSaveMessage] = useState<string>();
   const [recipeSearch, setRecipeSearch] = useState("");
   const [recipePrompt, setRecipePrompt] = useState(
-    "Create a practical lunch using products from my FoodGraph snapshot.",
+    "Create a practical lunch using products from my Meal Mapper snapshot.",
   );
   const [diet, setDiet] = useState<RecipeDiet>("balanced");
   const [savedRecipes, setSavedRecipes] = useState<UserRecipe[]>([]);
@@ -694,6 +735,11 @@ export function RecipeStudioPage({
           revision_id: recipe.revision_id,
           license: recipe.source.license,
           image_attribution: recipe.image,
+          reviewed_ingredient_count: recipe.reviewed_ingredient_count,
+          candidate_product_count: recipe.candidate_product_count,
+          matched_ingredients: recipe.matched_concepts.map((match) => match.ingredient),
+          unavailable_ingredients: recipe.unresolved_ingredients,
+          usda_ingredient_count: recipe.usda_ingredient_count,
         },
       });
       setSavedRecipes((current) => [saved, ...current]);
@@ -722,40 +768,20 @@ export function RecipeStudioPage({
   const selectedSavedRecipe =
     historySavedRecipe ||
     savedRecipes.find((recipe) => recipe.id === selectedSavedId);
+  const mealMapperRecipes = savedRecipes.filter((recipe) => !isExternalSavedReference(recipe));
+  const savedSourceReferences = savedRecipes.filter(isExternalSavedReference);
 
   return (
     <div className="recipe-workspace">
-      <aside className="recipe-subnav" aria-label="Recipe Studio sections">
-        <header>
-          <ChefHat aria-hidden />
-          <div><strong>Recipe Studio</strong><span>Your cooking workspace</span></div>
-        </header>
-        <nav>
-          <button type="button" data-active={section === "create" || undefined} aria-current={section === "create" ? "page" : undefined} onClick={() => setSection("create")}>
-            <Sparkles aria-hidden /><span><strong>Create recipe</strong><small>Generate from your products</small></span>
-          </button>
-          <button type="button" data-active={section === "saved" || undefined} aria-current={section === "saved" ? "page" : undefined} onClick={() => { setHistorySavedRecipe(undefined); setSection("saved"); }}>
-            <FolderHeart aria-hidden /><span><strong>My recipes</strong><small>{savedRecipes.length} saved</small></span>
-          </button>
-          <button type="button" data-active={section === "library" || undefined} aria-current={section === "library" ? "page" : undefined} onClick={() => setSection("library")}>
-            <BookOpen aria-hidden /><span><strong>Source library</strong><small>{externalCatalog?.corpus_total || 0} references</small></span>
-          </button>
-        </nav>
-        <footer>
-          <Database aria-hidden />
-          <span>{catalog?.recipes.length || 0} reviewed recipe structures<br />Active FoodGraph snapshot</span>
-        </footer>
-      </aside>
-
       <div className="recipe-studio" aria-busy={pending}>
       {section === "create" ? (
         <>
-        <form className="recipe-brief recipe-generator" onSubmit={submit}>
+        <form className="recipe-brief recipe-generator" data-prompt-surface onSubmit={submit}>
           <div className="recipe-brief-heading">
             <span><Sparkles aria-hidden /></span>
             <div>
-              <p>Local recipe agent</p>
-              <h3>Create from products already in FoodGraph</h3>
+              <p className="prompt-surface-title">Create a recipe</p>
+              <h3>Create from products already in Meal Mapper</h3>
             </div>
           </div>
           <label className="recipe-control recipe-prompt-control">
@@ -809,7 +835,7 @@ export function RecipeStudioPage({
           </div>
         </fieldset>
         <button
-          className="recipe-build-action"
+          className="recipe-build-action prompt-action"
           type="submit"
           disabled={pending || recipePrompt.trim().length < 3}
         >
@@ -858,7 +884,7 @@ export function RecipeStudioPage({
             <p>Ready to compose</p>
             <h3>Your recipe will appear here</h3>
             <p>
-              Describe the meal above. FoodGraph will match reviewed products,
+              Describe the meal above. Meal Mapper will match reviewed products,
               calculate nutrition and build an ordered preparation path.
             </p>
           </div>
@@ -1116,7 +1142,7 @@ export function RecipeStudioPage({
       ) : section === "saved" ? (
         <section className="recipe-section-view saved-recipes-view" aria-labelledby="saved-recipes-title">
           <header className="recipe-section-header">
-            <div><span>Private cookbook</span><h1 id="saved-recipes-title">My recipes</h1><p>Open every draft you saved from Recipe Studio.</p></div>
+            <div><span>Private cookbook</span><h1 id="saved-recipes-title">My recipes</h1><p>Meal Mapper meals are built from your products. Saved source references remain separate and may use unavailable ingredients.</p></div>
             <button type="button" onClick={() => setSection("create")}><Sparkles aria-hidden /> Create another</button>
           </header>
           {savedRecipesError ? <p className="recipe-picker-error" role="alert">{savedRecipesError}</p> : null}
@@ -1124,10 +1150,22 @@ export function RecipeStudioPage({
             <div className="saved-recipes-layout">
               <nav aria-label="Saved recipes">
                 <ul>
-                  {savedRecipes.map((recipe) => (
+                  {mealMapperRecipes.length ? <li className="saved-recipe-group">Meal Mapper meals</li> : null}
+                  {mealMapperRecipes.map((recipe) => (
                     <li key={recipe.id}>
                       <button type="button" aria-current={recipe.id === selectedSavedId ? "page" : undefined} data-active={recipe.id === selectedSavedId || undefined} onClick={() => { setHistorySavedRecipe(undefined); setSelectedSavedId(recipe.id); }}>
-                        <span><strong>{recipe.latest?.title || "Untitled recipe"}</strong><small>{recipe.latest?.summary || "Private FoodGraph draft"}</small></span>
+                        <span><strong>{recipe.latest?.title || "Untitled recipe"}</strong><small>{recipe.latest?.summary || "Private Meal Mapper draft"}</small></span>
+                        <time dateTime={recipe.updated_at || recipe.latest?.updated_at}>
+                          {savedRecipeDate(recipe.updated_at || recipe.latest?.updated_at)}
+                        </time>
+                      </button>
+                    </li>
+                  ))}
+                  {savedSourceReferences.length ? <li className="saved-recipe-group">Saved source references</li> : null}
+                  {savedSourceReferences.map((recipe) => (
+                    <li key={recipe.id}>
+                      <button type="button" aria-current={recipe.id === selectedSavedId ? "page" : undefined} data-active={recipe.id === selectedSavedId || undefined} onClick={() => { setHistorySavedRecipe(undefined); setSelectedSavedId(recipe.id); }}>
+                        <span><strong>{recipe.latest?.title || "Untitled source reference"}</strong><small>External source · not a Meal Mapper meal</small></span>
                         <time dateTime={recipe.updated_at || recipe.latest?.updated_at}>
                           {savedRecipeDate(recipe.updated_at || recipe.latest?.updated_at)}
                         </time>
@@ -1136,7 +1174,7 @@ export function RecipeStudioPage({
                   ))}
                 </ul>
               </nav>
-              <SavedRecipeDetail item={selectedSavedRecipe} />
+              <SavedRecipeDetail item={selectedSavedRecipe} externalRecipes={externalCatalog?.recipes} />
             </div>
           ) : !savedRecipesError ? (
             <div className="recipe-section-empty">
@@ -1150,7 +1188,7 @@ export function RecipeStudioPage({
       ) : (
         <section className="recipe-section-view recipe-library-view" aria-labelledby="recipe-library-title">
           <header className="recipe-section-header">
-            <div><span>Reference collection</span><h1 id="recipe-library-title">Source library</h1><p>Browse attributed Wikibooks recipes for inspiration. These references open at their original source; generate a FoodGraph recipe from Create.</p></div>
+            <div><span>Reference collection</span><h1 id="recipe-library-title">Source library</h1><p>Browse attributed Wikibooks recipes for inspiration. These references open at their original source; generate a Meal Mapper recipe from Create.</p></div>
           </header>
           <label className="recipe-library-search">
             <Search aria-hidden />
@@ -1210,7 +1248,8 @@ export function RecipeStudioPage({
                       </span>
                     </button>
                     <footer>
-                      <span>{recipe.reviewed_ingredient_count} reviewed FoodGraph links</span>
+                      <span>{recipe.reviewed_ingredient_count} reviewed Meal Mapper links</span>
+                      {recipe.usda_ingredient_count ? <span>{recipe.usda_ingredient_count} USDA pantry links</span> : null}
                       <a href={recipe.revision_url} target="_blank" rel="noreferrer">
                         Original <ExternalLink aria-hidden />
                         <span className="sr-only"> (opens in a new tab)</span>
@@ -1302,13 +1341,25 @@ export function RecipeStudioPage({
               <section className="external-recipe-evidence">
                 <div>
                   <ShieldAlert aria-hidden />
-                  <p><strong>Source boundary</strong>This reference is useful for inspiration. It is not a FoodGraph-certified composition or a dietary, allergy or medical suitability claim.</p>
+                  <p><strong>Source boundary</strong>This reference is useful for inspiration. It is not a Meal Mapper-certified composition or a dietary, allergy or medical suitability claim.</p>
                 </div>
                 <dl>
                   <div><dt>Reviewed links</dt><dd>{selectedExternalRecipe.reviewed_ingredient_count}</dd></div>
                   <div><dt>Product candidates</dt><dd>{selectedExternalRecipe.candidate_product_count}</dd></div>
+                  <div><dt>USDA pantry links</dt><dd>{selectedExternalRecipe.usda_ingredient_count}</dd></div>
+                  <div><dt>Still unresolved</dt><dd>{selectedExternalRecipe.unresolved_ingredients.length}</dd></div>
                   <div><dt>Revision</dt><dd>{selectedExternalRecipe.revision_id}</dd></div>
                 </dl>
+                {selectedExternalRecipe.usda_ingredients.length ? (
+                  <ul className="external-usda-pantry">
+                    {selectedExternalRecipe.usda_ingredients.map((ingredient) => (
+                      <li key={ingredient.id}>
+                        <a href={ingredient.source_url} target="_blank" rel="noreferrer">{ingredient.ingredient}</a>
+                        <span>{ingredient.nutriments.energy_kcal_100g ?? "—"} kcal · {ingredient.nutriments.proteins_g ?? "—"}g protein · {ingredient.nutriments.carbohydrates_g ?? "—"}g carbs · {ingredient.nutriments.fat_g ?? "—"}g fat / 100g</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </section>
             </div>
             <footer>

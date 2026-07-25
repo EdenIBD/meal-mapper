@@ -169,7 +169,7 @@ export function ProofSpine({
       <section className="schema-plan" aria-label="Validated schema plan">
         <p>Schema plan · validated · read-only</p>
         <dl>
-          <div><Braces aria-hidden /><dt>Schema</dt><dd>FoodGraph fixture</dd></div>
+          <div><Braces aria-hidden /><dt>Schema</dt><dd>Meal Mapper fixture</dd></div>
           <div><FileCheck2 aria-hidden /><dt>Security</dt><dd>Read-only</dd></div>
           <div><Database aria-hidden /><dt>Database</dt><dd>{meta ? `Neo4j ${meta.neo4j_version}` : "Connecting"}</dd></div>
         </dl>

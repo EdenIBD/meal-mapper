@@ -13,10 +13,8 @@ import {
   GitBranch,
   Layers3,
   Network,
-  Plus,
   ShieldCheck,
   Sparkles,
-  Trash2,
   TriangleAlert,
   Terminal,
   UsersRound,
@@ -24,7 +22,6 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
-import { api } from "../api";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { VoiceSessionBar } from "./VoiceConversation";
 import type {
@@ -41,14 +38,13 @@ import type {
   EvaluationResponse,
   MetaResponse,
   PageId,
-  SavedConversation,
   Scene,
 } from "../types";
 
 const pageCopy: Record<PageId, { eyebrow: string; title: string; description: string }> = {
   ask: {
     eyebrow: "Workspace",
-    title: "Ask FoodGraph",
+    title: "Ask Meal Mapper",
     description: "Grounded product discovery with graph evidence attached to every answer.",
   },
   recipes: {
@@ -97,11 +93,6 @@ const pageCopy: Record<PageId, { eyebrow: string; title: string; description: st
     description: "Inspect both subgraph schemas, hybrid retrieval, bridge relationships and safety policy.",
   },
 };
-
-const conversationDateFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-});
 
 export function PageHeading({ page, meta }: { page: PageId; meta?: MetaResponse }) {
   const copy = pageCopy[page];
@@ -194,12 +185,9 @@ export function ConversationWorkspace({
   historyFocusTurn,
   recipeSuggestions,
   onSelectRecipe,
-  onReset,
   onQuestionChange,
   onTextSubmit,
   onShowEvidence,
-  onLoadConversation,
-  onDeleteConversation,
 }: {
   question: string;
   turns: ConversationTurn[];
@@ -218,17 +206,12 @@ export function ConversationWorkspace({
   historyFocusTurn?: number;
   recipeSuggestions?: RecipeSuggestionResult;
   onSelectRecipe: (suggestion: RecipeSuggestion) => void;
-  onReset: () => void;
   onQuestionChange: (value: string) => void;
   onTextSubmit: (value: string) => Promise<ConversationResponse | undefined>;
   onShowEvidence: () => void;
-  onLoadConversation: (id: string) => Promise<unknown>;
-  onDeleteConversation: (id: string) => Promise<void>;
 }) {
   const threadRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
-  const [history, setHistory] = useState<SavedConversation[]>([]);
-  const [openingId, setOpeningId] = useState<string>();
   useEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
@@ -241,11 +224,6 @@ export function ConversationWorkspace({
     }
     else thread.scrollTop = thread.scrollHeight;
   }, [historyFocusTurn, turns.length, voiceMessages.length, recipeSuggestions, pending]);
-  useEffect(() => {
-    void api.conversations()
-      .then((value) => setHistory(value.conversations))
-      .catch(() => setHistory([]));
-  }, [turns.length, sessionId]);
 
   async function submitText() {
     const value = question.trim();
@@ -269,62 +247,6 @@ export function ConversationWorkspace({
 
   return (
     <div className="conversation-hub">
-      <aside className="conversation-history-panel" aria-label="Saved conversations">
-        <header>
-          <div>
-            <span>Your chats</span>
-            <strong>{history.length} saved</strong>
-          </div>
-          <button type="button" onClick={onReset} aria-label="Start a new conversation">
-            <Plus aria-hidden />
-          </button>
-        </header>
-        <nav aria-label="Conversation history">
-          {history.length ? (
-            <ul>
-              {history.map((item) => (
-                <li key={item.id} data-active={item.id === sessionId || undefined}>
-                  <button
-                    type="button"
-                    className="conversation-history-open"
-                    aria-current={item.id === sessionId ? "page" : undefined}
-                    disabled={pending || openingId === item.id}
-                    onClick={async () => {
-                      setOpeningId(item.id);
-                      try {
-                        await onLoadConversation(item.id);
-                      } finally {
-                        setOpeningId(undefined);
-                      }
-                    }}
-                  >
-                    <span>{item.title}</span>
-                    <time dateTime={item.updated_at}>
-                      {openingId === item.id
-                        ? "Opening…"
-                        : conversationDateFormatter.format(new Date(item.updated_at))}
-                    </time>
-                  </button>
-                  <button
-                    type="button"
-                    className="conversation-history-delete"
-                    aria-label={`Delete conversation: ${item.title}`}
-                    disabled={pending}
-                    onClick={async () => {
-                      await onDeleteConversation(item.id);
-                      setHistory((current) => current.filter((entry) => entry.id !== item.id));
-                    }}
-                  >
-                    <Trash2 aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Your conversations will appear here after the first answer.</p>
-          )}
-        </nav>
-      </aside>
       <section className="conversation-workspace" aria-labelledby="conversation-thread-title">
       <header className="conversation-header">
         <div className="conversation-title">
@@ -343,7 +265,7 @@ export function ConversationWorkspace({
         {turns.length === 0 && voiceMessages.length === 0 && !pending ? (
           <div className="conversation-empty">
             <div className="conversation-empty-mark"><Sparkles aria-hidden /></div>
-            <h3>{mode === "replay" ? "Run the reviewed evidence demo." : "Talk to your FoodGraph."}</h3>
+            <h3>{mode === "replay" ? "Run the reviewed evidence demo." : "Talk to Meal Mapper."}</h3>
             <p>
               {mode === "replay"
                 ? "The local conversational model is not running. This reviewed question still works offline and keeps its evidence attached."
@@ -390,13 +312,23 @@ export function ConversationWorkspace({
             >
               <span><Bot aria-hidden /></span>
               <div>
-                <strong>FoodGraph agent</strong>
+                <strong>Meal Mapper agent</strong>
                 <SafeMarkdown value={turn.response.content} />
                 <footer className="conversation-answer-actions">
-                  <span><ShieldCheck aria-hidden /> Verified</span>
                   <span>
-                    {turn.response.certificate.sources.length}{" "}
-                    {turn.response.certificate.sources.length === 1 ? "source" : "sources"}
+                    <ShieldCheck aria-hidden />
+                    {turn.response.certificate.answer_mode === "clarification"
+                      ? "Clarification needed"
+                      : "Verified"}
+                  </span>
+                  <span>
+                    {turn.response.certificate.answer_mode === "clarification"
+                      ? "No factual claim yet"
+                      : `${turn.response.certificate.sources.length} ${
+                          turn.response.certificate.sources.length === 1
+                            ? "source"
+                            : "sources"
+                        }`}
                   </span>
                   {ttsConfigured ? (
                     <button
@@ -428,7 +360,7 @@ export function ConversationWorkspace({
             {message.role === "agent" ? <span><Bot aria-hidden /></span> : null}
             <div>
               <strong>
-                {message.role === "user" ? "You" : "FoodGraph agent"}
+                {message.role === "user" ? "You" : "Meal Mapper agent"}
                 {message.channel === "voice" ? " · voice" : ""}
               </strong>
               {message.role === "agent"
@@ -502,7 +434,7 @@ export function ConversationWorkspace({
                         </div>
                       ) : null}
                       <div>
-                        <dt><Database aria-hidden /><span className="sr-only">FoodGraph matches</span></dt>
+                        <dt><Database aria-hidden /><span className="sr-only">Meal Mapper matches</span></dt>
                         <dd>{recipe.productMatches} product matches</dd>
                       </div>
                     </dl>
@@ -522,7 +454,7 @@ export function ConversationWorkspace({
               ))}
             </div>
             <footer>
-              Source recipes are inspiration references. FoodGraph applies the
+              Source recipes are inspiration references. Meal Mapper applies the
               requested nutrition style when you continue in Recipe Studio.
             </footer>
           </section>
@@ -536,7 +468,7 @@ export function ConversationWorkspace({
               <span><Bot aria-hidden /></span>
               <div className="conversation-thinking">
                 <div className="conversation-thinking-heading">
-                  <strong>FoodGraph is working on it</strong>
+                  <strong>Meal Mapper is working on it</strong>
                   <span aria-hidden><i /><i /><i /></span>
                 </div>
                 <p>I’m following the evidence before I answer.</p>
@@ -546,7 +478,7 @@ export function ConversationWorkspace({
                   <li><ShieldCheck /> Verifying the source trail</li>
                 </ol>
                 <span className="sr-only" role="status" aria-live="polite">
-                  FoodGraph is understanding your question, searching the graph and verifying its sources.
+                  Meal Mapper is understanding your question, searching the graph and verifying its sources.
                 </span>
               </div>
             </article>
@@ -571,9 +503,9 @@ export function ConversationWorkspace({
                 void submitText();
               }
             }}
-            placeholder={canContinue ? "Ask FoodGraph anything about the reviewed data…" : "Turn limit reached. Start a new conversation."}
+            placeholder={canContinue ? "Ask Meal Mapper anything about the reviewed data…" : "Turn limit reached. Start a new conversation."}
             disabled={pending || !canContinue}
-            aria-label="Message FoodGraph"
+            aria-label="Message Meal Mapper"
           />
           <button
             type="button"
@@ -665,7 +597,7 @@ function downloadEvaluationReport(evaluation: EvaluationResponse) {
   );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `foodgraph-quality-checks-v${evaluation.benchmark_version}.json`;
+  anchor.download = `meal-mapper-quality-checks-v${evaluation.benchmark_version}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -1032,7 +964,7 @@ export function SystemPage({ meta }: { meta?: MetaResponse }) {
     ["ExternalRecipeVersion", "USES", "IngredientConcept"],
   ];
   const bridgeSchema = [
-    ["IngredientConcept", "MATCHES_FOODGRAPH_INGREDIENT", "Ingredient"],
+    ["IngredientConcept", "MATCHES_REVIEWED_INGREDIENT", "Ingredient"],
     ["IngredientConcept", "MATCHES_OFF_TAXON (extension)", "IngredientTaxon"],
     ["Product", "CONTAINS", "Ingredient"],
   ];
@@ -1094,7 +1026,7 @@ export function SystemPage({ meta }: { meta?: MetaResponse }) {
       <section className="safety-policy surface-section">
         <div><ShieldCheck aria-hidden /><span>Execution policy</span></div>
         <h3>Generated graph queries are guarded.</h3>
-        <p>FoodGraph validates the schema surface, rejects mutation keywords and requires Neo4j EXPLAIN before execution. Credentials never enter the browser response.</p>
+        <p>Meal Mapper validates the schema surface, rejects mutation keywords and requires Neo4j EXPLAIN before execution. Credentials never enter the browser response.</p>
       </section>
     </div>
   );

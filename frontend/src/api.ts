@@ -40,7 +40,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         : Array.isArray(detail)
           ? detail.map((item) => item.msg).filter(Boolean).join("; ")
           : undefined;
-    throw new Error(message || `FoodGraph returned HTTP ${response.status}.`);
+    throw new Error(message || `Meal Mapper returned HTTP ${response.status}.`);
   }
   return (await response.json()) as T;
 }
@@ -271,6 +271,7 @@ export const api = {
   }>("/api/voice/conversation-url"),
   voicePlaybackUrl: (sessionId: string, turnIndex: number) =>
     `/api/voice/speak/${encodeURIComponent(sessionId)}/${turnIndex}`,
+  voiceGreetingUrl: () => "/api/voice/greeting",
   transcribe: async (audio: Blob) => {
     const body = new FormData(); body.append("file", audio, "voice.webm"); body.append("language", navigator.language.startsWith("ro") ? "ron" : "eng");
     const result = await fetch("/api/voice/transcribe", { method: "POST", credentials: "same-origin", body });

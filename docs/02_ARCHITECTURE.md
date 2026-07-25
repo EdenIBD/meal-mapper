@@ -170,6 +170,7 @@ The importer records the active fixture SHA-256 in graph metadata. If the databa
 | `data/recipes/` | Original recipe templates and a manifest bound to the product fixture hash | Store generated advice, secrets or unreviewed product IDs |
 | `data/recipe_network/` | Revision-pinned Wikibooks recipes and hash manifest for offline search/import | Claim external nutrition, hide attribution or require stage-time network |
 | `data/ingredient_taxonomy/` | Pinned, recipe-scoped OFF ingredient taxonomy extension with source and fixture bindings | Pretend extension taxons were observed in products |
+| `data/usda_pantry/` | Hash-bound USDA FoodData Central generic ingredient snapshot used only to cover Wikibooks recipe vocabulary | Create branded product claims, infer allergens/Nutri-Score, or fabricate recipe quantities |
 | `src/foodgraph/ingredient_taxonomy.py` | Parse, validate, match and project explicit taxonomy extensions | Create product evidence or match ancestor-only entries |
 | `src/foodgraph/recipe_network.py` | Validate the snapshot, project stable versions/concepts, record exact/reviewed-semantic/conservative-lexical bridge methods and serve scored bounded search | Hide unreviewed bridge methods or promote external recipes to certified templates |
 | `scripts/run_web_demo.py` | Start and stop the API and Vite processes together | Print secrets or mutate the graph |

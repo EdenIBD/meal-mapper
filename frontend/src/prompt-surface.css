@@ -1,0 +1,220 @@
+/* One visible prompt language shared by Ask, Query, Explorer and Recipe Studio. */
+[data-prompt-surface] {
+  padding: 16px !important;
+  color: var(--obsidian-ink) !important;
+  background: var(--obsidian) !important;
+  border: 1px solid var(--obsidian-raised) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-dock) !important;
+}
+
+[data-prompt-surface] .prompt-surface-title {
+  margin: 0 !important;
+  color: var(--saffron) !important;
+  font: 780 0.75rem/1.25 Manrope, sans-serif !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+}
+
+[data-prompt-surface] :is(textarea, input:not([type="checkbox"]), select) {
+  min-height: 68px;
+  padding: 12px 16px;
+  color: var(--obsidian-ink);
+  font: 500 0.875rem/1.45 Manrope, sans-serif;
+  background: var(--obsidian-raised);
+  border: 1px solid var(--obsidian-rule);
+  border-radius: var(--radius-control);
+}
+
+[data-prompt-surface] .prompt-action {
+  width: 100%;
+  min-height: 68px !important;
+  padding: 0 18px !important;
+  display: grid !important;
+  grid-template-columns: 18px minmax(0, 1fr) 18px !important;
+  align-items: center !important;
+  gap: 10px !important;
+  color: #1b1608 !important;
+  background: var(--saffron) !important;
+  border: 1px solid var(--saffron) !important;
+  border-radius: var(--radius-control) !important;
+  font: 800 0.8125rem/1 Manrope, sans-serif !important;
+  text-align: center !important;
+}
+
+[data-prompt-surface] .prompt-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+.explorer-toolbar[data-prompt-surface] {
+  min-height: 0;
+  grid-template-rows: 20px 88px 24px;
+  gap: 8px;
+}
+
+.app-main .composer[data-prompt-surface] {
+  height: auto;
+  min-height: 0;
+  padding: 16px;
+  grid-template-rows: 20px 88px 24px;
+  gap: 8px;
+}
+
+.app-main .composer[data-prompt-surface] .question-row textarea,
+.app-main .composer[data-prompt-surface] .primary-action {
+  min-height: 88px;
+  height: 88px;
+  margin: 0;
+}
+
+.app-main .composer[data-prompt-surface] .composer-foot {
+  min-height: 24px;
+  padding: 0;
+  align-items: center;
+}
+
+.app-main .composer[data-prompt-surface] .composer-foot-left:empty {
+  display: none;
+}
+
+/* The audit target is two peer inputs, not a second container inside the composer. */
+.app-main .composer[data-prompt-surface] .audit-targets {
+  min-height: 88px;
+  height: 88px;
+  padding: 0;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.app-main .composer[data-prompt-surface] .audit-targets input {
+  min-height: 88px;
+  height: 88px;
+  padding-inline: 16px;
+  border-radius: var(--radius-control);
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-search,
+.composer[data-prompt-surface] .question-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 214px;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-search input {
+  width: 100%;
+  min-height: 88px;
+  height: 88px;
+  padding-inline: 16px;
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-search .prompt-action {
+  min-height: 88px !important;
+  height: 88px;
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-search .prompt-action svg {
+  color: #1b1608;
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-prompt-shortcuts {
+  min-height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.explorer-toolbar[data-prompt-surface] .explorer-query-length {
+  color: var(--obsidian-muted);
+  font: 0.625rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.explorer-toolbar[data-prompt-surface] kbd {
+  min-height: 23px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  color: var(--obsidian-muted);
+  background: #0b1113;
+  border: 1px solid var(--obsidian-rule);
+  border-radius: 5px;
+  font-size: 0.625rem;
+}
+
+.recipe-generator[data-prompt-surface] {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-brief-heading {
+  grid-column: 1 / -1 !important;
+  min-height: 24px;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-brief-heading > span,
+.recipe-generator[data-prompt-surface] .recipe-brief-heading h3 {
+  display: none;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-prompt-control {
+  grid-column: 1 / 10 !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-build-action {
+  grid-column: 10 / -1 !important;
+  grid-row: 2 !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-diet-control {
+  grid-column: 1 / 6 !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-servings-control {
+  grid-column: 6 / 8 !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-exclusions {
+  grid-column: 8 / -1 !important;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-control > span,
+.recipe-generator[data-prompt-surface] .recipe-exclusions legend {
+  color: var(--obsidian-muted);
+  font: 700 0.625rem/1.2 Manrope, sans-serif;
+}
+
+.recipe-generator[data-prompt-surface] :is(select, input:not([type="checkbox"])) {
+  min-height: 44px;
+  height: 44px;
+  padding-block: 0;
+}
+
+.recipe-generator[data-prompt-surface] .recipe-prompt-control textarea {
+  min-height: 68px;
+  height: 68px;
+  resize: none;
+}
+
+@media (max-width: 900px) {
+  .explorer-toolbar[data-prompt-surface] .explorer-search,
+  .composer[data-prompt-surface] .question-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recipe-generator[data-prompt-surface] > .recipe-brief-heading,
+  .recipe-generator[data-prompt-surface] > .recipe-prompt-control,
+  .recipe-generator[data-prompt-surface] > .recipe-diet-control,
+  .recipe-generator[data-prompt-surface] > .recipe-servings-control,
+  .recipe-generator[data-prompt-surface] > .recipe-exclusions,
+  .recipe-generator[data-prompt-surface] > .recipe-build-action {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+}

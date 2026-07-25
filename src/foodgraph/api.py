@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -91,6 +92,7 @@ from foodgraph.ingredient_taxonomy import (
     ingredient_taxonomy_graph_counts,
     load_ingredient_taxonomy_bundle,
 )
+from foodgraph.usda_pantry import load_usda_pantry_bundle, usda_pantry_graph_counts
 from foodgraph.voice import ElevenLabsVoiceProvider, VoiceAnswerFormatter, VoiceProviderError, voice_settings
 
 
@@ -129,6 +131,16 @@ def _configured_models(
         environ.get("FOODGRAPH_AGENT_MODEL") or settings.llm_model or query_model
     )
     return query_model, agent_model
+
+
+def _needs_live_clarification(question: str) -> bool:
+    """Keep a vague Romanian request conversational without inventing evidence."""
+
+    normalized = " ".join(question.casefold().split()).rstrip(".?!")
+    return (
+        len(normalized.split()) <= 4
+        and normalized.startswith(("vreau ", "doresc ", "as vrea ", "aș vrea "))
+    )
 
 
 class QuestionRequest(BaseModel):
@@ -429,6 +441,9 @@ class FoodGraphRuntime:
             **self.taxonomy_artifact,
             "snapshot_sha256": self.taxonomy_manifest["artifact"]["sha256"],
         }
+        self.usda_pantry, self.usda_pantry_manifest = load_usda_pantry_bundle(
+            root / "data/usda_pantry"
+        )
         recipe_image_manifest_path = (
             root / "data/recipe_network/recipe-images.json"
         )
@@ -443,6 +458,7 @@ class FoodGraphRuntime:
             self.products,
             recipe_image_manifest,
             catalog_taxonomy,
+            self.usda_pantry,
         )
         self.driver = open_driver(self.settings)
         self.client = None
@@ -470,6 +486,18 @@ class FoodGraphRuntime:
                 self.driver,
                 self.settings.database,
             )
+            self.usda_pantry_counts = usda_pantry_graph_counts(
+                self.driver, self.settings.database
+            )
+            expected_usda_resolved = sum(
+                row.get("status") == "resolved" for row in self.usda_pantry
+            )
+            if (
+                self.usda_pantry_counts["sources"] != 1
+                or self.usda_pantry_counts["ingredients"] != expected_usda_resolved
+                or self.usda_pantry_counts["concept_links"] != expected_usda_resolved
+            ):
+                raise ValueError("USDA pantry graph does not match the committed fixture")
             self.taxonomy_counts = ingredient_taxonomy_graph_counts(
                 self.driver,
                 self.settings.database,
@@ -587,6 +615,8 @@ class FoodGraphRuntime:
             + sum(self.recipe_counts["nodes"].values())
             + sum(self.external_recipe_counts["nodes"].values())
             + self.taxonomy_counts["taxons"]
+            + self.usda_pantry_counts["ingredients"]
+            + self.usda_pantry_counts["sources"]
             + 1
         )
         graph_relationships = (
@@ -595,6 +625,8 @@ class FoodGraphRuntime:
             + sum(self.external_recipe_counts["relationships"].values())
             + self.taxonomy_counts["taxons"]
             + self.taxonomy_counts["parent_edges"]
+            + self.usda_pantry_counts["concept_links"]
+            + self.usda_pantry_counts["ingredients"]
         )
         bridge_rows = self.recipe_network_catalog.projection["matches"]
         return {
@@ -650,6 +682,13 @@ class FoodGraphRuntime:
                     ),
                     "reviewed_links": sum(bool(row["reviewed"]) for row in bridge_rows),
                 },
+            },
+            "usda_pantry_fixture": {
+                "sha256": self.usda_pantry_manifest["fixture"]["sha256"],
+                "ingredient_count": len(self.usda_pantry),
+                "resolved_count": self.usda_pantry_counts["ingredients"],
+                "unresolved_count": len(self.usda_pantry) - self.usda_pantry_counts["ingredients"],
+                "source": dict(self.usda_pantry_manifest["source"]),
             },
             "retrieval": {
                 "mode": "hybrid lexical + semantic + graph",
@@ -1038,6 +1077,9 @@ class FoodGraphRuntime:
         """Run one contextual turn without granting the model new authority."""
 
         question = _clean_question(question)
+        catalog_response = self._offline_catalog_response(question)
+        if catalog_response is not None:
+            return catalog_response
         contextual = resolve_contextual_followup(
             question=question,
             turns=turns,
@@ -1058,6 +1100,51 @@ class FoodGraphRuntime:
                 "composer. Restore that question; arbitrary first questions require "
                 "a configured local model."
             )
+        if mode == "live" and _needs_live_clarification(question):
+            if self.client is None:
+                raise RuntimeError("live agent model is unavailable")
+            response = self.client.chat.completions.create(
+                model=self.agent_model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Reply in Romanian with one short clarification "
+                            "question. Do not make any factual, nutrition, "
+                            "allergen, safety, or product-availability claim."
+                        ),
+                    },
+                    {"role": "user", "content": question},
+                ],
+                temperature=0,
+            )
+            content = str(response.choices[0].message.content or "").strip()
+            if len(content) < 30 or "?" not in content or len(content) > 400:
+                content = (
+                    "Ce fel de produs cu lapte cauți sau ce informație vrei să "
+                    "verific în datele locale?"
+                )
+            return {
+                "scenario": "search-audit",
+                "mode": mode,
+                "question": question,
+                "content": content,
+                "trace": [],
+                "steps": 1,
+                "certificate": {
+                    "grounding_check": "clarification requested; no factual claim",
+                    "answer_mode": "clarification",
+                    "audited_claims": [],
+                    "tools_used": [],
+                    "product_ids": [],
+                    "fact_ids": [],
+                    "sources": [],
+                    "fallback_used": False,
+                    "steps": 1,
+                    "cypher": None,
+                },
+                "context_resolution": "live-clarification",
+            }
         history = compact_history_messages(turns) if mode == "live" else []
         response = self.agent(
             "search-audit",
@@ -1069,6 +1156,71 @@ class FoodGraphRuntime:
             "bounded-live-history" if history else "new-search-audit"
         )
         return response
+
+    def _offline_catalog_response(self, question: str) -> dict[str, Any] | None:
+        """Answer small catalog questions without pretending an offline replay is a live LLM."""
+
+        normalized = " ".join(question.casefold().split())
+        # Romanian diacritics are optional in the speech transcript.
+        simplified = (
+            normalized.replace("ă", "a").replace("â", "a").replace("î", "i")
+            .replace("ș", "s").replace("ş", "s").replace("ț", "t").replace("ţ", "t")
+        )
+        source = {
+            "url": str(self.manifest.get("source_url") or "https://world.openfoodfacts.org/"),
+            "captured_at": str(self.manifest.get("captured_at") or ""),
+        }
+        certificate = {
+            "grounding_check": "passed",
+            "tools_used": ["snapshot_catalog"],
+            "product_ids": [],
+            "fact_ids": [],
+            "sources": [source],
+            "fallback_used": True,
+            "steps": 1,
+        }
+        if re.search(r"\b(tipuri|categorii|ce produse|ce fel de produse|produse aveti|produse avem)\b", simplified):
+            counts: Counter[str] = Counter()
+            for product in self.products:
+                for tag in product.get("categories_tags") or ():
+                    label = str(tag).removeprefix("en:").replace("-", " ")
+                    if label:
+                        counts[label] += 1
+            categories = [f"{label} ({count})" for label, count in counts.most_common(8)]
+            return {
+                "scenario": "snapshot-product-categories",
+                "mode": "replay",
+                "question": question,
+                "content": (
+                    f"FoodGraph are {len(self.products)} produse în snapshotul verificat. "
+                    "Tipurile cele mai frecvente sunt: " + ", ".join(categories) + ". "
+                    "Pot căuta apoi un tip sau un ingredient concret."
+                ),
+                "trace": [],
+                "steps": 1,
+                "certificate": certificate,
+                "context_resolution": "snapshot-product-categories",
+            }
+        if re.search(r"\b(retet\w*|recipe\w*|gat\w*|cook\w*|meal\w*)\b", simplified):
+            recipes = self.recipe_network_catalog.search(
+                query="", diet="", limit=5, offset=0
+            )["recipes"]
+            titles = [str(recipe.get("title") or "Rețetă") for recipe in recipes][:5]
+            return {
+                "scenario": "recipe-catalog-five",
+                "mode": "replay",
+                "question": question,
+                "content": (
+                    f"Iată {len(titles)} idei din catalogul Wikibooks legat de FoodGraph: "
+                    + "; ".join(f"{index}. {title}" for index, title in enumerate(titles, start=1))
+                    + ". Le-am afișat ca opțiuni; alegerea deschide detaliile în Recipe Studio."
+                ),
+                "trace": [],
+                "steps": 1,
+                "certificate": certificate,
+                "context_resolution": "recipe-catalog-five",
+            }
+        return None
 
     def neighborhood(self, code: str) -> dict[str, Any]:
         from neo4j import unit_of_work
@@ -1095,7 +1247,18 @@ class FoodGraphRuntime:
             label = labels[0] if labels else "Entity"
             value = str(row["neighbor"])
             target = f"{label}:{value}"
-            nodes[target] = {"id": target, "label": label, "value": value}
+            node: dict[str, Any] = {"id": target, "label": label, "value": value}
+            if label == "Fact":
+                predicate = str(row.get("predicate") or "recorded fact")
+                fact_value = row.get("fact_value")
+                node["value"] = (
+                    f"{predicate.replace('_', ' ')}: {fact_value}"
+                    if fact_value is not None
+                    else predicate.replace("_", " ")
+                )
+                node["predicate"] = predicate
+                node["source_field"] = row.get("source_field")
+            nodes[target] = node
             relationship = str(row["relationship"])
             edge_key = (product_id, target, relationship)
             if edge_key not in seen_edges:
@@ -1888,6 +2051,23 @@ def create_app(
                     "turn_index": turn_index,
                 },
             )
+        return StreamingResponse(
+            audio,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @api.get("/api/voice/greeting")
+    def voice_greeting(request: Request) -> StreamingResponse:
+        """Speak a short, fixed greeting when a hands-free call connects."""
+        _current_user(request, required=True)
+        provider = ElevenLabsVoiceProvider(voice_settings(os.environ))
+        try:
+            audio = provider.speech_chunks(
+                "Salut. Sunt Meal Mapper. Spune-mi ce vrei să afli despre produsele sau rețetele din FoodGraph."
+            )
+        except VoiceProviderError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
         return StreamingResponse(
             audio,
             media_type="audio/mpeg",
